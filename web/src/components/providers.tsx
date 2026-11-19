@@ -1,6 +1,7 @@
 "use client";
 
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { setNonce } from "get-nonce";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -17,8 +18,22 @@ const ENROLLMENT_PATH = "/securite/double-authentification";
  *  - 401 → retour à la connexion (session expirée, compte désactivé) ;
  *  - 403 « two-factor-enrollment-required » → enrôlement 2FA.
  */
-export function Providers({ initialTheme, children }: { initialTheme: Theme; children: React.ReactNode }) {
+export function Providers({
+  initialTheme,
+  nonce,
+  children,
+}: {
+  initialTheme: Theme;
+  nonce?: string;
+  children: React.ReactNode;
+}) {
   const router = useRouter();
+
+  // Les dialogues Radix verrouillent le défilement via un <style> injecté (react-remove-scroll) :
+  // il reçoit le nonce de la requête, sinon la CSP de production le bloquerait.
+  useState(() => {
+    if (nonce && typeof window !== "undefined") setNonce(nonce);
+  });
 
   const [queryClient] = useState(() => {
     const onError = (error: unknown) => {

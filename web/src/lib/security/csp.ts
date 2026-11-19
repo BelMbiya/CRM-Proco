@@ -12,6 +12,12 @@
 /** Empreinte du CSS injecté par Sonner (vérifiée par sonner-style-hash.test.ts). */
 export const SONNER_STYLE_HASH = "sha256-StEaX+se6YS7pqjzrzMIA0KaX9zF/8zAhvQXZAe5epY=";
 
+/**
+ * Empreinte d'une feuille vide : Sonner insère son <style> vide avant de le remplir. Sans effet
+ * (aucune règle), elle évite une fausse alerte qui masquerait les vraies violations.
+ */
+export const EMPTY_STYLE_HASH = "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=";
+
 export function buildContentSecurityPolicy(options: { nonce: string; apiOrigin: string; isDev: boolean }): string {
   const { nonce, apiOrigin, isDev } = options;
 
@@ -20,7 +26,9 @@ export function buildContentSecurityPolicy(options: { nonce: string; apiOrigin: 
     "script-src": ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'", ...(isDev ? ["'unsafe-eval'"] : [])],
     // En développement, Turbopack injecte le CSS par des <style> sans nonce (rechargement à chaud) :
     // 'unsafe-inline' n'est alors accepté qu'en dev (il est ignoré dès qu'un nonce est présent).
-    "style-src-elem": isDev ? ["'self'", "'unsafe-inline'"] : ["'self'", `'nonce-${nonce}'`, `'${SONNER_STYLE_HASH}'`],
+    "style-src-elem": isDev
+      ? ["'self'", "'unsafe-inline'"]
+      : ["'self'", `'nonce-${nonce}'`, `'${SONNER_STYLE_HASH}'`, `'${EMPTY_STYLE_HASH}'`],
     "style-src-attr": ["'unsafe-inline'"],
     "img-src": ["'self'", "data:", "blob:", apiOrigin],
     "font-src": ["'self'"],

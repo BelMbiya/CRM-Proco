@@ -26,11 +26,20 @@ class AuditLogController extends Controller
         $validated = $request->validate([
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
             'cursor' => ['sometimes', 'string', 'max:512'],
+            // Sous-clés déclarées pour la documentation OpenAPI ; valeurs contrôlées par AuditLogQuery (400).
             'filter' => ['sometimes', 'array'],
+            'filter.action' => ['sometimes', 'string'],
+            'filter.actor' => ['sometimes', 'string'],
+            'filter.target_type' => ['sometimes', 'string'],
+            'filter.target_id' => ['sometimes', 'string'],
+            'filter.from' => ['sometimes', 'string'],
+            'filter.to' => ['sometimes', 'string'],
         ]);
 
+        // Filtres BRUTS (et non validated(), qui écarterait silencieusement les clés non déclarées) :
+        // AuditLogQuery doit voir toute clé inconnue pour la refuser (400).
         /** @var array<string, mixed> $filters */
-        $filters = $validated['filter'] ?? [];
+        $filters = (array) $request->query('filter', []);
 
         $entries = (new AuditLogQuery($filters))->build()
             ->cursorPaginate((int) ($validated['per_page'] ?? 25))

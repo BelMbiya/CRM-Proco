@@ -814,7 +814,12 @@ export interface operations {
             query?: {
                 per_page?: number;
                 cursor?: string;
-                "filter[]"?: string[];
+                "filter[action]"?: string;
+                "filter[actor]"?: string;
+                "filter[target_type]"?: string;
+                "filter[target_id]"?: string;
+                "filter[from]"?: string;
+                "filter[to]"?: string;
             };
             header?: never;
             path?: never;
@@ -1359,7 +1364,9 @@ export interface operations {
             query?: {
                 page?: number;
                 per_page?: number;
-                "filter[]"?: string[];
+                "filter[search]"?: string;
+                "filter[role]"?: string;
+                "filter[status]"?: string;
                 sort?: string;
             };
             header?: never;

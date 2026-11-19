@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 import { Providers } from "@/components/providers";
 import { getBranding } from "@/lib/branding";
@@ -30,8 +30,10 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const [cookieStore, branding] = await Promise.all([cookies(), getBranding()]);
+  const [cookieStore, headerStore, branding] = await Promise.all([cookies(), headers(), getBranding()]);
   const theme = parseTheme(cookieStore.get(THEME_COOKIE)?.value);
+  // Nonce CSP de la requête (posé par src/proxy.ts), transmis aux librairies qui injectent des <style>.
+  const nonce = headerStore.get("x-nonce") ?? undefined;
 
   return (
     <html
@@ -42,7 +44,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       suppressHydrationWarning
     >
       <body className="min-h-full">
-        <Providers initialTheme={theme}>{children}</Providers>
+        <Providers initialTheme={theme} nonce={nonce}>
+          {children}
+        </Providers>
       </body>
     </html>
   );

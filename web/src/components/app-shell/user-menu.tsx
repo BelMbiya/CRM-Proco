@@ -24,18 +24,10 @@ import {
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
 import { useLogout } from "@/features/auth/api";
 import { type CurrentUser, roleLabel } from "@/lib/auth/permissions";
+import { initials } from "@/lib/format/initials";
 import { THEME_LABELS, THEMES, type Theme } from "@/lib/theme";
 
 const THEME_ICONS = { light: SunIcon, dark: MoonIcon, system: MonitorIcon } as const;
-
-export function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
-}
 
 export function useSignOut() {
   const router = useRouter();

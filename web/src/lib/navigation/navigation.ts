@@ -56,7 +56,7 @@ export const NAVIGATION: NavGroup[] = [
         href: "/administration/utilisateurs",
         icon: UsersIcon,
         permission: "users.view",
-        available: false,
+        available: true,
       },
       {
         label: "Rôles et permissions",
@@ -70,7 +70,7 @@ export const NAVIGATION: NavGroup[] = [
         href: "/administration/audit",
         icon: ScrollTextIcon,
         permission: "audit.view",
-        available: false,
+        available: true,
       },
       {
         label: "Paramètres",
