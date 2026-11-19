@@ -1,0 +1,21 @@
+# Monorepo CRM — règles communes (api/ et web/ ont leurs propres .gitignore)
+
+# Secrets et environnements locaux
+.env
+.env.*
+!.env.example
+
+# Systèmes et éditeurs
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+
+# Réglages locaux des agents (les réglages partagés restent versionnés)
+.claude/settings.local.json
+
+# Caches d'outils
+api/storage/framework/phpstan/
+*.log

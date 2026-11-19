@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Providers;
+
+use App\Infrastructure\Database\PostgresSessionSettings;
+use App\Infrastructure\Security\HibpPasswordVerifier;
+use App\Services\Auth\TwoFactorChallenge;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Validation\UncompromisedVerifier;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Client\Factory as HttpFactory;
+use Illuminate\Http\Middleware\TrustProxies;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\ServiceProvider;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        // `extend` (et non `singleton`) : ValidationServiceProvider est différé et écraserait un binding simple.
+        $this->app->extend(UncompromisedVerifier::class, fn ($verifier, $app) => new HibpPasswordVerifier(
+            $app->make(HttpFactory::class),
+            (int) config('crm.security.hibp_timeout'),
+        ));
+
+        $this->configureDatabaseGuardrails();
+    }
+
+    public function boot(): void
+    {
+        $this->configureTrustedProxies();
+        $this->configureModels();
+        $this->configureRateLimiting();
+    }
+
+    /**
+     * Profil choisi à l'exécution (et non dans config/database.php) : un `config:cache` lancé
+     * en console ne doit pas figer le profil « console » pour les requêtes web.
+     */
+    private function configureDatabaseGuardrails(): void
+    {
+        $profile = $this->app->runningInConsole() && ! $this->app->runningUnitTests() ? 'console' : 'web';
+
+        config(['database.connections.pgsql.server_options' => PostgresSessionSettings::serverOptions($profile)]);
+    }
+
+    /**
+     * Derrière un load balancer, sans proxys déclarés, toutes les requêtes auraient l'IP du proxy :
+     * audit faux et rate limiting collectif. Aucun proxy n'est approuvé par défaut.
+     */
+    private function configureTrustedProxies(): void
+    {
+        /** @var list<string> $proxies */
+        $proxies = config('crm.trusted_proxies', []);
+
+        if ($proxies !== []) {
+            TrustProxies::at($proxies);
+        }
+    }
+
+    /**
+     * Mode strict hors production : lazy loading (N+1), attributs inconnus ou absents
+     * lèvent une exception au lieu d'échouer silencieusement.
+     */
+    private function configureModels(): void
+    {
+        Model::shouldBeStrict(! $this->app->isProduction());
+    }
+
+    /**
+     * Limiteurs nommés. Compteurs atomiques (Redis en production) : sûrs entre workers parallèles.
+     */
+    private function configureRateLimiting(): void
+    {
+        // Pulvérisation de mots de passe depuis une même IP sur de nombreux comptes.
+        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(30)->by('login-ip:'.$request->ip()));
+
+        // Codes 2FA : par utilisateur authentifié ou en attente de second facteur.
+        RateLimiter::for('two-factor', fn (Request $request) => Limit::perMinute(5)->by(
+            '2fa:'.($request->user()?->getAuthIdentifier() ?? TwoFactorChallenge::pendingUserId($request) ?? $request->ip()),
+        ));
+
+        // Mot de passe actuel : protège une session volée contre la force brute.
+        RateLimiter::for('password-change', fn (Request $request) => Limit::perMinute(5)->by(
+            'password:'.($request->user()?->getAuthIdentifier() ?? $request->ip()),
+        ));
+
+        RateLimiter::for('invitation-accept', fn (Request $request) => Limit::perMinute(10)->by('invitation:'.$request->ip()));
+    }
+}

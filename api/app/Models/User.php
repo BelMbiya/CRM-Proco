@@ -1,0 +1,160 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\Role;
+use App\Models\Concerns\UsesTimestampTz;
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
+use Spatie\Permission\Traits\HasRoles;
+
+/**
+ * Clé interne : `id` (entier, jamais exposé). Identifiant public : `ulid`.
+ *
+ * @property int $id
+ * @property string $ulid
+ * @property string $username
+ * @property string $name
+ * @property string $email
+ * @property string|null $password
+ * @property bool $is_active
+ * @property Carbon|null $locked_until
+ * @property string|null $two_factor_secret
+ * @property array<int, string>|null $two_factor_recovery_codes
+ * @property Carbon|null $two_factor_confirmed_at
+ * @property int|null $two_factor_last_timestep
+ * @property Carbon|null $password_changed_at
+ * @property Carbon|null $last_login_at
+ * @property string|null $last_login_ip
+ */
+#[Fillable(['username', 'name', 'email', 'password', 'is_active'])]
+#[Hidden(['id', 'password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
+class User extends Authenticatable
+{
+    /** @use HasFactory<UserFactory> */
+    use HasFactory, HasRoles, HasUlids, Notifiable, UsesTimestampTz;
+
+    protected string $guard_name = 'web';
+
+    /**
+     * Valeurs par défaut explicites : un modèle neuf (non relu en base) expose les mêmes
+     * attributs qu'un modèle chargé — requis par le mode strict d'Eloquent.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'is_active' => true,
+        'locked_until' => null,
+        'two_factor_secret' => null,
+        'two_factor_recovery_codes' => null,
+        'two_factor_confirmed_at' => null,
+        'two_factor_last_timestep' => null,
+        'password_changed_at' => null,
+        'last_login_at' => null,
+        'last_login_ip' => null,
+    ];
+
+    /**
+     * @return list<string>
+     */
+    public function uniqueIds(): array
+    {
+        return ['ulid'];
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'ulid';
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+            'is_active' => 'boolean',
+            'locked_until' => 'datetime',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
+            'two_factor_confirmed_at' => 'datetime',
+            'two_factor_last_timestep' => 'integer',
+            'password_changed_at' => 'datetime',
+            'last_login_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * E-mail toujours normalisé (minuscules, sans espaces) : unicité fiable et pas de doublon par casse.
+     *
+     * @return Attribute<string, string>
+     */
+    protected function email(): Attribute
+    {
+        return Attribute::make(
+            set: fn (string $value) => mb_strtolower(trim($value)),
+        );
+    }
+
+    /**
+     * Username normalisé en minuscules (contrainte CHECK en base : ^[a-z][a-z0-9._-]{2,29}$).
+     *
+     * @return Attribute<string, string>
+     */
+    protected function username(): Attribute
+    {
+        return Attribute::make(
+            set: fn (string $value) => mb_strtolower(trim($value)),
+        );
+    }
+
+    public function isLocked(): bool
+    {
+        return $this->locked_until !== null && $this->locked_until->isFuture();
+    }
+
+    public function hasTwoFactorEnabled(): bool
+    {
+        return $this->two_factor_confirmed_at !== null;
+    }
+
+    public function requiresTwoFactor(): bool
+    {
+        return $this->getRoleNames()->contains(
+            fn (string $name) => Role::tryFrom($name)?->requiresTwoFactor() === true,
+        );
+    }
+
+    /**
+     * Rang hiérarchique le plus élevé parmi les rôles de l'utilisateur (0 si aucun).
+     */
+    public function highestRoleRank(): int
+    {
+        return (int) $this->getRoleNames()
+            ->map(fn (string $name) => Role::tryFrom($name)?->rank() ?? 0)
+            ->max();
+    }
+
+    public function hasPendingInvitation(): bool
+    {
+        return $this->password === null;
+    }
+
+    /**
+     * @return HasMany<UserInvitation, $this>
+     */
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(UserInvitation::class);
+    }
+}
