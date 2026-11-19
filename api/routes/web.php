@@ -1,7 +1,6 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-
-Route::get('/', function () {
-    return view('welcome');
-});
+/*
+ * L'application est une API JSON pure : aucune page HTML n'est servie.
+ * L'interface est l'application Next.js (web/). Santé : GET /up.
+ */

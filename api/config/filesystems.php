@@ -38,6 +38,20 @@ return [
             'report' => false,
         ],
 
+        /*
+         * Fichiers réellement publics du CRM (logo…) : public/images/{module}/…
+         * Convention du projet. Les fichiers sensibles (pièces jointes, exports) vont sur le disque
+         * privé `local` (storage/app/private) et sont servis via une Policy.
+         */
+        'public_images' => [
+            'driver' => 'local',
+            'root' => public_path('images'),
+            'url' => rtrim((string) env('APP_URL', 'http://localhost'), '/').'/images',
+            'visibility' => 'public',
+            'throw' => true,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

@@ -85,7 +85,7 @@ it('régénère l\'identifiant de session à la connexion (anti-fixation)', func
     $cookieName = config('session.cookie');
     $initialId = $this->get('/sanctum/csrf-cookie')->getCookie($cookieName)->getValue();
 
-    $response = $this->withCookie($cookieName, $initialId)->postJson('/v1/auth/login', [
+    $response = $this->withCredentials()->withCookie($cookieName, $initialId)->postJson('/v1/auth/login', [
         'login' => 'agent@proco.test',
         'password' => 'Correct-Horse-Battery-9',
     ])->assertNoContent();

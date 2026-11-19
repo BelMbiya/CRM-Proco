@@ -1,7 +1,7 @@
 # Architecture — CRM Call Center (Proco&Cie)
 
 > Document de référence. Toute évolution structurante passe par validation.
-> Statut : **v5** — PostgreSQL 17 (§10) ; stratégie de concurrence (§9). Points ouverts en §12.
+> Statut : **v6** — sessions en PostgreSQL, paramètres en cache (§3) ; PostgreSQL 17 (§10) ; concurrence (§9). Points ouverts en §12.
 
 ---
 
@@ -31,7 +31,7 @@
    ├─ Actions (Command) → règles métier
    ├─ API Resources → format de sortie contrôlé
    ├─ Événements → historique, audit, notifications (fanout via files)
-   └─ PostgreSQL · Redis (cache, verrous, files, sessions) · Reverb (WebSocket)
+   └─ PostgreSQL (données, sessions) · Redis (cache, verrous, files) · Reverb (WebSocket)
 
  Workers (processus séparés)
    ├─ Horizon : files high / default / low
@@ -66,6 +66,9 @@ CRM/
 | Temps réel | **Laravel Reverb + Echo** | |
 | Données | **PostgreSQL 17** · **Redis** (prod) ; `database` pour files et cache en dev | Index spécialisés, intégrité en base, verrouillage fiable (§10). |
 | Files | **Horizon** (Redis) en prod ; `database` en dev | |
+| Sessions | **PostgreSQL** (driver `database`, table indexée par `user_id`) | Indispensable pour lister et fermer les sessions d'un utilisateur (US-0.8), ce que Redis ne permet pas. Identifiant de session jamais exposé : l'API manipule une empreinte HMAC. |
+| Paramètres | Table `settings` + **Decorator** `CachedSettingsRepository` | Zéro requête SQL en lecture courante ; invalidation après commit ; écritures sérialisées par verrou consultatif PostgreSQL. |
+| Relations polymorphes | **Morph map imposé** (`user`, `role`) | La base et l'API exposent des alias stables, jamais un nom de classe PHP. |
 | Tests | Pest · Vitest + Testing Library · Playwright | |
 | Qualité | Larastan niveau 8, Pint, ESLint, Prettier, `tsc --noEmit`, `composer audit`, `npm audit` | |
 

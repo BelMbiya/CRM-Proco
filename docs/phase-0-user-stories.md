@@ -1,7 +1,9 @@
 # Phase 0 — Socle : user stories et critères d'acceptation
 
-> Statut : **validé** le 2026-11-19. Avancement (API, PostgreSQL 17) : US-0.0 à US-0.5 livrées et testées
-> (206 tests) + commande d'amorçage `crm:create-super-admin` ; US-0.6 à US-0.11 à faire ; interface Next.js non commencée.
+> Statut : **validé** le 2026-11-19. Avancement (API, PostgreSQL 17) : **US-0.0 à US-0.11 livrées et testées**
+> (321 tests) — pour US-0.10, seule la partie API (messages en français) ; l'interface Next.js reste à faire.
+> Commandes : `crm:create-super-admin`, `crm:check-production`.
+> Reporté en phase 1 (avec le module Équipes) : le champ « équipe » cité dans US-0.3 et US-0.5.
 > Connexion par e-mail **ou** username (champ `login`).
 > Chaque story liste ses critères (✅), ses scénarios d'abus (🛡️) et de concurrence (⚡),
 > qui deviennent des tests Pest (API, `api/tests`) et Vitest (interface, `web/src`).

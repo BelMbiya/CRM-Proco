@@ -4,10 +4,14 @@ namespace App\Providers;
 
 use App\Infrastructure\Database\PostgresSessionSettings;
 use App\Infrastructure\Security\HibpPasswordVerifier;
+use App\Models\Role;
+use App\Models\User;
 use App\Services\Auth\TwoFactorChallenge;
+use App\Support\ProductionReadiness;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Validation\UncompromisedVerifier;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
@@ -29,6 +33,12 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // En production, une instance mal configurée refuse de servir des requêtes HTTP.
+        // La console reste disponible pour diagnostiquer (`php artisan crm:check-production`).
+        if (! $this->app->runningInConsole()) {
+            $this->app->make(ProductionReadiness::class)->enforce();
+        }
+
         $this->configureTrustedProxies();
         $this->configureModels();
         $this->configureRateLimiting();
@@ -66,6 +76,14 @@ class AppServiceProvider extends ServiceProvider
     private function configureModels(): void
     {
         Model::shouldBeStrict(! $this->app->isProduction());
+
+        // Alias stables pour les relations polymorphes (audit, rôles) : la base et l'API exposent
+        // « user », jamais un nom de classe PHP ; renommer une classe ne casse aucune donnée.
+        // `enforce` : un modèle polymorphe non déclaré lève une erreur au lieu de fuiter sa classe.
+        Relation::enforceMorphMap([
+            'user' => User::class,
+            'role' => Role::class,
+        ]);
     }
 
     /**

@@ -30,13 +30,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // Proxys de confiance : configurés dans AppServiceProvider (la config n'est pas encore chargée ici).
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $isApi = fn (Request $request): bool => $request->is('v1', 'v1/*', 'sanctum/*') || $request->expectsJson();
+        // API pure : toute erreur, quelle que soit l'URL ou l'en-tête Accept, est un document RFC 9457.
+        // Aucune page d'erreur HTML (ni trace, ni version du framework) n'est jamais servie.
+        $exceptions->shouldRenderJsonWhen(fn () => true);
 
-        $exceptions->shouldRenderJsonWhen($isApi);
-
-        $exceptions->render(function (Throwable $e, Request $request) use ($isApi) {
+        $exceptions->render(function (Throwable $e, Request $request) {
             // Une réponse déjà construite (HttpResponseException) est renvoyée telle quelle.
-            if (! $isApi($request) || $e instanceof HttpResponseException) {
+            if ($e instanceof HttpResponseException) {
                 return null;
             }
 

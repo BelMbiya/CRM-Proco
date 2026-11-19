@@ -33,10 +33,13 @@ return new class extends Migration
 
             $table->index(['actor_id', 'id']);
             $table->index(['target_type', 'target_id', 'id']);
-            $table->index(['action', 'id']);
         });
 
         DB::statement('CREATE INDEX audit_logs_created_at_brin ON audit_logs USING brin (created_at)');
+
+        // varchar_pattern_ops : sert l'égalité ET le préfixe (LIKE 'auth.%'), quel que soit le classement
+        // (collation) de la base — un B-tree classique ignore le LIKE hors collation « C ».
+        DB::statement('CREATE INDEX audit_logs_action_pattern_index ON audit_logs (action varchar_pattern_ops, id)');
 
         DB::unprepared(<<<'SQL'
             CREATE OR REPLACE FUNCTION audit_logs_prevent_mutation() RETURNS trigger AS $$

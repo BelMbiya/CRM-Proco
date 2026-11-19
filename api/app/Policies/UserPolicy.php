@@ -66,6 +66,16 @@ class UserPolicy
         return $this->deactivate($actor, $target);
     }
 
+    /**
+     * Fermer les sessions d'un autre compte (ses propres sessions : /v1/auth/sessions).
+     */
+    public function revokeSessions(User $actor, User $target): bool
+    {
+        return $actor->hasPermissionTo(Permission::UsersSessionsRevoke->value)
+            && ! $actor->is($target)
+            && $this->outranksOrEquals($actor, $target);
+    }
+
     public function resendInvitation(User $actor, User $target): bool
     {
         return $actor->hasPermissionTo(Permission::UsersCreate->value)

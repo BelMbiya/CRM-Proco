@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Support;
+
+use RuntimeException;
+
+/**
+ * Contrôle de configuration de production (OWASP A02 — mauvaise configuration).
+ *
+ * Utilisé :
+ *  - au démarrage HTTP en production : une instance mal configurée refuse de servir ;
+ *  - par la commande `crm:check-production` (diagnostic avant mise en ligne).
+ */
+class ProductionReadiness
+{
+    private const STRONG_HASH_DRIVERS = ['argon2id', 'argon', 'bcrypt'];
+
+    /**
+     * @return list<string> problèmes détectés (vide = conforme)
+     */
+    public function violations(): array
+    {
+        $violations = [];
+
+        if (config('app.debug') === true) {
+            $violations[] = 'APP_DEBUG doit être false : les traces d\'erreur exposent le code et la configuration.';
+        }
+
+        if (blank(config('app.key'))) {
+            $violations[] = 'APP_KEY est absente : sessions, cookies et secrets 2FA ne peuvent pas être chiffrés.';
+        }
+
+        if (config('session.secure') !== true) {
+            $violations[] = 'SESSION_SECURE_COOKIE doit être true : le cookie de session ne doit circuler qu\'en HTTPS.';
+        }
+
+        if (config('session.http_only') !== true) {
+            $violations[] = 'SESSION_HTTP_ONLY doit être true : le cookie de session ne doit pas être lisible en JavaScript.';
+        }
+
+        if (! in_array(config('session.same_site'), ['lax', 'strict'], true)) {
+            $violations[] = 'SESSION_SAME_SITE doit valoir lax ou strict (protection CSRF).';
+        }
+
+        if (config('session.encrypt') !== true) {
+            $violations[] = 'SESSION_ENCRYPT doit être true : les données de session sont stockées en base.';
+        }
+
+        if (! str_starts_with((string) config('app.url'), 'https://')) {
+            $violations[] = 'APP_URL doit être en https://.';
+        }
+
+        if (! str_starts_with((string) config('crm.frontend_url'), 'https://')) {
+            $violations[] = 'FRONTEND_URL doit être en https:// (liens d\'invitation, CORS).';
+        }
+
+        /** @var list<string> $origins */
+        $origins = (array) config('cors.allowed_origins', []);
+
+        if ($origins === [] || collect($origins)->contains(fn (string $o) => $o === '*' || ! str_starts_with($o, 'https://'))) {
+            $violations[] = 'CORS : les origines autorisées doivent être explicites et en https:// (jamais « * »).';
+        }
+
+        if (! in_array(config('hashing.driver'), self::STRONG_HASH_DRIVERS, true)) {
+            $violations[] = 'HASH_DRIVER doit être argon2id (recommandé) ou bcrypt.';
+        }
+
+        return $violations;
+    }
+
+    /**
+     * @throws RuntimeException en production si la configuration est dangereuse
+     */
+    public function enforce(): void
+    {
+        if (! app()->isProduction()) {
+            return;
+        }
+
+        $violations = $this->violations();
+
+        if ($violations !== []) {
+            throw new RuntimeException("Démarrage refusé, configuration de production non conforme :\n- ".implode("\n- ", $violations));
+        }
+    }
+}

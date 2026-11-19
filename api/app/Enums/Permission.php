@@ -31,6 +31,33 @@ enum Permission: string
         return explode('.', $this->value)[0];
     }
 
+    public function label(): string
+    {
+        return match ($this) {
+            self::UsersView => 'Voir les utilisateurs',
+            self::UsersCreate => 'Inviter des utilisateurs',
+            self::UsersUpdate => 'Modifier les utilisateurs',
+            self::UsersDeactivate => 'Activer ou désactiver des utilisateurs',
+            self::UsersSessionsRevoke => 'Fermer les sessions d\'un utilisateur',
+            self::RolesView => 'Voir les rôles et permissions',
+            self::RolesManage => 'Modifier les permissions des rôles',
+            self::AuditView => 'Consulter le journal d\'audit',
+            self::SettingsView => 'Voir les paramètres',
+            self::SettingsManage => 'Modifier les paramètres',
+        };
+    }
+
+    public static function moduleLabel(string $module): string
+    {
+        return match ($module) {
+            'users' => 'Utilisateurs',
+            'roles' => 'Rôles et permissions',
+            'audit' => 'Journal d\'audit',
+            'settings' => 'Paramètres',
+            default => ucfirst($module),
+        };
+    }
+
     /**
      * @return list<self>
      */

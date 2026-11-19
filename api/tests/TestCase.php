@@ -2,6 +2,7 @@
 
 namespace Tests;
 
+use App\Models\User;
 use Closure;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -48,6 +49,18 @@ abstract class TestCase extends BaseTestCase
         if (in_array(RefreshDatabase::class, class_uses_recursive(static::class), true)) {
             $this->seed(RolesAndPermissionsSeeder::class);
         }
+    }
+
+    /**
+     * Change d'utilisateur comme le ferait un autre navigateur : session vierge, gardes réinitialisés.
+     * (Sanctum rejette, à juste titre, une session ouverte par un autre compte.)
+     */
+    public function switchUser(User $user): static
+    {
+        $this->flushSession();
+        $this->resetAuthState();
+
+        return $this->actingAs($user, 'web');
     }
 
     /**

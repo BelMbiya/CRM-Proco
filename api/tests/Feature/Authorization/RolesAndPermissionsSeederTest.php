@@ -6,9 +6,9 @@
 
 use App\Enums\Permission as PermissionEnum;
 use App\Enums\Role as RoleEnum;
+use App\Models\Role;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
 
 it('crée les cinq rôles initiaux', function () {
     expect(Role::query()->pluck('name')->sort()->values()->all())
