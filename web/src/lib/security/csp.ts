@@ -1,0 +1,43 @@
+/**
+ * Content-Security-Policy du front (US-0.11), construite par requête dans src/proxy.ts.
+ *
+ * - scripts : uniquement ceux portant le nonce de la requête ('strict-dynamic' propage la confiance
+ *   aux scripts qu'ils chargent) → un script injecté (XSS) ne s'exécute pas ;
+ * - <style> : nonce, plus le seul bloc de Sonner autorisé par empreinte exacte ;
+ * - attributs style="" : autorisés (positionnement des menus Radix), sans risque d'exécution ;
+ * - réseau : uniquement le front et l'API ; images : front, API (logo) et data: (QR code 2FA) ;
+ * - aucune mise en cadre (anti-clickjacking), aucun plugin, aucune redirection de formulaire.
+ */
+
+/** Empreinte du CSS injecté par Sonner (vérifiée par sonner-style-hash.test.ts). */
+export const SONNER_STYLE_HASH = "sha256-StEaX+se6YS7pqjzrzMIA0KaX9zF/8zAhvQXZAe5epY=";
+
+export function buildContentSecurityPolicy(options: { nonce: string; apiOrigin: string; isDev: boolean }): string {
+  const { nonce, apiOrigin, isDev } = options;
+
+  const directives: Record<string, string[]> = {
+    "default-src": ["'self'"],
+    "script-src": ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'", ...(isDev ? ["'unsafe-eval'"] : [])],
+    // En développement, Turbopack injecte le CSS par des <style> sans nonce (rechargement à chaud) :
+    // 'unsafe-inline' n'est alors accepté qu'en dev (il est ignoré dès qu'un nonce est présent).
+    "style-src-elem": isDev ? ["'self'", "'unsafe-inline'"] : ["'self'", `'nonce-${nonce}'`, `'${SONNER_STYLE_HASH}'`],
+    "style-src-attr": ["'unsafe-inline'"],
+    "img-src": ["'self'", "data:", "blob:", apiOrigin],
+    "font-src": ["'self'"],
+    "connect-src": ["'self'", apiOrigin],
+    "object-src": ["'none'"],
+    "base-uri": ["'self'"],
+    "form-action": ["'self'"],
+    "frame-ancestors": ["'none'"],
+    "manifest-src": ["'self'"],
+    "worker-src": ["'self'", "blob:"],
+  };
+
+  const policy = Object.entries(directives).map(([name, values]) => `${name} ${values.join(" ")}`);
+
+  if (!isDev) {
+    policy.push("upgrade-insecure-requests");
+  }
+
+  return policy.join("; ");
+}

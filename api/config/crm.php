@@ -55,6 +55,9 @@ return [
         ],
     ],
 
+    // Mot de passe des comptes de démonstration (DemoUsersSeeder, développement uniquement).
+    'demo_users_password' => (string) env('DEMO_USERS_PASSWORD', ''),
+
     'security' => [
         // Délai maximal de l'appel HIBP (mots de passe compromis). Au-delà : acceptation journalisée.
         'hibp_timeout' => (int) env('CRM_HIBP_TIMEOUT', 3),

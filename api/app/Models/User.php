@@ -145,6 +145,17 @@ class User extends Authenticatable
             ->max();
     }
 
+    /**
+     * Noms des permissions effectives (via les rôles), triés.
+     *
+     * @return list<string>
+     */
+    public function permissionNames(): array
+    {
+        /** @var list<string> */
+        return $this->getAllPermissions()->pluck('name')->sort()->values()->all();
+    }
+
     public function hasPendingInvitation(): bool
     {
         return $this->password === null;

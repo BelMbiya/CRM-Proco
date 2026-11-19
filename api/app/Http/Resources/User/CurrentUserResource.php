@@ -25,7 +25,7 @@ class CurrentUserResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'roles' => $this->getRoleNames()->values()->all(),
-            'permissions' => $this->getAllPermissions()->pluck('name')->sort()->values()->all(),
+            'permissions' => $this->permissionNames(),
             'two_factor' => [
                 'enabled' => $this->hasTwoFactorEnabled(),
                 'required' => $this->requiresTwoFactor(),

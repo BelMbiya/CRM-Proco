@@ -1,0 +1,52 @@
+import "server-only";
+
+import { API_INTERNAL_URL } from "@/lib/env";
+
+export type Branding = {
+  companyName: string;
+  primaryColor: string;
+  logoUrl: string | null;
+};
+
+const DEFAULT_BRANDING: Branding = {
+  companyName: "CRM",
+  primaryColor: "#1D4ED8",
+  logoUrl: null,
+};
+
+const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
+
+/**
+ * Marque de l'instance (nom, couleur, logo), lue côté serveur au rendu et mise en cache 60 s.
+ * Défense en profondeur : la couleur est revalidée avant d'être injectée dans le style de la page,
+ * et l'interface reste utilisable (marque par défaut) si l'API est momentanément injoignable.
+ */
+export async function getBranding(): Promise<Branding> {
+  try {
+    const response = await fetch(`${API_INTERNAL_URL}/v1/branding`, {
+      headers: { Accept: "application/json" },
+      next: { revalidate: 60 },
+      signal: AbortSignal.timeout(2_000),
+    });
+
+    if (!response.ok) return DEFAULT_BRANDING;
+
+    const { data } = (await response.json()) as {
+      data?: { company_name?: unknown; primary_color?: unknown; logo_url?: unknown };
+    };
+
+    return {
+      companyName:
+        typeof data?.company_name === "string" && data.company_name.trim() !== ""
+          ? data.company_name
+          : DEFAULT_BRANDING.companyName,
+      primaryColor:
+        typeof data?.primary_color === "string" && HEX_COLOR.test(data.primary_color)
+          ? data.primary_color
+          : DEFAULT_BRANDING.primaryColor,
+      logoUrl: typeof data?.logo_url === "string" && data.logo_url.startsWith("http") ? data.logo_url : null,
+    };
+  } catch {
+    return DEFAULT_BRANDING;
+  }
+}

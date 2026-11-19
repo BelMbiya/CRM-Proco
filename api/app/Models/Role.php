@@ -23,4 +23,13 @@ class Role extends SpatieRole
     {
         return RoleEnum::tryFrom($this->name);
     }
+
+    /**
+     * @return list<string>
+     */
+    public function permissionNames(): array
+    {
+        /** @var list<string> */
+        return $this->permissions->pluck('name')->sort()->values()->all();
+    }
 }

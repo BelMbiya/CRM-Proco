@@ -135,6 +135,23 @@ Value Object (`PhoneNumber`, `TicketReference`…), DTO (`app/Data/*`), API Reso
 
 Adapter/Gateway (`src/lib/api/client.ts`), Repository front (`features/{module}/api.ts`), Compound Components, Container/Presentational, Custom Hooks, Provider, Observer (Echo → invalidation TanStack Query).
 
+#### 6.4 Machines à états et structures de données (front)
+
+| Besoin | Choix | Où |
+|---|---|---|
+| Parcours à étapes (activation 2FA : intro → scan → codes → terminé) | **Machine à états** : union discriminée + fonction de transition pure, testée seule ; un événement invalide pour l'état courant est ignoré (doubles clics, réponses tardives) | `features/auth/machines/two-factor-enrollment-machine.ts` |
+| Vérification 2FA à la connexion (saisie, envoi, refus, expiration) | **Machine à états** ; état « expiré » terminal | `features/auth/machines/two-factor-challenge-machine.ts` |
+| Test de permission à chaque rendu | **Set** (O(1)) construit une fois par profil, mis en cache dans une **WeakMap** (libéré avec le profil) | `lib/auth/permissions.ts` |
+| Rafraîchissement CSRF concurrent | **Single-flight** : une seule promesse partagée par toutes les requêtes en 419 | `lib/api/csrf.ts` |
+| Rejeu d'une requête après 419 | **WeakMap** requête → copie du corps (aucune fuite mémoire) | `lib/api/client.ts` |
+| Préférence de thème | Cookie lu côté serveur (rendu sans flash, sans script inline) + `useSyncExternalStore` pour le thème système | `components/theme/theme-provider.tsx` |
+
+Côté métier, le pattern State prévu pour les statuts de ticket (§6.1) sera appliqué en phase 1, où il prend tout son sens.
+
+#### 6.5 CSP du front
+
+CSP stricte avec **nonce par requête** (`src/proxy.ts`), d'où la désactivation volontaire du Partial Prerendering (`cacheComponents`), incompatible avec les nonces. Le style injecté par Sonner est autorisé par **empreinte SHA-256**, vérifiée par un test à chaque mise à jour de la librairie. En développement uniquement, les `<style>` inline de Turbopack sont autorisés.
+
 ---
 
 ## 7. Organisation des fichiers
