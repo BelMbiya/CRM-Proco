@@ -131,7 +131,7 @@ it('ferme toutes ses autres sessions avec son mot de passe', function () {
     storedSession($user, CHROME_WINDOWS);
     $foreign = storedSession(userWithRole('agent'));
 
-    $this->deleteJson('/v1/auth/sessions', ['password' => TEST_PASSWORD])->assertNoContent();
+    $this->postJson('/v1/auth/sessions/revoke-others', ['password' => TEST_PASSWORD])->assertNoContent();
 
     expect(DB::table('sessions')->where('user_id', $user->id)->pluck('id')->all())->toBe([$current])
         ->and(DB::table('sessions')->where('id', $foreign)->exists())->toBeTrue();
@@ -143,8 +143,25 @@ it('🛡️ exige le mot de passe pour fermer toutes les autres sessions', funct
     browserSignIn($user);
     storedSession($user);
 
-    $this->deleteJson('/v1/auth/sessions', ['password' => 'mauvais'])->assertStatus(422);
+    $this->postJson('/v1/auth/sessions/revoke-others', ['password' => 'mauvais'])->assertStatus(422);
     expect(DB::table('sessions')->where('user_id', $user->id)->count())->toBe(2);
+});
+
+it('🛡️ refuse un mot de passe transmis dans l\'URL (il finirait dans les journaux d\'accès)', function () {
+    $user = userWithRole('agent');
+    browserSignIn($user);
+    storedSession($user);
+
+    $this->postJson('/v1/auth/sessions/revoke-others?password='.TEST_PASSWORD)
+        ->assertStatus(400)
+        ->assertJsonPath('type', config('crm.problem_base_uri').'/credentials-in-url');
+    expect(DB::table('sessions')->where('user_id', $user->id)->count())->toBe(2);
+});
+
+it('🛡️ l\'ancienne route DELETE n\'existe plus', function () {
+    browserSignIn(userWithRole('agent'));
+
+    $this->deleteJson('/v1/auth/sessions', ['password' => TEST_PASSWORD])->assertStatus(405);
 });
 
 // --- Révocation par un administrateur -------------------------------------------

@@ -1,6 +1,7 @@
 import {
   FolderTreeIcon,
   HomeIcon,
+  KeyRoundIcon,
   NetworkIcon,
   type LucideIcon,
   ScrollTextIcon,
@@ -98,7 +99,7 @@ export const NAVIGATION: NavGroup[] = [
         href: "/administration/roles",
         icon: ShieldIcon,
         permission: "roles.view",
-        available: false,
+        available: true,
       },
       {
         label: "Journal d'audit",
@@ -112,13 +113,20 @@ export const NAVIGATION: NavGroup[] = [
         href: "/administration/parametres",
         icon: SettingsIcon,
         permission: "settings.view",
-        available: false,
+        available: true,
       },
     ],
   },
 ];
 
 export const ACCOUNT_LINKS: NavItem[] = [
+  {
+    label: "Sécurité du compte",
+    href: "/securite/compte",
+    icon: KeyRoundIcon,
+    available: true,
+    keywords: ["mot de passe", "sessions", "appareils", "déconnexion"],
+  },
   {
     label: "Double authentification",
     href: "/securite/double-authentification",

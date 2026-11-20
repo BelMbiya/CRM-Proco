@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Auth;
 
+use App\Exceptions\Http\ProblemException;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
@@ -50,10 +51,22 @@ class ActiveSessionController extends Controller
     }
 
     /**
-     * Fermer toutes mes autres sessions (mot de passe requis).
+     * Fermer toutes mes autres sessions (mot de passe requis, dans le CORPS de la requête).
+     *
+     * Un mot de passe passé dans l'URL est refusé (400) : il serait conservé dans les journaux
+     * d'accès, l'historique du navigateur et les en-têtes Referer (OWASP A09 / API8).
      */
     public function destroyOthers(Request $request, SessionRevoker $revoker): Response
     {
+        if ($request->query->has('password')) {
+            throw new ProblemException(
+                400,
+                'credentials-in-url',
+                'Identifiants dans l\'URL.',
+                'Le mot de passe doit être envoyé dans le corps de la requête, jamais dans l\'URL.',
+            );
+        }
+
         $request->validate(['password' => ['required', 'string', 'current_password:web']]);
 
         $user = $this->user($request);

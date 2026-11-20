@@ -18,8 +18,28 @@ export interface paths {
         get: operations["auth.sessions.index"];
         put?: never;
         post?: never;
-        /** Fermer toutes mes autres sessions (mot de passe requis) */
-        delete: operations["auth.sessions.destroy-others"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/sessions/revoke-others": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fermer toutes mes autres sessions (mot de passe requis, dans le CORPS de la requête)
+         * @description Un mot de passe passé dans l'URL est refusé (400) : il serait conservé dans les journaux
+         *     d'accès, l'historique du navigateur et les en-têtes Referer (OWASP A09 / API8).
+         */
+        post: operations["auth.sessions.destroy-others"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1072,7 +1092,7 @@ export interface components {
             rank: 100 | 80 | 60 | 40 | 20 | 0;
             requires_two_factor: boolean;
             editable: boolean;
-            users_count?: string;
+            users_count?: number;
             permissions: string[];
         };
         /** StoreCategoryRequest */
@@ -1527,14 +1547,18 @@ export interface operations {
     };
     "auth.sessions.destroy-others": {
         parameters: {
-            query: {
-                password: string;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    password: string;
+                };
+            };
+        };
         responses: {
             /** @description No content */
             204: {
@@ -1542,6 +1566,21 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description An error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example
+                         */
+                        message: string;
+                    };
+                };
             };
             401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
@@ -2072,7 +2111,14 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: string;
+                        data: {
+                            module: string;
+                            label: string;
+                            permissions: {
+                                name: string;
+                                label: string;
+                            }[];
+                        }[];
                     };
                 };
             };
@@ -2254,7 +2300,11 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
-                            [key: string]: unknown;
+                            company_name: string;
+                            primary_color: string;
+                            timezone: string;
+                            ticket_reference_prefix: string;
+                            logo_url: string | null;
                         };
                     };
                 };
@@ -2283,7 +2333,11 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
-                            [key: string]: unknown;
+                            company_name: string;
+                            primary_color: string;
+                            timezone: string;
+                            ticket_reference_prefix: string;
+                            logo_url: string | null;
                         };
                     };
                 };

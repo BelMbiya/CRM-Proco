@@ -81,7 +81,7 @@ Route::middleware(['auth:sanctum', 'account.active', 'two-factor.enrolled'])->gr
             ->name('password.update');
 
         Route::get('sessions', [ActiveSessionController::class, 'index'])->name('sessions.index');
-        Route::delete('sessions', [ActiveSessionController::class, 'destroyOthers'])
+        Route::post('sessions/revoke-others', [ActiveSessionController::class, 'destroyOthers'])
             ->middleware('throttle:password-change')
             ->name('sessions.destroy-others');
         Route::delete('sessions/{session}', [ActiveSessionController::class, 'destroy'])

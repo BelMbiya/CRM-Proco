@@ -213,6 +213,22 @@ s'applique — **décision à confirmer** par le client : faut-il un historique 
 
 ---
 
+### Écrans complétés (phase 0 front, 2026-11-20)
+
+| Route | Contenu |
+|---|---|
+| `/invitation` | Activation d'un compte invité (jeton lu dans le fragment puis effacé de l'URL) |
+| `/securite/compte` | Mot de passe (règles en direct) et sessions actives (fermeture unitaire ou des autres, mot de passe dans le corps) |
+| `/administration/roles` | Matrice rôles × permissions, brouillon + confirmation, colonne Super Admin verrouillée |
+| `/administration/parametres` | Nom, couleur (contraste WCAG calculé en direct), fuseau, préfixe, logo ; marque rafraîchie aussitôt (`updateTag`) |
+
+Atterrissage : un agent de première ligne arrive directement sur `/tickets/nouveau` (`landingPath`).
+Sécurité : `POST /v1/auth/sessions/revoke-others` remplace `DELETE /v1/auth/sessions` ; un mot de passe dans l'URL → 400 `credentials-in-url`.
+
+Phase 2 : user stories rédigées dans `docs/phase-2-user-stories.md`, **en attente de validation**.
+
+---
+
 ## 6. État d'avancement
 
 | Phase | Périmètre | État |
@@ -220,6 +236,7 @@ s'applique — **décision à confirmer** par le client : faut-il un historique 
 | 0 — API | Auth, 2FA, invitations, mots de passe, utilisateurs, rôles, audit, sessions, paramètres, durcissement | ✅ `main` (3163993) |
 | 0 — Front | Socle, design system, connexion, 2FA, shell, admin Utilisateurs + Audit | ✅ branches `feat/web-foundation`, `feat/web-admin` (non fusionnées) |
 | 1 — API | Domaine tickets, clients, file, assignation, transitions, commentaires, chronologie | ✅ `feat/phase-1-tickets` (non commité au 2026-11-19) |
+| 0 — Front (fin) | Invitation, sécurité du compte, rôles, paramètres | ✅ `feat/phase-1-tickets` |
 | 1 — Front | Écrans Clients et Tickets | ✅ `feat/phase-1-tickets` (vérification visuelle connectée à faire) |
 | 1 — Reste | Pièces jointes, admin catégories/équipes + seed, export Excel | ✅ `feat/phase-1-tickets` (voir `docs/rapport-phase-1.md`) |
 | Plus tard | Écrans rôles/paramètres/sécurité du compte, SLA, temps réel (Reverb), fusion des branches dans `main` | ⏳ |

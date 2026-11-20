@@ -1,0 +1,63 @@
+"use client";
+
+import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+
+import { api, unwrap } from "@/lib/api/client";
+import type { components } from "@/lib/api/schema";
+
+import { refreshBranding } from "./actions";
+
+export const settingsKeys = { all: ["settings"] as const };
+
+export const settingsQuery = queryOptions({
+  queryKey: settingsKeys.all,
+  queryFn: async () => (await unwrap(api.GET("/settings"))).data,
+});
+
+/** Après chaque modification : cache client à jour, puis marque du rendu serveur invalidée. */
+function useAfterChange() {
+  const queryClient = useQueryClient();
+
+  return async () => {
+    await queryClient.invalidateQueries({ queryKey: settingsKeys.all });
+    await refreshBranding();
+  };
+}
+
+export function useUpdateSettings() {
+  const after = useAfterChange();
+
+  return useMutation({
+    mutationFn: async (payload: components["schemas"]["UpdateSettingsRequest"]) =>
+      (await unwrap(api.PATCH("/settings", { body: payload }))).data,
+    onSuccess: after,
+  });
+}
+
+export function useUploadLogo() {
+  const after = useAfterChange();
+
+  return useMutation({
+    mutationFn: (file: File) => {
+      const form = new FormData();
+      form.append("logo", file);
+
+      return unwrap(
+        api.POST("/settings/logo", {
+          body: form as unknown as components["schemas"]["UploadLogoRequest"],
+          bodySerializer: (body) => body as unknown as FormData,
+        }),
+      );
+    },
+    onSuccess: after,
+  });
+}
+
+export function useRemoveLogo() {
+  const after = useAfterChange();
+
+  return useMutation({
+    mutationFn: () => unwrap(api.DELETE("/settings/logo")),
+    onSuccess: after,
+  });
+}

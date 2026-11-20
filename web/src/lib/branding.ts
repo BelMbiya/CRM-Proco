@@ -16,6 +16,9 @@ const DEFAULT_BRANDING: Branding = {
 
 const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
 
+/** Étiquette de cache de la marque : invalidée après une modification des paramètres. */
+export const BRANDING_TAG = "branding";
+
 /**
  * Marque de l'instance (nom, couleur, logo), lue côté serveur au rendu et mise en cache 60 s.
  * Défense en profondeur : la couleur est revalidée avant d'être injectée dans le style de la page,
@@ -25,7 +28,7 @@ export async function getBranding(): Promise<Branding> {
   try {
     const response = await fetch(`${API_INTERNAL_URL}/v1/branding`, {
       headers: { Accept: "application/json" },
-      next: { revalidate: 60 },
+      next: { revalidate: 60, tags: [BRANDING_TAG] },
       signal: AbortSignal.timeout(2_000),
     });
 

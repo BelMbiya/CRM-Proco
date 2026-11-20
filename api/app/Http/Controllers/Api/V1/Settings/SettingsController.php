@@ -33,6 +33,8 @@ class SettingsController extends Controller
 
     /**
      * Paramètres de l'instance.
+     *
+     * @response array{data: array{company_name: string, primary_color: string, timezone: string, ticket_reference_prefix: string, logo_url: string|null}}
      */
     public function show(): JsonResponse
     {
@@ -45,6 +47,8 @@ class SettingsController extends Controller
      * Modifier les paramètres (partiel).
      *
      * La couleur primaire doit offrir un contraste ≥ 4,5:1 avec du texte blanc (WCAG AA).
+     *
+     * @response array{data: array{company_name: string, primary_color: string, timezone: string, ticket_reference_prefix: string, logo_url: string|null}}
      */
     public function update(UpdateSettingsRequest $request, UpdateSettings $action): JsonResponse
     {
