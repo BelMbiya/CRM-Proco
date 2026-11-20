@@ -40,6 +40,16 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $resolved_at
  * @property Carbon|null $closed_at
  * @property string|null $idempotency_key
+ * @property Carbon|null $first_response_due_at
+ * @property Carbon|null $first_response_warn_at
+ * @property Carbon|null $resolution_due_at
+ * @property Carbon|null $resolution_warn_at
+ * @property Carbon|null $sla_paused_at
+ * @property int $sla_paused_minutes
+ * @property Carbon|null $first_response_warned_at
+ * @property Carbon|null $first_response_breached_at
+ * @property Carbon|null $resolution_warned_at
+ * @property Carbon|null $resolution_breached_at
  * @property string|null $idempotency_fingerprint
  * @property Carbon $created_at
  * @property Carbon $updated_at
@@ -68,6 +78,16 @@ class Ticket extends Model
         'closed_at' => null,
         'idempotency_key' => null,
         'idempotency_fingerprint' => null,
+        'first_response_due_at' => null,
+        'first_response_warn_at' => null,
+        'resolution_due_at' => null,
+        'resolution_warn_at' => null,
+        'sla_paused_at' => null,
+        'sla_paused_minutes' => 0,
+        'first_response_warned_at' => null,
+        'first_response_breached_at' => null,
+        'resolution_warned_at' => null,
+        'resolution_breached_at' => null,
     ];
 
     /** @return list<string> */
@@ -94,6 +114,16 @@ class Ticket extends Model
             'first_response_at' => 'datetime',
             'resolved_at' => 'datetime',
             'closed_at' => 'datetime',
+            'first_response_due_at' => 'datetime',
+            'first_response_warn_at' => 'datetime',
+            'resolution_due_at' => 'datetime',
+            'resolution_warn_at' => 'datetime',
+            'sla_paused_at' => 'datetime',
+            'sla_paused_minutes' => 'integer',
+            'first_response_warned_at' => 'datetime',
+            'first_response_breached_at' => 'datetime',
+            'resolution_warned_at' => 'datetime',
+            'resolution_breached_at' => 'datetime',
         ];
     }
 
@@ -148,6 +178,12 @@ class Ticket extends Model
     public function comments(): HasMany
     {
         return $this->hasMany(TicketComment::class);
+    }
+
+    /** @return HasMany<TicketEvent, $this> */
+    public function events(): HasMany
+    {
+        return $this->hasMany(TicketEvent::class);
     }
 
     /** @return HasMany<TicketAttachment, $this> */

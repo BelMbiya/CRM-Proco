@@ -62,6 +62,10 @@ class ProductionReadiness
             $violations[] = 'CORS : les origines autorisées doivent être explicites et en https:// (jamais « * »).';
         }
 
+        if (in_array(config('mail.default'), ['log', 'array'], true)) {
+            $violations[] = 'MAIL_MAILER ne doit pas valoir log ou array : aucun e-mail (invitations, alertes) ne partirait.';
+        }
+
         if (! in_array(config('hashing.driver'), self::STRONG_HASH_DRIVERS, true)) {
             $violations[] = 'HASH_DRIVER doit être argon2id (recommandé) ou bcrypt.';
         }

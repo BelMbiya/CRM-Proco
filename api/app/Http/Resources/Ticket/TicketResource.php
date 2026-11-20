@@ -3,9 +3,11 @@
 namespace App\Http\Resources\Ticket;
 
 use App\Domain\Shared\HasLabel;
+use App\Domain\Sla\SlaSnapshot;
 use App\Models\Ticket;
 use App\Models\User;
 use BackedEnum;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -56,6 +58,7 @@ class TicketResource extends JsonResource
             'first_response_at' => $this->first_response_at,
             'resolved_at' => $this->resolved_at,
             'closed_at' => $this->closed_at,
+            'sla' => SlaSnapshot::for($this->resource, CarbonImmutable::now()),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

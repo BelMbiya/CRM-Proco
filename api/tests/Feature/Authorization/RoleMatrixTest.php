@@ -47,11 +47,11 @@ it('liste les rôles avec leurs permissions et le nombre d\'utilisateurs', funct
         ->and($superAdmin['permissions'])->toHaveCount(count(PermissionEnum::cases()));
 });
 
-it('permet au rôle qualité de consulter la matrice', function () {
+it('🛡️ refuse la matrice au rôle qualité (décision du 2026-11-20)', function () {
     $this->actingAs(userWithRole('quality'), 'web');
 
-    $this->getJson('/v1/roles')->assertOk();
-    $this->getJson('/v1/permissions')->assertOk();
+    $this->getJson('/v1/roles')->assertForbidden();
+    $this->getJson('/v1/permissions')->assertForbidden();
 });
 
 it('🛡️ refuse la consultation à un agent', function () {

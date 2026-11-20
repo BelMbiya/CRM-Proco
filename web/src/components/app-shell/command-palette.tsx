@@ -1,6 +1,7 @@
 "use client";
 
-import { LogOutIcon, MonitorIcon, MoonIcon, SearchIcon, SunIcon } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { BookmarkIcon, LogOutIcon, MonitorIcon, MoonIcon, SearchIcon, SunIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -17,7 +18,8 @@ import {
   CommandSeparator,
 } from "@/components/ui/command";
 import { Kbd } from "@/components/ui/kbd";
-import type { CurrentUser } from "@/lib/auth/permissions";
+import { savedViewHref, savedViewsQuery } from "@/features/tickets/saved-views";
+import { type CurrentUser, can } from "@/lib/auth/permissions";
 import { ACCOUNT_LINKS, visibleNavigation } from "@/lib/navigation/navigation";
 
 import { useSignOut } from "./user-menu";
@@ -28,6 +30,8 @@ import { useSignOut } from "./user-menu";
  */
 export function CommandPalette({ user }: { user: CurrentUser }) {
   const [open, setOpen] = useState(false);
+  // Vues enregistrées (US-2.6) : chargées seulement à l'ouverture de la palette.
+  const savedViews = useQuery({ ...savedViewsQuery, enabled: open && can(user, "tickets.view") }).data ?? [];
   const router = useRouter();
   const { setTheme } = useTheme();
   const signOut = useSignOut();
@@ -90,6 +94,21 @@ export function CommandPalette({ user }: { user: CurrentUser }) {
                 ))}
               </CommandGroup>
             ))}
+
+            {savedViews.length > 0 && (
+              <CommandGroup heading="Vues enregistrées">
+                {savedViews.map((view) => (
+                  <CommandItem
+                    key={view.id}
+                    value={`vue ${view.name}`}
+                    onSelect={() => run(() => router.push(savedViewHref(view)))}
+                  >
+                    <BookmarkIcon />
+                    {view.name}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
 
             <CommandSeparator />
             <CommandGroup heading="Préférences">

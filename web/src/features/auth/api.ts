@@ -3,6 +3,8 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api, unwrap } from "@/lib/api/client";
+import { clearAllDrafts } from "@/lib/drafts";
+import { disconnectEcho } from "@/lib/realtime/echo";
 import { refreshCsrfCookie } from "@/lib/api/csrf";
 
 /**
@@ -57,8 +59,12 @@ export function useLogout() {
   return useMutation({
     mutationFn: async () => unwrap(api.POST("/auth/logout")),
     onSettled: () => {
-      // Quelle que soit la réponse, plus aucune donnée de l'utilisateur ne reste en mémoire.
+      // Quelle que soit la réponse, plus aucune donnée de l'utilisateur ne reste en mémoire,
+      // et plus aucun événement temps réel n'arrive pour la session terminée.
       queryClient.clear();
+      disconnectEcho();
+      // 🛡️ Poste partagé : aucune saisie de l'agent ne survit à sa session.
+      clearAllDrafts();
     },
   });
 }
@@ -66,6 +72,20 @@ export function useLogout() {
 export function useStartTwoFactorEnrollment() {
   return useMutation({
     mutationFn: async () => (await unwrap(api.POST("/auth/two-factor"))).data,
+  });
+}
+
+/** Nouveau jeu de codes de récupération : les précédents cessent immédiatement de fonctionner. */
+export function useRegenerateRecoveryCodes() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (password: string) =>
+      (await unwrap(api.POST("/auth/two-factor/recovery-codes", { body: { password } }))).data.recovery_codes.map(
+        String,
+      ),
+    // Le nombre de codes restants affiché sur le profil repart au maximum.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: authKeys.me }),
   });
 }
 

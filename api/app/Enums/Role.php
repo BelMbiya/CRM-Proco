@@ -54,16 +54,34 @@ enum Role: string
                 Permission::cases(),
                 fn (Permission $p) => $p !== Permission::RolesManage,
             )),
+            // Pilotage (décision du 2026-11-20) : ni rôles ni audit, mais équipes et catégories.
             self::Supervisor => [
                 Permission::UsersView,
-                Permission::AuditView,
                 ...self::agentPermissions(),
                 Permission::TicketsAssign,
                 Permission::TicketsExport,
+                ...self::referentialPermissions(),
             ],
-            self::Quality => [...Permission::readOnly(), Permission::TicketsExport],
+            self::Quality => [
+                ...array_values(array_filter(
+                    Permission::readOnly(),
+                    fn (Permission $p) => ! in_array($p, [Permission::RolesView, Permission::AuditView], true),
+                )),
+                Permission::TicketsExport,
+                ...self::referentialPermissions(),
+            ],
             self::Agent => self::agentPermissions(),
         };
+    }
+
+    /**
+     * Référentiels métier : équipes et catégories de plaintes.
+     *
+     * @return list<Permission>
+     */
+    private static function referentialPermissions(): array
+    {
+        return [Permission::TeamsManage, Permission::CategoriesManage];
     }
 
     /**

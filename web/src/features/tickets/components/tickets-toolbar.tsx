@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { SearchIcon, XIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,9 +16,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useShortcuts } from "@/lib/keyboard/use-shortcuts";
 import { cn } from "@/lib/utils";
 
 import { teamsQuery, ticketCategoriesQuery } from "../api";
+import { SavedViewsMenu } from "./saved-views-menu";
 import { QUICK_VIEWS, type StatusFilter, type TicketFilters, currentQuickView, hasRefinements } from "../filters";
 import { PRIORITY_LABELS, STATUS_LABELS, TICKET_PRIORITIES, TICKET_STATUSES, type TicketPriority } from "../model";
 
@@ -28,6 +30,9 @@ const SEARCH_DELAY_MS = 300;
 function SearchField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const [draft, setDraft] = useState(value);
   const [lastValue, setLastValue] = useState(value);
+  const input = useRef<HTMLInputElement>(null);
+
+  useShortcuts({ "/": () => input.current?.select() });
 
   if (value !== lastValue) {
     setLastValue(value);
@@ -45,7 +50,9 @@ function SearchField({ value, onChange }: { value: string; onChange: (value: str
     <div className="relative w-full sm:w-72">
       <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
       <Input
+        ref={input}
         type="search"
+        aria-keyshortcuts="/"
         aria-label="Rechercher un ticket"
         placeholder="Référence, objet ou téléphone"
         className="pl-8"
@@ -94,6 +101,7 @@ export function TicketsToolbar({
 
       <div className="flex flex-wrap items-center gap-2">
         <SearchField value={filters.search} onChange={(search) => onChange({ search })} />
+        <SavedViewsMenu filters={filters} />
 
         <Select value={filters.status} onValueChange={(value) => onChange({ status: value as StatusFilter })}>
           <SelectTrigger className="w-48" aria-label="Filtrer par statut">

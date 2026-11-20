@@ -2,6 +2,7 @@
 
 import { TicketIcon, UserRoundIcon } from "lucide-react";
 import Link from "next/link";
+import { useRef } from "react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
@@ -9,28 +10,71 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatDateTime, formatRelative } from "@/lib/format/date";
+import { useUnreadTickets } from "@/features/notifications/api";
 import { initials } from "@/lib/format/initials";
+import { useShortcuts } from "@/lib/keyboard/use-shortcuts";
 import { cn } from "@/lib/utils";
 
 import type { TicketSummary } from "../model";
 
+import { relevantClock } from "../sla";
+
+import { SlaIndicator } from "./sla-indicator";
 import { TicketPriority, TicketStatusBadge } from "./ticket-badges";
+
+/** Échéance à surveiller (première réponse, puis résolution) ; rien quand tout est tenu. */
+function SlaCell({ sla }: { sla: TicketSummary["sla"] }) {
+  const relevant = relevantClock(sla);
+
+  return relevant ? (
+    <SlaIndicator
+      clock={relevant.clock}
+      label={relevant.metric === "first_response" ? "Réponse" : "Résolution"}
+      compact
+    />
+  ) : null;
+}
 
 /**
  * Liste de tickets (file, historique d'un client). Ligne entière cliquable vers la fiche,
  * colonnes réduites selon le contexte (`hideCustomer` sur la fiche client).
  */
+/**
+ * Déplace le focus sur le lien de la ligne voisine (le focus visible sert de sélection ;
+ * Entrée l'ouvre nativement). Depuis l'extérieur de la table, J part de la première ligne.
+ */
+function moveSelection(container: HTMLElement | null, step: 1 | -1) {
+  const links = Array.from(container?.querySelectorAll<HTMLAnchorElement>("a[data-row-link]") ?? []);
+  if (links.length === 0) return;
+
+  const current = links.indexOf(document.activeElement as HTMLAnchorElement);
+  const next =
+    current === -1 ? (step === 1 ? 0 : links.length - 1) : Math.min(Math.max(current + step, 0), links.length - 1);
+  links[next]?.focus();
+  links[next]?.scrollIntoView({ block: "nearest" });
+}
+
 export function TicketsTable({
   tickets,
   loading,
   hideCustomer = false,
+  keyboardNavigation = false,
   empty,
 }: {
   tickets: TicketSummary[] | undefined;
   loading: boolean;
   hideCustomer?: boolean;
+  /** J/K déplacent la sélection d'une ligne à l'autre, Entrée ouvre le ticket (file principale). */
+  keyboardNavigation?: boolean;
   empty?: { title: string; description: string; action?: React.ReactNode };
 }) {
+  const table = useRef<HTMLDivElement>(null);
+  const unread = useUnreadTickets();
+  useShortcuts(
+    { j: () => moveSelection(table.current, 1), k: () => moveSelection(table.current, -1) },
+    keyboardNavigation,
+  );
+
   if (!loading && tickets?.length === 0) {
     return (
       <Empty className="border bg-card">
@@ -49,7 +93,7 @@ export function TicketsTable({
   const columns = hideCustomer ? 5 : 6;
 
   return (
-    <div className="overflow-hidden rounded-lg border bg-card">
+    <div ref={table} className="overflow-hidden rounded-lg border bg-card">
       <Table>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
@@ -81,9 +125,27 @@ export function TicketsTable({
                     {/* Lien étiré sur toute la ligne : un clic n'importe où ouvre la fiche. */}
                     <Link
                       href={`/tickets/${ticket.id}`}
+                      data-row-link
                       className="grid gap-0.5 outline-none after:absolute after:inset-0 focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring"
                     >
-                      <span className="truncate font-medium group-hover:underline">{ticket.subject}</span>
+                      <span className="flex min-w-0 items-center gap-2">
+                        {unread.has(ticket.id) && (
+                          // Forme + texte (lecteur d'écran) : la couleur ne porte pas seule l'information.
+                          <span
+                            className="size-2 shrink-0 rounded-full bg-primary"
+                            role="img"
+                            aria-label="Nouveau pour vous"
+                          />
+                        )}
+                        <span
+                          className={cn(
+                            "truncate group-hover:underline",
+                            unread.has(ticket.id) ? "font-semibold" : "font-medium",
+                          )}
+                        >
+                          {ticket.subject}
+                        </span>
+                      </span>
                       <span className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
                         <span className="font-mono">{ticket.reference}</span>
                         {ticket.category && (
@@ -109,7 +171,10 @@ export function TicketsTable({
                     </TableCell>
                   )}
                   <TableCell>
-                    <TicketStatusBadge status={ticket.status.value} />
+                    <span className="grid justify-items-start gap-1">
+                      <TicketStatusBadge status={ticket.status.value} />
+                      <SlaCell sla={ticket.sla} />
+                    </span>
                   </TableCell>
                   <TableCell className="hidden lg:table-cell">
                     {ticket.assignee ? (

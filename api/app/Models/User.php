@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -24,6 +25,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string $ulid
  * @property string $username
  * @property int|null $team_id
+ * @property array<string, bool>|null $notification_preferences
  * @property string $name
  * @property string $email
  * @property string|null $password
@@ -63,6 +65,7 @@ class User extends Authenticatable
         'last_login_at' => null,
         'last_login_ip' => null,
         'team_id' => null,
+        'notification_preferences' => null,
     ];
 
     /**
@@ -84,6 +87,7 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
+            'notification_preferences' => 'array',
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
@@ -162,6 +166,32 @@ class User extends Authenticatable
     public function hasPendingInvitation(): bool
     {
         return $this->password === null;
+    }
+
+    /**
+     * Canal privé des notifications temps réel (cf. routes/channels.php : users.{ulid}).
+     */
+    public function receivesBroadcastNotificationsOn(): string
+    {
+        return 'users.'.$this->ulid;
+    }
+
+    /**
+     * Préférence de notification (activée par défaut tant que l'utilisateur ne l'a pas refusée).
+     */
+    public function prefers(string $preference): bool
+    {
+        return (bool) ($this->notification_preferences[$preference] ?? true);
+    }
+
+    /**
+     * Invitation en attente (au plus une, garanti par un index unique partiel).
+     *
+     * @return HasOne<UserInvitation, $this>
+     */
+    public function pendingInvitation(): HasOne
+    {
+        return $this->hasOne(UserInvitation::class)->whereNull('accepted_at')->latestOfMany();
     }
 
     /**

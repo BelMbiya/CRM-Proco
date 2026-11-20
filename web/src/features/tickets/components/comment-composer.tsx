@@ -1,6 +1,6 @@
 "use client";
 
-import { FileIcon, LockIcon, MessageSquareIcon, PaperclipIcon, SendIcon, XIcon } from "lucide-react";
+import { FileIcon, HistoryIcon, LockIcon, MessageSquareIcon, PaperclipIcon, SendIcon, XIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -10,6 +10,8 @@ import { Kbd } from "@/components/ui/kbd";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { isApiError } from "@/lib/api/errors";
+import { readDraft, useDraftWriter } from "@/lib/drafts";
+import { useShortcuts } from "@/lib/keyboard/use-shortcuts";
 import { cn } from "@/lib/utils";
 
 import { useAddTicketComment, useUploadAttachment } from "../api";
@@ -18,9 +20,35 @@ import { ticketActionError } from "../errors";
 
 const MAX_LENGTH = 10_000;
 
+type Draft = { body: string; internal: boolean };
+
+/**
+ * Le brouillon garde le texte ET son type : une note interne restaurée ne doit jamais
+ * redevenir, par défaut, une réponse visible du client.
+ */
+function restoreDraft(ticketId: string): Draft | null {
+  const raw = readDraft(`comment:${ticketId}`);
+  if (raw === null) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (
+      typeof parsed === "object" &&
+      parsed !== null &&
+      typeof (parsed as Draft).body === "string" &&
+      typeof (parsed as Draft).internal === "boolean"
+    ) {
+      return { body: (parsed as Draft).body.slice(0, MAX_LENGTH), internal: (parsed as Draft).internal };
+    }
+  } catch {
+    // Brouillon illisible : ignoré.
+  }
+  return null;
+}
+
 /**
  * Saisie d'une réponse (échange avec le client) ou d'une note interne (équipe), avec pièces
- * jointes facultatives. La distinction publique / interne est visible avant l'envoi (couleur +
+ * jointes facultatives. `R` place le curseur dans la zone de saisie ; le texte est conservé
+ * localement (brouillon) jusqu'à l'envoi. La distinction publique / interne est visible avant l'envoi (couleur +
  * cadenas). Ctrl+Entrée envoie. Les fichiers partent après le message et lui sont rattachés ;
  * sans texte, ils sont joints directement au ticket.
  */
@@ -28,8 +56,20 @@ export function CommentComposer({ ticketId }: { ticketId: string }) {
   const comment = useAddTicketComment(ticketId);
   const upload = useUploadAttachment(ticketId);
   const picker = useRef<HTMLInputElement>(null);
-  const [body, setBody] = useState("");
-  const [internal, setInternal] = useState(false);
+  const textarea = useRef<HTMLTextAreaElement>(null);
+  const [restored] = useState(() => restoreDraft(ticketId));
+  const [body, setBody] = useState(restored?.body ?? "");
+  const [internal, setInternal] = useState(restored?.internal ?? false);
+  const [showRestored, setShowRestored] = useState(restored !== null);
+  const draft = useDraftWriter(`comment:${ticketId}`);
+
+  useShortcuts({ r: () => textarea.current?.focus() });
+
+  const update = (next: Draft) => {
+    setBody(next.body);
+    setInternal(next.internal);
+    draft.save(next.body.trim() === "" ? "" : JSON.stringify(next));
+  };
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -77,6 +117,8 @@ export function CommentComposer({ ticketId }: { ticketId: string }) {
       }
 
       setBody("");
+      draft.discard();
+      setShowRestored(false);
       setFiles(failed);
       setError(null);
       if (created || failed.length < files.length) {
@@ -114,7 +156,7 @@ export function CommentComposer({ ticketId }: { ticketId: string }) {
             type="button"
             role="radio"
             aria-checked={internal === option.value}
-            onClick={() => setInternal(option.value)}
+            onClick={() => update({ body, internal: option.value })}
             className={cn(
               "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
               internal === option.value
@@ -132,6 +174,8 @@ export function CommentComposer({ ticketId }: { ticketId: string }) {
 
       <Field data-invalid={error ? true : undefined}>
         <Textarea
+          ref={textarea}
+          aria-keyshortcuts="R"
           aria-label={internal ? "Note interne" : "Réponse"}
           rows={3}
           maxLength={MAX_LENGTH}
@@ -140,7 +184,7 @@ export function CommentComposer({ ticketId }: { ticketId: string }) {
           aria-invalid={error ? true : undefined}
           className="resize-y bg-background"
           onChange={(event) => {
-            setBody(event.target.value);
+            update({ body: event.target.value, internal });
             if (error) setError(null);
           }}
           onKeyDown={(event) => {
@@ -151,6 +195,24 @@ export function CommentComposer({ ticketId }: { ticketId: string }) {
           }}
         />
         <FieldError>{error}</FieldError>
+        {showRestored && (
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <HistoryIcon className="size-3.5" aria-hidden />
+            Brouillon restauré.
+            <button
+              type="button"
+              className="underline underline-offset-2 hover:text-foreground"
+              onClick={() => {
+                setBody("");
+                setInternal(false);
+                draft.discard();
+                setShowRestored(false);
+              }}
+            >
+              Effacer
+            </button>
+          </p>
+        )}
       </Field>
 
       {files.length > 0 && (

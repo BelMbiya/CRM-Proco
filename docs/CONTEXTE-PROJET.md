@@ -82,7 +82,10 @@ Choix validés par le client (ne pas remettre en cause sans son accord) :
 
 Configurations dans `.claude/launch.json` :
 
-- API : `php api/artisan serve --host=localhost --port=8000`
+- Développement complet (recommandé), depuis `api/` : `composer dev` — serveur, worker de file
+  (`high,default,low`), planificateur (escalade SLA chaque minute) et Reverb si configuré.
+  **Sans worker, aucun e-mail ni notification ne part.**
+- API seule : `php api/artisan serve --host=localhost --port=8000`
 - Front : `npm --prefix web run dev` (port 3000)
 - Comptes de démonstration : `php artisan db:seed --class=DemoUsersSeeder` (identifiants
   `superadmin.demo`, `admin.demo`, `superviseur.demo`, `agent.demo`, `qualite.demo`).
@@ -239,7 +242,8 @@ Phase 2 : user stories rédigées dans `docs/phase-2-user-stories.md`, **en atte
 | 0 — Front (fin) | Invitation, sécurité du compte, rôles, paramètres | ✅ `feat/phase-1-tickets` |
 | 1 — Front | Écrans Clients et Tickets | ✅ `feat/phase-1-tickets` (vérification visuelle connectée à faire) |
 | 1 — Reste | Pièces jointes, admin catégories/équipes + seed, export Excel | ✅ `feat/phase-1-tickets` (voir `docs/rapport-phase-1.md`) |
-| Plus tard | Écrans rôles/paramètres/sécurité du compte, SLA, temps réel (Reverb), fusion des branches dans `main` | ⏳ |
+| 2 | SLA, escalade, notifications, temps réel (Reverb), tableau de bord, vues sauvegardées, raccourcis et brouillons ; correctif e-mails d'invitation | ✅ `feat/phase-1-tickets`, non commité (voir `docs/rapport-phase-2.md`) |
+| Plus tard | Vérification visuelle connectée phase 2, clés Reverb + SMTP réels, fusion des branches dans `main` | ⏳ |
 
 Dettes et points ouverts : voir `docs/rapport-phase-0-api.md` §4 et `docs/architecture.md` §12.
 Laravel Boost (demandé par `api/CLAUDE.md`) **non installé** : décision d'outillage en attente.
@@ -260,6 +264,13 @@ Laravel Boost (demandé par `api/CLAUDE.md`) **non installé** : décision d'out
 - ESLint `react-hooks/set-state-in-effect` : réinitialiser un dialogue par **état dérivé** (`if (open !== lastOpen)`), pas dans un `useEffect`.
 - OpenSpout v5 : styles immuables (`new Style(fontBold: true)`) et `Row::fromValuesWithStyles`.
 - Scramble documente mal les règles conditionnelles : préférer des FormRequest distinctes (création / modification).
+- Scramble : `@response 201 array{…}` est lu comme un corps littéral « 201 ». Écrire `@status 201` puis `@response array{…}`.
+- SLA : ne jamais calculer une heure murale par `startOfDay()->addMinutes()` (faux aux changements d'heure) : `setTime()`.
+- Escalade : lier l'heure de l'application (`:now`) dans le SQL, jamais `now()` de PostgreSQL (tests à horloge figée).
+- `php artisan test --parallel` échoue : le rôle de test n'a pas `CREATEDB` (volontaire). Suite en séquentiel.
+- Une notification diffusée avec `BROADCAST_CONNECTION=log` ne part nulle part : seuls reverb/pusher/ably comptent.
+- Raccourcis « une touche » : passer par `useShortcuts` (ignore saisie, modificateurs, fenêtres ouvertes).
+- Brouillons : `useDraftWriter` + `readDraft` (préfixe `crm:draft:`), effacés par `useLogout`.
 
 ## 8. Décision MongoDB (évaluée le 2026-11-20)
 

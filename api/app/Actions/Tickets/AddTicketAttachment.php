@@ -2,6 +2,7 @@
 
 namespace App\Actions\Tickets;
 
+use App\Events\TicketChanged;
 use App\Models\Ticket;
 use App\Models\TicketAttachment;
 use App\Models\TicketComment;
@@ -55,6 +56,8 @@ class AddTicketAttachment
                     'attachment' => $attachment->ulid,
                     'sha256' => $attachment->sha256,
                 ]);
+
+                TicketChanged::dispatch($ticket, 'attachment', $actor);
 
                 return $attachment;
             });

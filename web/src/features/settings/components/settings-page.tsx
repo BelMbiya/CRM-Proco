@@ -21,6 +21,7 @@ import { can } from "@/lib/auth/permissions";
 import { AA_NORMAL_TEXT, contrastRatio, isHexColor } from "@/lib/color";
 import { cn } from "@/lib/utils";
 
+import { SlaSettingsCard } from "./sla-settings-card";
 import { settingsQuery, useRemoveLogo, useUpdateSettings, useUploadLogo } from "../api";
 
 type Settings = { company_name: string; primary_color: string; timezone: string; ticket_reference_prefix: string };
@@ -326,6 +327,11 @@ export function SettingsPage() {
             editable={editable}
           />
           <LogoCard logoUrl={settings.data.logo_url} editable={editable} />
+          <SlaSettingsCard
+            key={`sla-${JSON.stringify([settings.data.business_hours, settings.data.holidays, settings.data.sla_targets])}`}
+            settings={settings.data}
+            editable={editable}
+          />
         </>
       )}
     </div>

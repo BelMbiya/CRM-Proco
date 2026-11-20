@@ -17,6 +17,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Validation\UncompromisedVerifier;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Foundation\DevCommands;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
@@ -48,6 +49,29 @@ class AppServiceProvider extends ServiceProvider
         $this->configureTrustedProxies();
         $this->configureModels();
         $this->configureRateLimiting();
+        $this->configureDevProcesses();
+    }
+
+    /**
+     * `composer dev` / `php artisan dev` : le worker par défaut n'écoute que la file « default ».
+     * Celui-ci traite TOUTES les files du CRM (alertes « high », e-mails « default », exports « low »),
+     * et le planificateur tourne aussi (purge des exports, escalades SLA). Sans eux, les e-mails
+     * d'invitation restent en file sans jamais partir.
+     */
+    private function configureDevProcesses(): void
+    {
+        if (! $this->app->runningInConsole() || $this->app->isProduction()) {
+            return;
+        }
+
+        DevCommands::artisan('queue:listen --queue=high,default,low --tries=3 --timeout=0', 'queue');
+        DevCommands::artisan('schedule:work', 'scheduler');
+        // Serveur WebSocket (US-2.4), seulement si la diffusion temps réel est configurée.
+        if (config('broadcasting.default') === 'reverb') {
+            DevCommands::artisan('reverb:start', 'reverb');
+        }
+        // API JSON uniquement : aucun asset Vite à servir (l'interface est l'application Next.js).
+        DevCommands::except('vite');
     }
 
     /**

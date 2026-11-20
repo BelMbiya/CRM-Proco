@@ -21,7 +21,10 @@ use App\Http\Controllers\Api\V1\Auth\TwoFactorController;
 use App\Http\Controllers\Api\V1\Authorization\PermissionController;
 use App\Http\Controllers\Api\V1\Authorization\RoleController;
 use App\Http\Controllers\Api\V1\Customers\CustomerController;
+use App\Http\Controllers\Api\V1\DashboardController;
+use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\Settings\SettingsController;
+use App\Http\Controllers\Api\V1\Tickets\SavedViewController;
 use App\Http\Controllers\Api\V1\Tickets\TicketActivityController;
 use App\Http\Controllers\Api\V1\Tickets\TicketAttachmentController;
 use App\Http\Controllers\Api\V1\Tickets\TicketController;
@@ -75,6 +78,10 @@ Route::middleware(['auth:sanctum', 'account.active'])->prefix('auth')->name('aut
 Route::middleware(['auth:sanctum', 'account.active', 'two-factor.enrolled'])->group(function () {
     Route::prefix('auth')->name('auth.')->group(function () {
         Route::delete('two-factor', [TwoFactorController::class, 'destroy'])->name('two-factor.destroy');
+        Route::post('two-factor/recovery-codes', [TwoFactorController::class, 'regenerateRecoveryCodes'])
+            ->middleware('throttle:password-change')
+            ->block(5, 5)
+            ->name('two-factor.recovery-codes');
         Route::put('password', PasswordController::class)
             ->middleware('throttle:password-change')
             ->block(5, 5)
@@ -124,6 +131,22 @@ Route::middleware(['auth:sanctum', 'account.active', 'two-factor.enrolled'])->gr
         Route::put('teams/{team}/members', [TeamController::class, 'syncMembers'])->name('teams.members.sync');
     });
 
+    // Tableau de bord (US-2.5) : indicateurs sur le périmètre visible.
+    Route::get('dashboard', DashboardController::class)->middleware('throttle:60,1')->name('dashboard');
+
+    // Vues sauvegardées de la file (US-2.6).
+    Route::get('saved-views', [SavedViewController::class, 'index'])->name('saved-views.index');
+    Route::post('saved-views', [SavedViewController::class, 'store'])->name('saved-views.store');
+    Route::delete('saved-views/{view}', [SavedViewController::class, 'destroy'])->name('saved-views.destroy');
+
+    // Centre de notifications (US-2.3) : uniquement celles de l'utilisateur connecté.
+    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('notifications/unread-count', [NotificationController::class, 'unreadCount'])->name('notifications.unread-count');
+    Route::post('notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
+    Route::post('notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
+    Route::post('tickets/{ticket}/seen', [NotificationController::class, 'markTicketSeen'])->name('tickets.seen');
+    Route::patch('auth/notification-preferences', [NotificationController::class, 'updatePreferences'])->name('auth.notification-preferences');
+
     // Exports Excel de la file (US-1.10) : limités en débit, fichiers privés à leur auteur.
     Route::post('ticket-exports', [TicketExportController::class, 'store'])
         ->middleware('throttle:10,1')
@@ -140,6 +163,7 @@ Route::middleware(['auth:sanctum', 'account.active', 'two-factor.enrolled'])->gr
         Route::get('/', [TicketController::class, 'index'])->name('index');
         Route::post('/', [TicketController::class, 'store'])->middleware('throttle:60,1')->name('store');
         Route::get('{ticket}', [TicketController::class, 'show'])->name('show');
+        Route::patch('{ticket}', [TicketWorkflowController::class, 'update'])->name('update');
         Route::get('{ticket}/timeline', [TicketActivityController::class, 'timeline'])->name('timeline');
         Route::post('{ticket}/comments', [TicketActivityController::class, 'comment'])->name('comments.store');
         Route::get('{ticket}/attachments', [TicketAttachmentController::class, 'index'])->name('attachments.index');

@@ -5,7 +5,7 @@
  *   aux scripts qu'ils chargent) → un script injecté (XSS) ne s'exécute pas ;
  * - <style> : nonce, plus le seul bloc de Sonner autorisé par empreinte exacte ;
  * - attributs style="" : autorisés (positionnement des menus Radix), sans risque d'exécution ;
- * - réseau : uniquement le front et l'API ; images : front, API (logo) et data: (QR code 2FA) ;
+ * - réseau : uniquement le front, l'API et son WebSocket (temps réel) ; images : front, API (logo) et data: (QR code 2FA) ;
  * - aucune mise en cadre (anti-clickjacking), aucun plugin, aucune redirection de formulaire.
  */
 
@@ -18,8 +18,14 @@ export const SONNER_STYLE_HASH = "sha256-StEaX+se6YS7pqjzrzMIA0KaX9zF/8zAhvQXZAe
  */
 export const EMPTY_STYLE_HASH = "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=";
 
-export function buildContentSecurityPolicy(options: { nonce: string; apiOrigin: string; isDev: boolean }): string {
-  const { nonce, apiOrigin, isDev } = options;
+export function buildContentSecurityPolicy(options: {
+  nonce: string;
+  apiOrigin: string;
+  isDev: boolean;
+  /** WebSocket du temps réel (ws:// ou wss://), si configuré. */
+  realtimeOrigin?: string | null;
+}): string {
+  const { nonce, apiOrigin, isDev, realtimeOrigin } = options;
 
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
@@ -32,7 +38,7 @@ export function buildContentSecurityPolicy(options: { nonce: string; apiOrigin: 
     "style-src-attr": ["'unsafe-inline'"],
     "img-src": ["'self'", "data:", "blob:", apiOrigin],
     "font-src": ["'self'"],
-    "connect-src": ["'self'", apiOrigin],
+    "connect-src": ["'self'", apiOrigin, ...(realtimeOrigin ? [realtimeOrigin] : [])],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
     "form-action": ["'self'"],

@@ -8,11 +8,14 @@ import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { meQuery } from "@/features/auth/api";
+import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { needsTwoFactorEnrollment } from "@/lib/auth/permissions";
 import type { Branding } from "@/lib/branding";
 
 import { AppSidebar } from "./app-sidebar";
 import { CommandPalette } from "./command-palette";
+import { KeyboardShortcuts } from "./keyboard-shortcuts";
+import { RealtimeBridge } from "./realtime-bridge";
 
 const ENROLLMENT_PATH = "/securite/double-authentification";
 
@@ -54,7 +57,10 @@ export function AppShell({
           <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-4" />
           <div className="ml-auto flex items-center gap-2">
             <CommandPalette user={user} />
+            <NotificationBell />
           </div>
+          <RealtimeBridge user={user} />
+          <KeyboardShortcuts user={user} />
         </header>
         <div className="flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</div>
       </SidebarInset>

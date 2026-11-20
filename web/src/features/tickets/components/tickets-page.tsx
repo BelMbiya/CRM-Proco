@@ -81,6 +81,7 @@ export function TicketsPage() {
       ) : (
         <>
           <TicketsTable
+            keyboardNavigation
             tickets={list}
             loading={tickets.isFetching && !tickets.isFetchingNextPage}
             empty={{

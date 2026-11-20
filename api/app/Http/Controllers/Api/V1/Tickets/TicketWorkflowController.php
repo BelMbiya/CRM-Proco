@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Api\V1\Tickets;
 
 use App\Actions\Tickets\AssignTicket;
 use App\Actions\Tickets\TransitionTicket;
+use App\Actions\Tickets\UpdateTicket;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tickets\AssignTicketRequest;
 use App\Http\Requests\Tickets\ClaimTicketRequest;
 use App\Http\Requests\Tickets\TransitionTicketRequest;
+use App\Http\Requests\Tickets\UpdateTicketRequest;
 use App\Http\Resources\Ticket\TicketDetailResource;
 
 /**
@@ -39,6 +41,16 @@ class TicketWorkflowController extends Controller
     public function claim(ClaimTicketRequest $request, AssignTicket $assignTicket): TicketDetailResource
     {
         $ticket = $assignTicket->claim($request->actor(), $request->ticket(), $request->expectedVersion());
+
+        return new TicketDetailResource($ticket->load(TicketController::RELATIONS));
+    }
+
+    /**
+     * Reclassifier un ticket (priorité, catégorie, objet). Un changement de priorité recalcule les SLA.
+     */
+    public function update(UpdateTicketRequest $request, UpdateTicket $updateTicket): TicketDetailResource
+    {
+        $ticket = $updateTicket->handle($request->actor(), $request->ticket(), $request->changes(), $request->expectedVersion());
 
         return new TicketDetailResource($ticket->load(TicketController::RELATIONS));
     }

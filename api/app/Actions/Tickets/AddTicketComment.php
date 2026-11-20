@@ -2,9 +2,11 @@
 
 namespace App\Actions\Tickets;
 
+use App\Events\TicketChanged;
 use App\Models\Ticket;
 use App\Models\TicketComment;
 use App\Models\User;
+use App\Services\Tickets\TicketNotifier;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -17,6 +19,8 @@ use Illuminate\Support\Facades\DB;
  */
 class AddTicketComment
 {
+    public function __construct(private readonly TicketNotifier $notifier) {}
+
     public function handle(User $author, Ticket $ticket, string $body, bool $internal): TicketComment
     {
         return DB::transaction(function () use ($author, $ticket, $body, $internal): TicketComment {
@@ -35,6 +39,9 @@ class AddTicketComment
             if (! $internal) {
                 Ticket::query()->whereKey($ticket->id)->whereNull('first_response_at')->toBase()->update(['first_response_at' => $now]);
             }
+
+            $this->notifier->commented($ticket, $author, $internal);
+            TicketChanged::dispatch($ticket, 'commented', $author);
 
             return $comment;
         });

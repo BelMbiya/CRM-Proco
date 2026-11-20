@@ -51,3 +51,39 @@ export const STATUS_LABELS: Record<UserStatusFilter, string> = {
 export function roleName(role: string | undefined): string {
   return role ? (ROLE_LABELS[role] ?? role) : "Sans rôle";
 }
+
+export type InvitationDelivery = { tone: "neutral" | "success" | "warning" | "danger"; text: string };
+
+const deliveryDate = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" });
+
+/**
+ * État de l'e-mail d'invitation, formulé pour l'administrateur : il sait s'il doit attendre,
+ * renvoyer, ou faire vérifier la configuration d'envoi.
+ */
+export function invitationDelivery(
+  invitation: ManagedUser["invitation"],
+  now: Date = new Date(),
+): InvitationDelivery | null {
+  if (!invitation) return null;
+
+  const expired = new Date(invitation.expires_at).getTime() <= now.getTime();
+  if (expired) return { tone: "warning", text: "Le lien a expiré sans être utilisé : renvoyez l'invitation." };
+
+  switch (invitation.mail_status) {
+    case "sent":
+      return {
+        tone: "success",
+        text: `E-mail envoyé${invitation.mailed_at ? ` le ${deliveryDate.format(new Date(invitation.mailed_at))}` : ""}.`,
+      };
+    case "failed":
+      return {
+        tone: "danger",
+        text: "L'e-mail n'a pas pu être envoyé. Faites vérifier la configuration d'envoi, puis renvoyez l'invitation.",
+      };
+    case "queued":
+      return {
+        tone: "neutral",
+        text: "E-mail en file d'envoi. S'il reste dans cet état, le traitement des files est arrêté sur le serveur.",
+      };
+  }
+}

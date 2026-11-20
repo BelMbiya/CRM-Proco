@@ -15,6 +15,7 @@
 @import "./shadcn-variants.css";
 @import "./components/toaster.css";
 @import "./auth/auth-panel.css";
+@import "./dashboard/charts.css";
 
 /* Variante sombre : classe explicite .dark, ou préférence système tant que .light n'est pas forcé. */
 @custom-variant dark {

@@ -1,4 +1,5 @@
 import {
+  ChartColumnIcon,
   FolderTreeIcon,
   HomeIcon,
   KeyRoundIcon,
@@ -37,7 +38,17 @@ export type NavGroup = { label: string; items: NavItem[] };
 export const NAVIGATION: NavGroup[] = [
   {
     label: "Pilotage",
-    items: [{ label: "Accueil", href: "/", icon: HomeIcon, available: true, keywords: ["tableau de bord"] }],
+    items: [
+      { label: "Accueil", href: "/", icon: HomeIcon, available: true },
+      {
+        label: "Tableau de bord",
+        href: "/tableau-de-bord",
+        icon: ChartColumnIcon,
+        permission: "tickets.view",
+        available: true,
+        keywords: ["indicateurs", "statistiques", "sla", "pilotage"],
+      },
+    ],
   },
   {
     label: "Relation client",

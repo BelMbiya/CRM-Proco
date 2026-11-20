@@ -5,11 +5,13 @@ namespace App\Actions\Tickets;
 use App\Data\Tickets\CreateTicketData;
 use App\Data\Tickets\CreateTicketResult;
 use App\Domain\Ticket\TicketStatus;
+use App\Events\TicketChanged;
 use App\Exceptions\Http\ProblemException;
 use App\Models\Ticket;
 use App\Models\TicketStatusHistory;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Services\Tickets\SlaPolicy;
 use App\Services\Tickets\TicketReferenceGenerator;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +28,7 @@ class CreateTicket
     public function __construct(
         private readonly TicketReferenceGenerator $references,
         private readonly AuditLogger $audit,
+        private readonly SlaPolicy $sla,
     ) {}
 
     public function handle(User $actor, CreateTicketData $data): CreateTicketResult
@@ -63,6 +66,8 @@ class CreateTicket
             ]);
             $ticket->created_by = $actor->id;
             $ticket->reference = $this->references->allocate((int) $now->year);
+            $ticket->created_at = $now;
+            $this->sla->schedule($ticket, $now->toImmutable());
             $ticket->save();
 
             TicketStatusHistory::query()->create([
@@ -74,6 +79,8 @@ class CreateTicket
             ]);
 
             $this->audit->record('ticket.created', target: $ticket, actor: $actor, metadata: ['reference' => $ticket->reference]);
+
+            TicketChanged::dispatch($ticket, 'created', $actor);
 
             return $ticket;
         });

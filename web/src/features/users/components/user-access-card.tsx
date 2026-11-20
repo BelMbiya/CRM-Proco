@@ -7,15 +7,23 @@ import { ConfirmDialog } from "@/components/data/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { isApiError } from "@/lib/api/errors";
+import { cn } from "@/lib/utils";
 
 import { useResendInvitation, useRevokeUserSessions, useSetUserActive } from "../api";
-import type { ManagedUser } from "../model";
+import { type ManagedUser, invitationDelivery } from "../model";
+
+const DELIVERY_TONE = {
+  neutral: "text-foreground",
+  success: "text-success",
+  warning: "text-warning-foreground dark:text-warning",
+  danger: "text-destructive",
+} as const;
 
 function reportError(error: unknown) {
   toast.error(isApiError(error) ? error.message : "Une erreur inattendue est survenue.");
 }
 
-function Row({ title, description, action }: { title: string; description: string; action: React.ReactNode }) {
+function Row({ title, description, action }: { title: string; description: React.ReactNode; action: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 py-4 first:pt-0 last:pb-0">
       <div className="grid max-w-md gap-0.5">
@@ -44,6 +52,7 @@ export function UserAccessCard({
 }) {
   const setActive = useSetUserActive(user.id);
   const resend = useResendInvitation(user.id);
+  const delivery = invitationDelivery(user.invitation);
   const revoke = useRevokeUserSessions(user.id);
 
   const run = (action: () => Promise<unknown>, success: string) => async () => {
@@ -68,7 +77,14 @@ export function UserAccessCard({
         {canResend && user.invitation_pending && user.is_active && (
           <Row
             title="Invitation en attente"
-            description="Un nouveau lien valable 48 heures est envoyé ; l'ancien devient inutilisable."
+            description={
+              <>
+                {delivery && (
+                  <span className={cn("block font-medium", DELIVERY_TONE[delivery.tone])}>{delivery.text}</span>
+                )}
+                Renvoyer émet un nouveau lien valable 48 heures ; l&apos;ancien devient inutilisable.
+              </>
+            }
             action={
               <Button
                 variant="outline"

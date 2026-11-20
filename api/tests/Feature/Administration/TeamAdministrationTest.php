@@ -107,7 +107,7 @@ it('🛡️ refuse de désactiver une équipe qui a encore des tickets ouverts (
 it('🛡️ est réservée à la permission teams.manage', function () {
     $this->flushSession();
     app('auth')->forgetGuards();
-    signedInAdmin('supervisor');
+    signedInAdmin('agent');
 
     $this->getJson('/v1/admin/teams')->assertForbidden();
     $this->postJson('/v1/admin/teams', ['name' => 'Pirate'])->assertForbidden();

@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 class InvitationTokenIssuer
 {
     /**
-     * @return array{token: string, expires_at: Carbon}
+     * @return array{id: int, token: string, expires_at: Carbon}
      */
     public function issue(User $user, ?User $invitedBy): array
     {
@@ -23,14 +23,14 @@ class InvitationTokenIssuer
 
         UserInvitation::query()->where('user_id', $user->getKey())->whereNull('accepted_at')->delete();
 
-        UserInvitation::query()->create([
+        $invitation = UserInvitation::query()->create([
             'user_id' => $user->getKey(),
             'invited_by' => $invitedBy?->getKey(),
             'token_hash' => self::hash($token),
             'expires_at' => $expiresAt,
         ]);
 
-        return ['token' => $token, 'expires_at' => $expiresAt];
+        return ['id' => $invitation->id, 'token' => $token, 'expires_at' => $expiresAt];
     }
 
     public static function hash(string $token): string

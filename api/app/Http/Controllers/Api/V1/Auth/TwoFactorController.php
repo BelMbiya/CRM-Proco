@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Api\V1\Auth;
 
 use App\Actions\Auth\ConfirmTwoFactorEnrollment;
 use App\Actions\Auth\DisableTwoFactor;
+use App\Actions\Auth\RegenerateRecoveryCodes;
 use App\Actions\Auth\StartTwoFactorEnrollment;
 use App\Actions\Auth\VerifyTwoFactorChallenge;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ConfirmTwoFactorRequest;
 use App\Http\Requests\Auth\DisableTwoFactorRequest;
+use App\Http\Requests\Auth\RegenerateRecoveryCodesRequest;
 use App\Http\Requests\Auth\TwoFactorChallengeRequest;
 use App\Models\User;
 use App\Services\Auth\SessionAuthenticator;
@@ -38,6 +40,19 @@ class TwoFactorController extends Controller
     public function confirm(ConfirmTwoFactorRequest $request, ConfirmTwoFactorEnrollment $action): JsonResponse
     {
         $codes = $action->handle($this->user($request), $request->string('code')->toString());
+
+        return response()->json(['data' => ['recovery_codes' => $codes]]);
+    }
+
+    /**
+     * Régénérer les codes de récupération.
+     *
+     * Exige le mot de passe actuel. Tous les codes précédents deviennent invalides ; les nouveaux
+     * ne seront plus jamais affichés.
+     */
+    public function regenerateRecoveryCodes(RegenerateRecoveryCodesRequest $request, RegenerateRecoveryCodes $action): JsonResponse
+    {
+        $codes = $action->handle($this->user($request));
 
         return response()->json(['data' => ['recovery_codes' => $codes]]);
     }

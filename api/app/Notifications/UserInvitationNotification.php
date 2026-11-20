@@ -3,11 +3,14 @@
 namespace App\Notifications;
 
 use App\Models\User;
+use App\Models\UserInvitation;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * E-mail d'invitation.
@@ -31,9 +34,27 @@ class UserInvitationNotification extends Notification implements ShouldQueue
     public function __construct(
         public readonly string $token,
         public readonly Carbon $expiresAt,
+        /** Invitation suivie (statut d'envoi) ; null pour un envoi sans suivi. */
+        public readonly ?int $invitationId = null,
     ) {
         $this->afterCommit = true;
         $this->onQueue('default');
+    }
+
+    /**
+     * Échec définitif (toutes les tentatives épuisées) : l'administrateur le voit sur la fiche.
+     * Le détail technique (hôte SMTP, message du serveur) reste dans les journaux, jamais dans l'API.
+     */
+    public function failed(Throwable $exception): void
+    {
+        // isset() : un job mis en file avant l'ajout du suivi n'a pas cette propriété.
+        $invitationId = isset($this->invitationId) ? $this->invitationId : null;
+
+        Log::error('Échec définitif de l\'envoi d\'une invitation.', ['invitation' => $invitationId, 'exception' => $exception]);
+
+        if ($invitationId !== null) {
+            UserInvitation::query()->whereKey($invitationId)->update(['mail_status' => 'failed']);
+        }
     }
 
     /**

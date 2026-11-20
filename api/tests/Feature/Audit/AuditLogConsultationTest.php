@@ -160,12 +160,12 @@ it('⚡ le filtre par préfixe d\'action utilise un index', function () {
     expect($plan)->toContain('audit_logs_action_pattern_index');
 });
 
-it('est consultable par les rôles qualité et superviseur', function (string $role) {
+it('🛡️ n’est plus consultable par les rôles qualité et superviseur (décision du 2026-11-20)', function (string $role) {
     $user = userWithRole($role);
     enableTwoFactor($user);
     $this->actingAs($user, 'web');
 
-    $this->getJson('/v1/audit-logs')->assertOk();
+    $this->getJson('/v1/audit-logs')->assertForbidden();
 })->with(['quality', 'supervisor']);
 
 it('🛡️ refuse la consultation à un agent', function () {

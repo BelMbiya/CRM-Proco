@@ -31,8 +31,14 @@ describe("profil", () => {
   });
 
   it("exige l'enrôlement 2FA seulement si elle est requise et inactive", () => {
-    expect(needsTwoFactorEnrollment({ two_factor: { required: true, enabled: false } })).toBe(true);
-    expect(needsTwoFactorEnrollment({ two_factor: { required: true, enabled: true } })).toBe(false);
-    expect(needsTwoFactorEnrollment({ two_factor: { required: false, enabled: false } })).toBe(false);
+    expect(
+      needsTwoFactorEnrollment({ two_factor: { required: true, enabled: false, recovery_codes_remaining: 8 } }),
+    ).toBe(true);
+    expect(
+      needsTwoFactorEnrollment({ two_factor: { required: true, enabled: true, recovery_codes_remaining: 8 } }),
+    ).toBe(false);
+    expect(
+      needsTwoFactorEnrollment({ two_factor: { required: false, enabled: false, recovery_codes_remaining: 8 } }),
+    ).toBe(false);
   });
 });

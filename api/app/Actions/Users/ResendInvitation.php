@@ -33,7 +33,7 @@ class ResendInvitation
 
             $this->audit->record('user.invitation.resent', target: $user, actor: $actor);
 
-            $user->notify(new UserInvitationNotification($invitation['token'], $invitation['expires_at']));
+            $user->notify(new UserInvitationNotification($invitation['token'], $invitation['expires_at'], $invitation['id']));
         }, attempts: 3);
     }
 }

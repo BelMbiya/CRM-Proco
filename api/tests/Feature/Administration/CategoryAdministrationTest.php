@@ -28,7 +28,7 @@ describe('lecture', function () {
     it('🛡️ est réservée à la permission categories.manage', function () {
         $this->flushSession();
         app('auth')->forgetGuards();
-        signedInAdmin('supervisor');
+        signedInAdmin('agent');
 
         $this->getJson('/v1/admin/ticket-categories')->assertForbidden();
         $this->postJson('/v1/admin/ticket-categories', ['name' => 'Pirate'])->assertForbidden();

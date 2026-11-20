@@ -22,6 +22,7 @@ function productionReadyConfig(): void
         'session.encrypt' => true,
         'cors.allowed_origins' => ['https://crm.proco.com'],
         'hashing.driver' => 'argon2id',
+        'mail.default' => 'smtp',
     ]);
 }
 

@@ -1,7 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeftIcon, CopyIcon, PhoneIcon, SearchXIcon } from "lucide-react";
+import { useEffect, useSyncExternalStore } from "react";
+import { ArrowLeftIcon, CopyIcon, PhoneIcon, RadioIcon, SearchXIcon, XIcon } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 
@@ -11,7 +12,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useMarkTicketSeen, useUnreadTickets } from "@/features/notifications/api";
 import { isApiError } from "@/lib/api/errors";
+import { describeRemoteChange, remoteChanges } from "@/lib/realtime/remote-changes";
 import { formatDateTime } from "@/lib/format/date";
 import { initials } from "@/lib/format/initials";
 
@@ -19,9 +22,40 @@ import { ticketQuery } from "../api";
 import { CHANNEL_LABELS, type TicketChannel, type TicketDetail as Ticket } from "../model";
 
 import { CommentComposer } from "./comment-composer";
+import { SlaIndicator } from "./sla-indicator";
 import { TicketActions } from "./ticket-actions";
 import { TicketPriority, TicketStatusBadge } from "./ticket-badges";
 import { TicketTimeline } from "./ticket-timeline";
+
+/**
+ * « Awa Diallo a changé le statut » : un collègue vient d'agir sur ce ticket (temps réel).
+ * La fiche est déjà rechargée ; le bandeau évite la surprise et explique le changement.
+ */
+function RemoteChangeBanner({ ticketId }: { ticketId: string }) {
+  const change = useSyncExternalStore(
+    remoteChanges.subscribe,
+    () => remoteChanges.get(ticketId),
+    () => null,
+  );
+
+  if (!change) return null;
+
+  return (
+    <div role="status" className="flex items-center gap-2 rounded-md border border-info/40 bg-info/8 px-3 py-2 text-sm">
+      <RadioIcon className="size-4 shrink-0 text-info" aria-hidden />
+      <span className="flex-1">{describeRemoteChange(change)} — la fiche est à jour.</span>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="size-7"
+        aria-label="Masquer"
+        onClick={() => remoteChanges.dismiss(ticketId)}
+      >
+        <XIcon />
+      </Button>
+    </div>
+  );
+}
 
 function BackLink() {
   return (
@@ -121,10 +155,17 @@ function TicketFacts({ ticket }: { ticket: Ticket }) {
             <Fact label="Première réponse">
               {ticket.first_response_at ? (
                 <time dateTime={ticket.first_response_at}>{formatDateTime(ticket.first_response_at)}</time>
+              ) : ticket.sla ? (
+                <SlaIndicator clock={ticket.sla.first_response} />
               ) : (
                 <span className="text-muted-foreground">En attente</span>
               )}
             </Fact>
+            {ticket.sla && (
+              <Fact label="Résolution (SLA)">
+                <SlaIndicator clock={ticket.sla.resolution} />
+              </Fact>
+            )}
             {ticket.resolved_at && (
               <Fact label="Résolu le">
                 <time dateTime={ticket.resolved_at}>{formatDateTime(ticket.resolved_at)}</time>
@@ -149,6 +190,15 @@ function TicketFacts({ ticket }: { ticket: Ticket }) {
  */
 export function TicketDetail({ id }: { id: string }) {
   const ticket = useQuery(ticketQuery(id));
+  const unread = useUnreadTickets();
+  const { mutate: markSeen } = useMarkTicketSeen();
+  const loadedId = ticket.data?.id;
+
+  // Ouvrir le ticket (chargé avec succès) le retire de la pastille ; une nouveauté arrivée
+  // pendant la consultation est elle aussi considérée comme vue.
+  useEffect(() => {
+    if (loadedId && unread.has(loadedId)) markSeen(loadedId);
+  }, [loadedId, unread, markSeen]);
 
   if (ticket.isError && isApiError(ticket.error) && ticket.error.status === 404) {
     return (
@@ -218,6 +268,7 @@ export function TicketDetail({ id }: { id: string }) {
           </div>
           <h1 className="text-2xl font-semibold tracking-tight text-balance">{data.subject}</h1>
         </div>
+        <RemoteChangeBanner ticketId={data.id} />
         <TicketActions ticket={data} />
       </header>
 

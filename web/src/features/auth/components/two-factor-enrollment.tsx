@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
-import { AlertCircleIcon, CheckIcon, CopyIcon, DownloadIcon, ShieldCheckIcon } from "lucide-react";
+import { AlertCircleIcon, CheckIcon, ShieldCheckIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useReducer, useRef } from "react";
 import { toast } from "sonner";
@@ -22,6 +22,8 @@ import {
   transition,
 } from "@/features/auth/machines/two-factor-enrollment-machine";
 import { isApiError } from "@/lib/api/errors";
+
+import { RecoveryCodesList } from "./recovery-codes-list";
 
 /** Secret affiché par groupes de 4 caractères pour une saisie manuelle sans erreur. */
 function formatSecret(secret: string): string {
@@ -83,8 +85,6 @@ export function TwoFactorEnrollment() {
   // Étape « codes de récupération » d'abord : le profil passe à « 2FA active » dès la confirmation,
   // mais les codes doivent rester affichés jusqu'à ce que l'utilisateur confirme les avoir enregistrés.
   if (state.step === "recovery") {
-    const text = `Codes de récupération — ${user.email}\n\n${state.recoveryCodes.join("\n")}\n`;
-
     return (
       <Card>
         <CardHeader>
@@ -98,40 +98,7 @@ export function TwoFactorEnrollment() {
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
-          <ul className="grid grid-cols-2 gap-2 rounded-lg border bg-muted/40 p-4 font-mono text-sm sm:grid-cols-4">
-            {state.recoveryCodes.map((recoveryCode) => (
-              <li key={recoveryCode} className="tabular">
-                {recoveryCode}
-              </li>
-            ))}
-          </ul>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              onClick={async () => {
-                await navigator.clipboard.writeText(text);
-                toast.success("Codes copiés dans le presse-papiers.");
-              }}
-            >
-              <CopyIcon data-icon="inline-start" />
-              Copier
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => {
-                const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
-                const link = Object.assign(document.createElement("a"), {
-                  href: url,
-                  download: "codes-recuperation.txt",
-                });
-                link.click();
-                URL.revokeObjectURL(url);
-              }}
-            >
-              <DownloadIcon data-icon="inline-start" />
-              Télécharger
-            </Button>
-          </div>
+          <RecoveryCodesList codes={state.recoveryCodes} email={user.email} />
           <div className="flex items-center gap-2">
             <Checkbox
               id="saved"

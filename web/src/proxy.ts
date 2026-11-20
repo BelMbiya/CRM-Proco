@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-import { API_URL } from "@/lib/env";
+import { API_URL, realtimeOrigin } from "@/lib/env";
 import { buildContentSecurityPolicy } from "@/lib/security/csp";
 
 /**
@@ -14,6 +14,7 @@ export function proxy(request: NextRequest) {
   const csp = buildContentSecurityPolicy({
     nonce,
     apiOrigin: new URL(API_URL).origin,
+    realtimeOrigin: realtimeOrigin(),
     isDev: process.env.NODE_ENV === "development",
   });
 

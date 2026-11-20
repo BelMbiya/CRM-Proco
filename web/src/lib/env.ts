@@ -24,3 +24,30 @@ export const API_URL = resolveApiUrl();
  * Utilisée uniquement côté serveur (ex. marque de l'instance au rendu).
  */
 export const API_INTERNAL_URL = (process.env.API_INTERNAL_URL ?? API_URL).replace(/\/+$/, "");
+
+export type RealtimeConfig = { key: string; host: string; port: number; scheme: "http" | "https" };
+
+/**
+ * Temps réel (Reverb). Facultatif : sans clé, l'application reste fonctionnelle et se rafraîchit
+ * périodiquement. La clé est PUBLIQUE (identifie l'application) ; le secret reste côté API.
+ */
+function resolveRealtime(): RealtimeConfig | null {
+  const key = process.env.NEXT_PUBLIC_REVERB_APP_KEY;
+  if (!key) return null;
+
+  const port = Number.parseInt(process.env.NEXT_PUBLIC_REVERB_PORT ?? "8080", 10);
+
+  return {
+    key,
+    host: process.env.NEXT_PUBLIC_REVERB_HOST ?? "localhost",
+    port: Number.isFinite(port) ? port : 8080,
+    scheme: process.env.NEXT_PUBLIC_REVERB_SCHEME === "https" ? "https" : "http",
+  };
+}
+
+export const REALTIME = resolveRealtime();
+
+/** Origine WebSocket autorisée par la CSP (ws:// ou wss://), ou null sans temps réel. */
+export function realtimeOrigin(config: RealtimeConfig | null = REALTIME): string | null {
+  return config ? `${config.scheme === "https" ? "wss" : "ws"}://${config.host}:${config.port}` : null;
+}

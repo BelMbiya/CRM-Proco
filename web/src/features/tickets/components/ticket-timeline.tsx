@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import {
+  AlarmClockIcon,
   ArrowRightLeftIcon,
   CircleDotIcon,
   DownloadIcon,
@@ -9,6 +10,7 @@ import {
   LockIcon,
   MessageSquareIcon,
   PaperclipIcon,
+  PencilIcon,
   type LucideIcon,
 } from "lucide-react";
 
@@ -29,7 +31,11 @@ const ICONS: Record<TimelineEvent["type"], LucideIcon> = {
   assignment: ArrowRightLeftIcon,
   comment: MessageSquareIcon,
   attachment: PaperclipIcon,
+  update: PencilIcon,
+  sla: AlarmClockIcon,
 };
+
+const FIELD_LABELS: Record<string, string> = { priority: "Priorité", category: "Catégorie", subject: "Objet" };
 
 function EventBody({ event, ticketId }: { event: TimelineEvent; ticketId: string }) {
   switch (event.type) {
@@ -59,6 +65,19 @@ function EventBody({ event, ticketId }: { event: TimelineEvent; ticketId: string
       return event.data.reason ? (
         <p className="text-sm whitespace-pre-line text-muted-foreground">Motif : {event.data.reason}</p>
       ) : null;
+    case "update":
+      return (
+        <ul className="grid gap-1 text-sm">
+          {Object.entries(event.data.changes).map(([field, change]) => (
+            <li key={field} className="text-muted-foreground">
+              {FIELD_LABELS[field] ?? field} : <span className="line-through">{change?.from ?? "—"}</span> →{" "}
+              <span className="font-medium text-foreground">{change?.to ?? "—"}</span>
+            </li>
+          ))}
+        </ul>
+      );
+    case "sla":
+      return null;
     case "attachment":
       return (
         <a
@@ -135,7 +154,18 @@ export function TicketTimeline({ ticketId }: { ticketId: string }) {
             </span>
             <div className="grid gap-2 pt-0.5">
               <div className="flex flex-wrap items-baseline gap-x-1.5 text-sm">
-                <span className="font-medium">{event.actor?.name ?? "Système"}</span>
+                {event.type === "sla" ? (
+                  <span
+                    className={cn(
+                      "font-medium",
+                      event.data.kind === "breach" ? "text-destructive" : "text-warning-foreground dark:text-warning",
+                    )}
+                  >
+                    Alerte
+                  </span>
+                ) : (
+                  <span className="font-medium">{event.actor?.name ?? "Système"}</span>
+                )}
                 <span className="text-muted-foreground">{describeEvent(event)}</span>
                 {internal && (
                   <Badge variant="secondary" className="bg-warning/15 text-warning-foreground dark:text-warning">

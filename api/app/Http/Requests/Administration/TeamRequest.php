@@ -90,6 +90,9 @@ abstract class TeamRequest extends FormRequest
                 $fail('validation.exists')->translate();
             } elseif (! $user->hasPermissionTo(Permission::TicketsAssign->value)) {
                 $fail('Ce compte ne peut pas superviser une équipe (il ne peut pas assigner de tickets).');
+            } elseif ($this->user() instanceof User && $user->highestRoleRank() > $this->user()->highestRoleRank()) {
+                // 🛡️ Hiérarchie : on ne place pas sous sa gestion un compte de rang supérieur.
+                $fail('Vous ne pouvez pas désigner un compte de rang supérieur au vôtre.');
             }
         };
     }

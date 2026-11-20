@@ -39,7 +39,7 @@ final class UserIndexQuery
      */
     public function build(): Builder
     {
-        $query = User::query()->with('roles');
+        $query = User::query()->with(['roles', 'pendingInvitation']);
 
         foreach ($this->filters as $name => $value) {
             if (! in_array($name, self::FILTERS, true)) {

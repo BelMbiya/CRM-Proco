@@ -104,6 +104,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/broadcasting/auth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Authenticate the request for channel access */
+        get: operations["broadcast.authenticate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/ticket-categories": {
         parameters: {
             query?: never;
@@ -164,7 +181,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Profil de l'utilisateur connecté */
+        /** Profil de l'utilisateur connecté (rôles, permissions, équipe, préférences) */
         get: operations["auth.me"];
         put?: never;
         post?: never;
@@ -231,6 +248,136 @@ export interface paths {
         head?: never;
         /** Modifier une fiche client (`phones` remplace la liste complète) */
         patch: operations["customers.update"];
+        trace?: never;
+    };
+    "/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tableau de bord (US-2.5) : file ouverte, activité de la période, respect des délais,
+         *     temps par statut, charge par agent, plaintes par catégorie — sur le périmètre visible
+         * @description Période : `from` / `to` (AAAA-MM-JJ, 366 jours au plus ; défaut : 30 derniers jours).
+         *     Filtres : `team`, `category` (sous-catégories comprises).
+         */
+        get: operations["dashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mes notifications, les plus récentes d'abord (curseur). `filter[unread]=1` : non lues seulement */
+        get: operations["notifications.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Non lus : nombre de notifications (cloche) et tickets concernés (pastille « Tickets »)
+         * @description `tickets` : identifiants distincts, 200 au plus (au-delà, la pastille affiche « 99+ »).
+         */
+        get: operations["notifications.unread-count"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tout marquer comme lu (une seule requête) */
+        post: operations["notifications.read-all"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/{notification}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Marquer une notification comme lue */
+        post: operations["notifications.read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tickets/{ticket}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ticket consulté : ses notifications non lues (les miennes uniquement) passent à « lues »
+         * @description Idempotent, une seule requête UPDATE. 404 hors de mon périmètre.
+         */
+        post: operations["tickets.seen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/notification-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Mes préférences de notification */
+        patch: operations["auth.notification-preferences"];
         trace?: never;
     };
     "/auth/password": {
@@ -305,6 +452,41 @@ export interface paths {
         put: operations["roles.permissions.update"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/saved-views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mes vues et celles partagées à mon équipe */
+        get: operations["saved-views.index"];
+        put?: never;
+        /** Enregistrer la vue courante (`shared` : à toute mon équipe, superviseurs uniquement) */
+        post: operations["saved-views.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/saved-views/{view}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Supprimer une de mes vues */
+        delete: operations["saved-views.destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -503,7 +685,8 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** Reclassifier un ticket (priorité, catégorie, objet). Un changement de priorité recalcule les SLA */
+        patch: operations["tickets.update"];
         trace?: never;
     };
     "/tickets/{ticket}/timeline": {
@@ -780,6 +963,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/two-factor/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Régénérer les codes de récupération
+         * @description Exige le mot de passe actuel. Tous les codes précédents deviennent invalides ; les nouveaux
+         *     ne seront plus jamais affichés.
+         */
+        post: operations["auth.two-factor.recovery-codes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users": {
         parameters: {
             query?: never;
@@ -1028,6 +1232,16 @@ export interface components {
             two_factor: {
                 enabled: boolean;
                 required: boolean;
+                /** @description Nombre seulement : les codes eux-mêmes ne sont jamais renvoyés après leur génération. */
+                recovery_codes_remaining: number;
+            };
+            /** @description Équipe : abonnement temps réel à sa file (canal teams.{id}). */
+            team: {
+                id: string;
+                name: string;
+            } | null;
+            notification_preferences: {
+                sla_email: boolean;
             };
             last_login_at: string | null;
         };
@@ -1063,12 +1277,32 @@ export interface components {
         LookupCustomerRequest: {
             phone: string;
         };
+        /** NotificationResource */
+        NotificationResource: {
+            id: string;
+            kind: string;
+            message: string | "Nouvelle notification.";
+            ticket: {
+                id: string;
+                reference: string;
+                subject: string;
+            } | null;
+            read_at: string | null;
+            created_at: string | null;
+        };
         /**
          * Permission
          * @description Permissions fines, nommées `{module}.{action}`. Toute nouvelle permission est ajoutée ici puis synchronisée par RolesAndPermissionsSeeder.
          * @enum {string}
          */
         Permission: "users.view" | "users.create" | "users.update" | "users.deactivate" | "users.sessions-revoke" | "roles.view" | "roles.manage" | "audit.view" | "settings.view" | "settings.manage" | "customers.view" | "customers.create" | "customers.update" | "tickets.view" | "tickets.view-all" | "tickets.create" | "tickets.comment" | "tickets.transition" | "tickets.assign" | "tickets.export" | "categories.manage" | "teams.manage";
+        /**
+         * RegenerateRecoveryCodesRequest
+         * @description Preuve de possession du compte : une session volée ne suffit pas à obtenir de nouveaux codes.
+         */
+        RegenerateRecoveryCodesRequest: {
+            password: string;
+        };
         /**
          * ReorderCategoriesRequest
          * @description Nouvel ordre des catégories d'UN niveau : la liste doit contenir exactement toutes les sœurs
@@ -1270,6 +1504,19 @@ export interface components {
             resolved_at: string | null;
             /** Format: date-time */
             closed_at: string | null;
+            sla: {
+                first_response: {
+                    due_at: string;
+                    /** @enum {string} */
+                    state: "met" | "missed" | "stopped" | "paused" | "breached" | "warning" | "ok";
+                };
+                resolution: {
+                    due_at: string;
+                    /** @enum {string} */
+                    state: "met" | "missed" | "stopped" | "paused" | "breached" | "warning" | "ok";
+                };
+                paused: boolean;
+            } | null;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -1352,6 +1599,19 @@ export interface components {
             resolved_at: string | null;
             /** Format: date-time */
             closed_at: string | null;
+            sla: {
+                first_response: {
+                    due_at: string;
+                    /** @enum {string} */
+                    state: "met" | "missed" | "stopped" | "paused" | "breached" | "warning" | "ok";
+                };
+                resolution: {
+                    due_at: string;
+                    /** @enum {string} */
+                    state: "met" | "missed" | "stopped" | "paused" | "breached" | "warning" | "ok";
+                };
+                paused: boolean;
+            } | null;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -1403,12 +1663,26 @@ export interface components {
             primary_color?: string;
             timezone?: string;
             ticket_reference_prefix?: string;
+            business_hours?: string[];
+            holidays?: string[];
+            sla_targets?: string[];
         };
         /** UpdateTeamRequest */
         UpdateTeamRequest: {
             name?: string;
             supervisor_id?: string | null;
             is_active?: boolean;
+        };
+        /**
+         * UpdateTicketRequest
+         * @description Reclassification d'un ticket : priorité, catégorie, objet. Le statut, l'assigné et la
+         *     référence ne se modifient JAMAIS ici (machine à états, assignation, séquence) : refusés.
+         */
+        UpdateTicketRequest: {
+            version: number;
+            priority?: components["schemas"]["TicketPriority"];
+            category_id?: string;
+            subject?: string;
         };
         /** UpdateUserRequest */
         UpdateUserRequest: {
@@ -1444,6 +1718,13 @@ export interface components {
             roles: string[];
             is_active: boolean;
             invitation_pending: boolean;
+            /** @description État de l'e-mail d'invitation (null pour un compte activé) : en file, envoyé ou en échec. */
+            invitation: {
+                expires_at: string;
+                /** @enum {string} */
+                mail_status: "queued" | "sent" | "failed";
+                mailed_at: string | null;
+            } | null;
             two_factor_enabled: boolean;
             last_login_at: string | null;
             created_at: string | null;
@@ -1711,6 +1992,26 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "broadcast.authenticate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
         };
     };
     "admin.ticket-categories.index": {
@@ -2059,6 +2360,256 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    dashboard: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                team?: string | null;
+                category?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            period: {
+                                from: string;
+                                to: string;
+                                created: number;
+                                resolved: number;
+                            };
+                            open: {
+                                total: number;
+                                by_status: {
+                                    [key: string]: number;
+                                };
+                                by_priority: {
+                                    [key: string]: number;
+                                };
+                                unassigned: number;
+                                breached: number;
+                            };
+                            daily: {
+                                date: string;
+                                created: number;
+                                resolved: number;
+                            }[];
+                            sla: {
+                                first_response_rate: number | null;
+                                resolution_rate: number | null;
+                                avg_first_response_minutes: number | null;
+                                median_resolution_minutes: number | null;
+                            };
+                            time_in_status: {
+                                status: string;
+                                label: string;
+                                avg_minutes: number;
+                                transitions: number;
+                            }[];
+                            workload: {
+                                id: string;
+                                name: string;
+                                open: number;
+                                resolved: number;
+                            }[];
+                            categories: {
+                                id: string;
+                                name: string;
+                                created: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "notifications.index": {
+        parameters: {
+            query?: {
+                "filter[unread]"?: boolean;
+                per_page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `NotificationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NotificationResource"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description The "cursor" that points to the next set of items. */
+                            next_cursor: string | null;
+                            /** @description The "cursor" that points to the previous set of items. */
+                            prev_cursor: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "notifications.unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            count: number;
+                            tickets: string[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "notifications.read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "notifications.read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notification: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "tickets.seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ticket ulid */
+                ticket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "auth.notification-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    sla_email: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            sla_email: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "auth.password.update": {
         parameters: {
             query?: never;
@@ -2183,6 +2734,94 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "saved-views.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            query: string;
+                            shared: boolean;
+                            owned: boolean;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "saved-views.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    query: string | null;
+                    shared?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            query: string;
+                            shared: boolean;
+                            owned: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "saved-views.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                view: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
     "auth.login": {
         parameters: {
             query?: never;
@@ -2304,6 +2943,16 @@ export interface operations {
                             primary_color: string;
                             timezone: string;
                             ticket_reference_prefix: string;
+                            business_hours: {
+                                [key: string]: string[][];
+                            };
+                            holidays: string[];
+                            sla_targets: {
+                                [key: string]: {
+                                    first_response: number;
+                                    resolution: number;
+                                };
+                            };
                             logo_url: string | null;
                         };
                     };
@@ -2337,6 +2986,16 @@ export interface operations {
                             primary_color: string;
                             timezone: string;
                             ticket_reference_prefix: string;
+                            business_hours: {
+                                [key: string]: string[][];
+                            };
+                            holidays: string[];
+                            sla_targets: {
+                                [key: string]: {
+                                    first_response: number;
+                                    resolution: number;
+                                };
+                            };
                             logo_url: string | null;
                         };
                     };
@@ -2639,6 +3298,39 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
+    "tickets.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ticket ulid */
+                ticket: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTicketRequest"];
+            };
+        };
+        responses: {
+            /** @description `TicketDetailResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TicketDetailResource"] & Record<string, never>;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "tickets.timeline": {
         parameters: {
             query?: never;
@@ -2741,6 +3433,32 @@ export interface operations {
                                 mime_type: string;
                                 size: string;
                                 comment_id: string | null;
+                            };
+                        } | {
+                            /** @constant */
+                            type: "update";
+                            at: string;
+                            actor: {
+                                id: string;
+                                name: string;
+                                username: string;
+                            } | null;
+                            data: {
+                                changes: string | string[];
+                            };
+                        } | {
+                            /** @constant */
+                            type: "sla";
+                            at: string;
+                            actor: {
+                                id: string;
+                                name: string;
+                                username: string;
+                            } | null;
+                            data: {
+                                /** @enum {string} */
+                                kind: "breach" | "warning";
+                                metric: string | "resolution";
                             };
                         })[];
                     };
@@ -3269,6 +3987,47 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ConfirmTwoFactorRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            recovery_codes: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "auth.two-factor.recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegenerateRecoveryCodesRequest"];
             };
         };
         responses: {

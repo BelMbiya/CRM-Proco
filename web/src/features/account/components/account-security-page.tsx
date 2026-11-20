@@ -35,6 +35,8 @@ import { passwordAcceptable, passwordChecks } from "@/features/auth/password";
 import { isApiError } from "@/lib/api/errors";
 import { formatDateTime, formatRelative } from "@/lib/format/date";
 
+import { NotificationPreferencesCard } from "./notification-preferences-card";
+import { RecoveryCodesCard } from "./recovery-codes-card";
 import { sessionsQuery, useChangePassword, useRevokeOtherSessions, useRevokeSession } from "../api";
 
 function PasswordCard() {
@@ -310,7 +312,9 @@ export function AccountSecurityPage() {
         </Button>
       </header>
       <PasswordCard />
+      <RecoveryCodesCard />
       <SessionsCard />
+      <NotificationPreferencesCard />
     </div>
   );
 }

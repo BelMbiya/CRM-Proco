@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -23,6 +23,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import type { Customer } from "@/features/customers/model";
 import { isApiError } from "@/lib/api/errors";
+import { readDraft, useDraftWriter } from "@/lib/drafts";
 import { cn } from "@/lib/utils";
 
 import { teamsQuery, ticketCategoriesQuery, useCreateTicket } from "../api";
@@ -85,6 +86,20 @@ function Segmented<T extends string>({
  * Détail du ticket. La clé d'idempotence est tirée une fois par formulaire : un double clic ou
  * une relance après coupure réseau ne crée jamais deux tickets.
  */
+/** Brouillon de la plainte en cours pour ce client : objet et description (texte libre seulement). */
+const draftSchema = z.object({ subject: z.string().max(200), description: z.string().max(20_000) });
+
+function restoreDraft(customerId: string): z.infer<typeof draftSchema> | null {
+  const raw = readDraft(`ticket-new:${customerId}`);
+  if (raw === null) return null;
+  try {
+    const parsed = draftSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
 export function TicketForm({
   customer,
   canRoute,
@@ -98,6 +113,8 @@ export function TicketForm({
   const create = useCreateTicket(idempotencyKey);
   const categories = useQuery(ticketCategoriesQuery);
   const teams = useQuery({ ...teamsQuery, enabled: canRoute });
+  const [restored] = useState(() => restoreDraft(customer.id));
+  const draft = useDraftWriter(`ticket-new:${customer.id}`);
 
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -107,10 +124,22 @@ export function TicketForm({
       channel: "phone",
       priority: "normal",
       team: NONE,
-      subject: "",
-      description: "",
+      subject: restored?.subject ?? "",
+      description: restored?.description ?? "",
     },
   });
+
+  // Brouillon : chaque frappe dans l'objet ou la description est conservée localement.
+  useEffect(() => {
+    // `subscribe` (et non `watch`) : abonnement ciblé, sans rendu supplémentaire du formulaire.
+    return form.subscribe({
+      name: ["subject", "description"],
+      formState: { values: true },
+      callback: ({ values: { subject, description } }) => {
+        draft.save(subject.trim() === "" && description.trim() === "" ? "" : JSON.stringify({ subject, description }));
+      },
+    });
+  }, [form, draft]);
 
   const root = useWatch({ control: form.control, name: "root" });
   const children = categories.data?.find((category) => category.id === root)?.children ?? [];
@@ -126,6 +155,7 @@ export function TicketForm({
         description: values.description,
         ...(canRoute && values.team !== NONE && { team_id: values.team }),
       });
+      draft.discard();
       toast.success(`Ticket ${ticket.reference} créé.`);
       onCreated(ticket);
     } catch (error) {

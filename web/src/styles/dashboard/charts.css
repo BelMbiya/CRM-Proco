@@ -1,0 +1,27 @@
+/*
+ * Couleurs des séries de graphiques (tableau de bord). Deux séries catégorielles validées par
+ * le contrôleur de palette (luminosité, chroma, séparation daltonisme ΔE >= 24, contraste >= 3:1)
+ * sur la surface des cartes, en clair (#ffffff) et en sombre (#1d2028).
+ * Série 1 = « entrées », série 2 = « résolus » : la couleur suit l'entité, jamais le rang.
+ */
+:root {
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+}
+
+:root.dark {
+  --series-1: #3987e5;
+  --series-2: #d95926;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --series-1: #3987e5;
+    --series-2: #d95926;
+  }
+}
+
+@theme inline {
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+}

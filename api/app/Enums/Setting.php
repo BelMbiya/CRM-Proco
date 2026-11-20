@@ -3,6 +3,7 @@
 namespace App\Enums;
 
 use App\Rules\ContrastsWithWhiteText;
+use App\Rules\SlaSettingRules;
 
 /**
  * Paramètres de l'instance : clé publique, valeur par défaut, règles de validation et normalisation.
@@ -15,6 +16,9 @@ enum Setting: string
     case Timezone = 'timezone';
     case TicketReferencePrefix = 'ticket_reference_prefix';
     case LogoPath = 'logo_path';
+    case BusinessHours = 'business_hours';
+    case Holidays = 'holidays';
+    case SlaTargets = 'sla_targets';
 
     public function default(): mixed
     {
@@ -24,6 +28,20 @@ enum Setting: string
             self::Timezone => 'UTC',
             self::TicketReferencePrefix => 'PRC',
             self::LogoPath => null,
+            // Lun.–ven. 08:00–17:00, sam. 08:00–12:00, dim. fermé (validé avec le client).
+            self::BusinessHours => [
+                '1' => [['08:00', '17:00']], '2' => [['08:00', '17:00']], '3' => [['08:00', '17:00']],
+                '4' => [['08:00', '17:00']], '5' => [['08:00', '17:00']], '6' => [['08:00', '12:00']], '7' => [],
+            ],
+            // Jours fériés légaux de la RDC (récurrents, « MM-JJ ») : modifiables par l'administration.
+            self::Holidays => ['01-01', '01-04', '01-16', '01-17', '04-06', '05-01', '05-17', '06-30', '08-01', '08-02', '12-25'],
+            // Minutes ouvrées : première réponse / résolution.
+            self::SlaTargets => [
+                'critical' => ['first_response' => 60, 'resolution' => 240],
+                'high' => ['first_response' => 120, 'resolution' => 480],
+                'normal' => ['first_response' => 240, 'resolution' => 1440],
+                'low' => ['first_response' => 480, 'resolution' => 4320],
+            ],
         };
     }
 
@@ -46,6 +64,9 @@ enum Setting: string
             self::Timezone => ['string', 'timezone:all'],
             self::TicketReferencePrefix => ['string', 'regex:/^[A-Z]{2,5}$/'],
             self::LogoPath => ['nullable', 'string'],
+            self::BusinessHours => ['array', SlaSettingRules::businessHours()],
+            self::Holidays => ['array', SlaSettingRules::holidays()],
+            self::SlaTargets => ['array', SlaSettingRules::targets()],
         };
     }
 
@@ -54,8 +75,15 @@ enum Setting: string
         return match ($this) {
             self::CompanyName => trim((string) $value),
             self::PrimaryColor => strtoupper((string) $value),
+            self::Holidays => array_values(array_unique(array_map('strval', (array) $value))),
             default => $value,
         };
+    }
+
+    /** Une liste vide est une valeur légitime (aucun jour férié). */
+    public function allowsEmpty(): bool
+    {
+        return $this === self::Holidays;
     }
 
     /**

@@ -8,6 +8,7 @@ use App\Models\Ticket;
 use App\Models\TicketAssignment;
 use App\Models\TicketAttachment;
 use App\Models\TicketComment;
+use App\Models\TicketEvent;
 use App\Models\TicketStatusHistory;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -21,7 +22,7 @@ use Illuminate\Support\Carbon;
  */
 final class TicketTimeline
 {
-    private const RANK = ['assignment' => 0, 'status' => 1, 'comment' => 2, 'attachment' => 3];
+    private const RANK = ['assignment' => 0, 'status' => 1, 'update' => 2, 'comment' => 3, 'attachment' => 4, 'sla' => 5];
 
     /**
      * @return list<array{type: string, at: Carbon, actor: array<string, string>|null, data: array<string, mixed>}>
@@ -83,6 +84,16 @@ final class TicketTimeline
                 'size' => $entry->size,
                 'comment_id' => $entry->comment?->ulid,
             ]);
+        }
+
+        foreach ($ticket->events()->with('actor')->orderBy('id')->get() as $entry) {
+            /** @var TicketEvent $entry */
+            $events[] = $entry->type === TicketEvent::UPDATED
+                ? $this->event('update', $entry->created_at, $entry->actor, ['changes' => $entry->data['changes'] ?? []])
+                : $this->event('sla', $entry->created_at, null, [
+                    'kind' => $entry->type === TicketEvent::SLA_BREACH ? 'breach' : 'warning',
+                    'metric' => $entry->data['metric'] ?? 'resolution',
+                ]);
         }
 
         // Tri stable : les entrées d'un même journal gardent l'ordre de leur id.

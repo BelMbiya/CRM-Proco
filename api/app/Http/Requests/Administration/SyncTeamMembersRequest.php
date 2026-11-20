@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 /**
  * Liste COMPLÈTE des membres d'une équipe (remplacement). Un utilisateur listé quitte son
@@ -28,6 +29,34 @@ class SyncTeamMembersRequest extends FormRequest
             'user_ids' => ['present', 'array', 'list', 'max:500'],
             'user_ids.*' => ['required', 'string', 'size:26', 'distinct', Rule::exists(User::class, 'ulid')->where('is_active', true)],
         ];
+    }
+
+    /**
+     * 🛡️ Hiérarchie : on n'ajoute ni ne retire d'une équipe un compte de rang supérieur au sien
+     * (un superviseur ne déplace pas un administrateur). Même règle que l'attribution des rôles.
+     *
+     * @return list<callable(Validator): void>
+     */
+    public function after(): array
+    {
+        return [function (Validator $validator): void {
+            $team = $this->route('team');
+            $actor = $this->user();
+            if ($validator->errors()->isNotEmpty() || ! $team instanceof Team || ! $actor instanceof User) {
+                return;
+            }
+
+            $requested = $this->userIds();
+            $current = User::query()->where('team_id', $team->id)->pluck('ulid')->all();
+            $changed = [...array_diff($requested, $current), ...array_diff($current, $requested)];
+
+            $outranking = User::query()->whereIn('ulid', $changed)->get()
+                ->contains(fn (User $user) => $user->highestRoleRank() > $actor->highestRoleRank());
+
+            if ($outranking) {
+                $validator->errors()->add('user_ids', 'Vous ne pouvez pas déplacer un compte de rang supérieur au vôtre.');
+            }
+        }];
     }
 
     /**

@@ -115,6 +115,16 @@ export type TimelineEvent =
   | (EventBase & {
       type: "attachment";
       data: { id: string; name: string; mime_type: string; size: number; comment_id: string | null };
+    })
+  | (EventBase & {
+      type: "update";
+      data: {
+        changes: Partial<Record<"priority" | "category" | "subject", { from: string | null; to: string | null }>>;
+      };
+    })
+  | (EventBase & {
+      type: "sla";
+      data: { kind: "warning" | "breach"; metric: "first_response" | "resolution" };
     });
 
 /** Transitions au passé composé, pour la chronologie (« Awa Diallo a résolu le ticket »). */
@@ -153,6 +163,12 @@ export function describeEvent(event: TimelineEvent): string {
       return event.data.is_internal ? "a ajouté une note interne" : "a répondu";
     case "attachment":
       return "a joint un fichier";
+    case "update":
+      return "a reclassé le ticket";
+    case "sla": {
+      const what = event.data.metric === "first_response" ? "première réponse" : "résolution";
+      return event.data.kind === "breach" ? `Délai de ${what} dépassé` : `Délai de ${what} bientôt atteint`;
+    }
   }
 }
 

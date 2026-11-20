@@ -3,12 +3,14 @@
 namespace App\Actions\Tickets;
 
 use App\Domain\Ticket\Exceptions\InvalidTicketTransition;
+use App\Events\TicketChanged;
 use App\Exceptions\Http\ProblemException;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\TicketAssignment;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Services\Tickets\TicketNotifier;
 use App\Services\Tickets\TicketWriter;
 
 /**
@@ -23,6 +25,7 @@ class AssignTicket
     public function __construct(
         private readonly TicketWriter $writer,
         private readonly AuditLogger $audit,
+        private readonly TicketNotifier $notifier,
     ) {}
 
     public function handle(User $actor, Ticket $ticket, User $assignee, int $version, ?Team $team = null, ?string $reason = null): Ticket
@@ -71,6 +74,9 @@ class AssignTicket
         };
 
         $updated = $this->writer->mutate($ticket, $version, $mutation, $precondition);
+
+        $this->notifier->assigned($updated, $actor);
+        TicketChanged::dispatch($updated, 'assigned', $actor);
 
         $this->audit->record('ticket.assigned', target: $updated, actor: $actor, metadata: [
             'reference' => $updated->reference,

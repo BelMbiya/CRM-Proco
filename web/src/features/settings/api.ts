@@ -24,12 +24,21 @@ function useAfterChange() {
   };
 }
 
+export type CompanySettings = Awaited<ReturnType<NonNullable<typeof settingsQuery.queryFn>>>;
+export type SettingsPatch = Partial<Omit<CompanySettings, "logo_url">>;
+
 export function useUpdateSettings() {
   const after = useAfterChange();
 
   return useMutation({
-    mutationFn: async (payload: components["schemas"]["UpdateSettingsRequest"]) =>
-      (await unwrap(api.PATCH("/settings", { body: payload }))).data,
+    // La requête générée type les paramètres structurés (horaires, cibles SLA) comme de simples
+    // listes (règle « array ») : on s'appuie sur la forme exacte de la RÉPONSE, identique.
+    mutationFn: async (payload: SettingsPatch) =>
+      (
+        await unwrap(
+          api.PATCH("/settings", { body: payload as unknown as components["schemas"]["UpdateSettingsRequest"] }),
+        )
+      ).data,
     onSuccess: after,
   });
 }

@@ -50,3 +50,22 @@ describe("Content-Security-Policy", () => {
     expect(EMPTY_STYLE_HASH).toBe(`sha256-${createHash("sha256").update("").digest("base64")}`);
   });
 });
+
+describe("temps réel", () => {
+  it("autorise le WebSocket configuré, et lui seul", () => {
+    const policy = buildContentSecurityPolicy({
+      nonce: "n",
+      apiOrigin: "https://api.crm.test",
+      isDev: false,
+      realtimeOrigin: "wss://ws.crm.test:443",
+    });
+
+    expect(policy).toMatch(/connect-src 'self' https:\/\/api\.crm\.test wss:\/\/ws\.crm\.test:443;/);
+  });
+
+  it("n'ouvre aucun WebSocket sans configuration", () => {
+    expect(buildContentSecurityPolicy({ nonce: "n", apiOrigin: "https://api.crm.test", isDev: false })).not.toMatch(
+      /wss?:/,
+    );
+  });
+});

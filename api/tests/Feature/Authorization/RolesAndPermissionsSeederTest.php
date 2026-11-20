@@ -27,12 +27,14 @@ it('donne toutes les permissions au super admin', function () {
         ->toBe(count(PermissionEnum::cases()));
 });
 
-it('limite le rôle qualité à la lecture (consultation et export, aucune écriture)', function () {
+it('limite le rôle qualité à la lecture, plus la gestion des référentiels (équipes, catégories)', function () {
     $names = Role::findByName(RoleEnum::Quality->value)->permissions()->pluck('name');
-    $readActions = ['view', 'view-all', 'export'];
+    $allowed = ['view', 'view-all', 'export'];
 
-    expect($names)->not->toBeEmpty()->toContain('tickets.view-all')->toContain('tickets.export');
-    $names->each(fn (string $name) => expect(explode('.', $name)[1])->toBeIn($readActions));
+    expect($names)->not->toBeEmpty()->toContain('tickets.view-all')->toContain('tickets.export')
+        ->not->toContain('audit.view')->not->toContain('roles.view');
+    $names->reject(fn (string $name) => in_array($name, ['teams.manage', 'categories.manage'], true))
+        ->each(fn (string $name) => expect(explode('.', $name)[1])->toBeIn($allowed));
 });
 
 it('ne donne à l\'agent aucune permission d\'administration', function () {
