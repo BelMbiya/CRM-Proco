@@ -13,6 +13,8 @@ type ProblemBody = {
   errors?: FieldErrors;
 };
 
+const STANDARD_MEMBERS = new Set(["type", "title", "status", "detail", "instance", "errors"]);
+
 export class ApiError extends Error {
   readonly status: number;
   readonly type: string | null;
@@ -21,6 +23,8 @@ export class ApiError extends Error {
   readonly detail: string | null;
   readonly fieldErrors: FieldErrors;
   readonly retryAfterSeconds: number | null;
+  /** Membres d'extension RFC 9457 (ex. `existing_customer_id`, `current_version`). */
+  readonly extensions: Readonly<Record<string, unknown>>;
 
   constructor(init: {
     status: number;
@@ -30,6 +34,7 @@ export class ApiError extends Error {
     detail?: string | null;
     fieldErrors?: FieldErrors;
     retryAfterSeconds?: number | null;
+    extensions?: Record<string, unknown>;
   }) {
     super(init.detail ?? init.title);
     this.name = "ApiError";
@@ -40,11 +45,14 @@ export class ApiError extends Error {
     this.detail = init.detail ?? null;
     this.fieldErrors = init.fieldErrors ?? {};
     this.retryAfterSeconds = init.retryAfterSeconds ?? null;
+    this.extensions = init.extensions ?? {};
   }
 
   static fromProblem(response: Response, body: unknown): ApiError {
     const problem = (body && typeof body === "object" ? body : {}) as ProblemBody;
     const retryAfter = Number.parseInt(response.headers.get("Retry-After") ?? "", 10);
+    // Membres d'extension = tout ce qui n'est pas un membre standard RFC 9457.
+    const extensions = Object.fromEntries(Object.entries(problem).filter(([key]) => !STANDARD_MEMBERS.has(key)));
 
     return new ApiError({
       status: response.status,
@@ -54,6 +62,7 @@ export class ApiError extends Error {
       detail: problem.detail ?? null,
       fieldErrors: problem.errors ?? {},
       retryAfterSeconds: Number.isFinite(retryAfter) ? retryAfter : null,
+      extensions,
     });
   }
 
@@ -67,6 +76,13 @@ export class ApiError extends Error {
 
   is(slug: string): boolean {
     return this.slug === slug;
+  }
+
+  /** Membre d'extension textuel (jamais d'objet arbitraire injecté dans l'interface). */
+  extension(name: string): string | null {
+    const value = this.extensions[name];
+
+    return typeof value === "string" || typeof value === "number" ? String(value) : null;
   }
 
   firstFieldError(field: string): string | undefined {

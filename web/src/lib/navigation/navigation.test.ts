@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Permission } from "@/lib/auth/permissions";
 
-import { NAVIGATION, visibleNavigation } from "./navigation";
+import { AGENT_WORKSPACE, NAVIGATION, activeHref, landingPath, visibleNavigation } from "./navigation";
 
 const user = (...permissions: Permission[]) => ({ permissions });
 
@@ -43,5 +43,36 @@ describe("visibleNavigation", () => {
 
     expect(new Set(hrefs).size).toBe(hrefs.length);
     hrefs.forEach((href) => expect(href.startsWith("/")).toBe(true));
+  });
+});
+
+describe("activeHref", () => {
+  const hrefs = ["/", "/tickets", "/tickets/nouveau", "/clients"];
+
+  it("retient la correspondance la plus précise", () => {
+    expect(activeHref("/tickets/nouveau", hrefs)).toBe("/tickets/nouveau");
+    expect(activeHref("/tickets/01jabc", hrefs)).toBe("/tickets");
+  });
+
+  it("n'active l'accueil que sur la racine exacte", () => {
+    expect(activeHref("/", hrefs)).toBe("/");
+    expect(activeHref("/clients/x", hrefs)).toBe("/clients");
+  });
+
+  it("ne confond pas un préfixe de mot avec un sous-chemin", () => {
+    expect(activeHref("/ticketsxyz", hrefs)).toBeNull();
+  });
+});
+
+describe("landingPath", () => {
+  it("envoie l'agent directement sur « Nouveau ticket »", () => {
+    expect(landingPath(user("tickets.view", "tickets.create", "customers.view"))).toBe(AGENT_WORKSPACE);
+  });
+
+  it("garde l'accueil pour l'encadrement, l'administration et la qualité", () => {
+    expect(landingPath(user("tickets.create", "tickets.assign"))).toBe("/");
+    expect(landingPath(user("tickets.create", "users.view"))).toBe("/");
+    expect(landingPath(user("tickets.view", "tickets.view-all"))).toBe("/");
+    expect(landingPath(null)).toBe("/");
   });
 });

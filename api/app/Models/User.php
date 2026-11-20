@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -22,6 +23,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property int $id
  * @property string $ulid
  * @property string $username
+ * @property int|null $team_id
  * @property string $name
  * @property string $email
  * @property string|null $password
@@ -35,7 +37,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $last_login_at
  * @property string|null $last_login_ip
  */
-#[Fillable(['username', 'name', 'email', 'password', 'is_active'])]
+#[Fillable(['username', 'name', 'email', 'password', 'is_active', 'team_id'])]
 #[Hidden(['id', 'password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
@@ -60,6 +62,7 @@ class User extends Authenticatable
         'password_changed_at' => null,
         'last_login_at' => null,
         'last_login_ip' => null,
+        'team_id' => null,
     ];
 
     /**
@@ -167,5 +170,15 @@ class User extends Authenticatable
     public function invitations(): HasMany
     {
         return $this->hasMany(UserInvitation::class);
+    }
+
+    /**
+     * Équipe (file de traitement) de l'utilisateur.
+     *
+     * @return BelongsTo<Team, $this>
+     */
+    public function team(): BelongsTo
+    {
+        return $this->belongsTo(Team::class);
     }
 }

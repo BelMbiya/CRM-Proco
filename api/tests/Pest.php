@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Team;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -71,4 +72,15 @@ function signedInAdmin(string $role = 'admin'): User
     test()->actingAs($admin, 'web');
 
     return $admin;
+}
+
+/**
+ * Utilisateur connecté (2FA active) rattaché à une équipe.
+ */
+function signedInMember(Team $team, string $role = 'agent'): User
+{
+    $user = signedInAdmin($role);
+    $user->forceFill(['team_id' => $team->id])->save();
+
+    return $user;
 }

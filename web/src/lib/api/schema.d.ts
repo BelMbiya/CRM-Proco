@@ -84,6 +84,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/ticket-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Arbre complet des catégories (actives et désactivées), avec leur nombre de tickets */
+        get: operations["admin.ticket-categories.index"];
+        put?: never;
+        /** Créer une catégorie (racine, ou sous-catégorie avec `parent_id`), placée en fin de liste */
+        post: operations["admin.ticket-categories.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/ticket-categories/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Réordonner les catégories d'un niveau (`parent_id` null = racines) */
+        put: operations["admin.ticket-categories.reorder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/ticket-categories/{category}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Supprimer une catégorie jamais utilisée (409 sinon : la désactiver) */
+        delete: operations["admin.ticket-categories.destroy"];
+        options?: never;
+        head?: never;
+        /** Renommer, activer ou désactiver une catégorie */
+        patch: operations["admin.ticket-categories.update"];
+        trace?: never;
+    };
     "/auth/me": {
         parameters: {
             query?: never;
@@ -99,6 +152,65 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister / rechercher les clients
+         * @description `filter[search]` : nom, e-mail, ou numéro complet (tout format).
+         */
+        get: operations["customers.index"];
+        put?: never;
+        /** Créer une fiche client */
+        post: operations["customers.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customers/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Identifier l'appelant par son numéro
+         * @description `data: null` si le numéro est inconnu : le front propose alors de créer la fiche.
+         */
+        post: operations["customers.lookup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customers/{customer}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Afficher une fiche client */
+        get: operations["customers.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Modifier une fiche client (`phones` remplace la liste complète) */
+        patch: operations["customers.update"];
         trace?: never;
     };
     "/auth/password": {
@@ -271,6 +383,317 @@ export interface paths {
         post: operations["settings.logo.store"];
         /** Retirer le logo */
         delete: operations["settings.logo.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Toutes les équipes (actives et désactivées), superviseur, membres et tickets ouverts */
+        get: operations["admin.teams.index"];
+        put?: never;
+        /** Créer une équipe (`supervisor_id` facultatif) */
+        post: operations["admin.teams.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/teams/{team}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Renommer, changer de superviseur, activer ou désactiver (409 s'il reste des tickets ouverts) */
+        patch: operations["admin.teams.update"];
+        trace?: never;
+    };
+    "/admin/teams/{team}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Remplacer la liste des membres */
+        put: operations["admin.teams.members.sync"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * File de tickets
+         * @description Filtres : `filter[status]` (liste séparée par des virgules, ou `open`), `filter[priority]`,
+         *     `filter[category]` (sous-catégories comprises), `filter[team]`, `filter[assignee]` (`me`, `none`
+         *     ou ULID), `filter[customer]`, `filter[search]` (référence, objet ou téléphone),
+         *     `filter[created_from]` / `filter[created_to]` (AAAA-MM-JJ). Tri : `-created_at` (défaut) ou `created_at`.
+         *     Pagination par curseur (`meta.next_cursor`).
+         */
+        get: operations["tickets.index"];
+        put?: never;
+        /**
+         * Créer un ticket
+         * @description En-tête `Idempotency-Key` recommandé : un renvoi avec la même clé renvoie le même ticket (200,
+         *     `Idempotent-Replayed: true`) au lieu d'en créer un second.
+         */
+        post: operations["tickets.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tickets/{ticket}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Afficher un ticket */
+        get: operations["tickets.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tickets/{ticket}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chronologie complète : création, assignations, statuts (motifs, durées), commentaires */
+        get: operations["tickets.timeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tickets/{ticket}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ajouter un commentaire public ou une note interne (`is_internal`) */
+        post: operations["tickets.comments.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tickets/{ticket}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pièces jointes d'un ticket */
+        get: operations["tickets.attachments.index"];
+        put?: never;
+        /**
+         * Joindre un fichier (multipart, champ `file`, ≤ 10 Mo ; `comment_id` facultatif)
+         * @description Acceptés : PDF sans contenu actif, JPEG, PNG, WebP, Word (.docx) et Excel (.xlsx) sans macro.
+         */
+        post: operations["tickets.attachments.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tickets/{ticket}/attachments/{attachment}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Télécharger une pièce jointe
+         * @description Toujours servie en téléchargement (`Content-Disposition: attachment`), sans détection de type
+         *     par le navigateur (`nosniff`) et sous la CSP `sandbox` posée par SecurityHeaders : un fichier
+         *     ne s'exécute jamais dans l'origine de l'API. Chaque téléchargement est tracé dans l'audit.
+         */
+        get: operations["tickets.attachments.download"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ticket-exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Demander un export de la file telle que filtrée */
+        post: operations["ticket-exports.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ticket-exports/{export}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** État d'un export (pour suivre une préparation en arrière-plan) */
+        get: operations["ticket-exports.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ticket-exports/{export}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Télécharger le fichier : 409 s'il n'est pas prêt, 410 s'il a expiré */
+        get: operations["ticket-exports.download"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ticket-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Arbre des catégories actives (création de ticket, filtres) */
+        get: operations["ticket-categories.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Équipes actives et leurs membres actifs habilités à traiter des tickets (assignation, filtres) */
+        get: operations["teams.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tickets/{ticket}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assigner / réorienter un ticket (superviseur) */
+        post: operations["tickets.assign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tickets/{ticket}/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Prendre un ticket non assigné de sa file */
+        post: operations["tickets.claim"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tickets/{ticket}/transitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Faire évoluer le statut (`transition` parmi `allowed_transitions` de la fiche) */
+        post: operations["tickets.transitions.store"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -510,6 +933,40 @@ export interface components {
             password: string;
             password_confirmation: string;
         };
+        /** AdminCategoryResource */
+        AdminCategoryResource: {
+            id: string;
+            name: string;
+            parent_id: string | null;
+            position: number;
+            is_active: boolean;
+            tickets_count: number;
+            children?: components["schemas"]["AdminCategoryResource"][];
+        };
+        /** AdminTeamResource */
+        AdminTeamResource: {
+            id: string;
+            name: string;
+            is_active: boolean;
+            supervisor: components["schemas"]["UserSummaryResource"] | null;
+            members?: components["schemas"]["UserSummaryResource"][];
+            open_tickets_count: number;
+        };
+        /** AllowedTransitionResource */
+        AllowedTransitionResource: {
+            /** @enum {string} */
+            value: "start" | "wait_for_customer" | "wait_for_third_party" | "resume" | "resolve" | "reopen" | "close" | "cancel";
+            /** @enum {string} */
+            label: "Démarrer le traitement" | "Mettre en attente du client" | "Mettre en attente d'un tiers" | "Reprendre le traitement" | "Résoudre" | "Rouvrir" | "Clore" | "Annuler";
+            requires_reason: boolean;
+        };
+        /** AssignTicketRequest */
+        AssignTicketRequest: {
+            version: number;
+            assignee_id: string;
+            team_id?: string | null;
+            reason?: string | null;
+        };
         /** AuditLogResource */
         AuditLogResource: {
             id: string;
@@ -532,6 +989,10 @@ export interface components {
             user_agent: string | null;
             created_at: string;
         };
+        /** ClaimTicketRequest */
+        ClaimTicketRequest: {
+            version: number;
+        };
         /** ConfirmTwoFactorRequest */
         ConfirmTwoFactorRequest: {
             code: string;
@@ -550,6 +1011,24 @@ export interface components {
             };
             last_login_at: string | null;
         };
+        /** CustomerPhoneResource */
+        CustomerPhoneResource: {
+            number: string;
+            display: string;
+            is_primary: boolean;
+        };
+        /** CustomerResource */
+        CustomerResource: {
+            id: string;
+            name: string;
+            email: string | null;
+            notes: string | null;
+            phones?: components["schemas"]["CustomerPhoneResource"][];
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+        };
         /** LoginRequest */
         LoginRequest: {
             /** @description E-mail ou username. */
@@ -557,11 +1036,28 @@ export interface components {
             password: string;
         };
         /**
+         * LookupCustomerRequest
+         * @description Recherche par numéro pendant l'appel. En POST : le numéro (donnée personnelle) ne passe
+         *     jamais dans l'URL, donc jamais dans les journaux d'accès ni l'historique du navigateur.
+         */
+        LookupCustomerRequest: {
+            phone: string;
+        };
+        /**
          * Permission
          * @description Permissions fines, nommées `{module}.{action}`. Toute nouvelle permission est ajoutée ici puis synchronisée par RolesAndPermissionsSeeder.
          * @enum {string}
          */
-        Permission: "users.view" | "users.create" | "users.update" | "users.deactivate" | "users.sessions-revoke" | "roles.view" | "roles.manage" | "audit.view" | "settings.view" | "settings.manage";
+        Permission: "users.view" | "users.create" | "users.update" | "users.deactivate" | "users.sessions-revoke" | "roles.view" | "roles.manage" | "audit.view" | "settings.view" | "settings.manage" | "customers.view" | "customers.create" | "customers.update" | "tickets.view" | "tickets.view-all" | "tickets.create" | "tickets.comment" | "tickets.transition" | "tickets.assign" | "tickets.export" | "categories.manage" | "teams.manage";
+        /**
+         * ReorderCategoriesRequest
+         * @description Nouvel ordre des catégories d'UN niveau : la liste doit contenir exactement toutes les sœurs
+         *     (ni catégorie d'un autre niveau, ni oubli) — sinon l'ordre résultant serait ambigu.
+         */
+        ReorderCategoriesRequest: {
+            parent_id: string | null;
+            ids: string[];
+        };
         /**
          * Role
          * @description Rôles applicatifs. La valeur est le nom stocké par spatie/laravel-permission.
@@ -579,6 +1075,68 @@ export interface components {
             users_count?: string;
             permissions: string[];
         };
+        /** StoreCategoryRequest */
+        StoreCategoryRequest: {
+            parent_id?: string | null;
+            name: string;
+        };
+        /** StoreCustomerRequest */
+        StoreCustomerRequest: {
+            name: string;
+            /** Format: email */
+            email?: string | null;
+            notes?: string | null;
+            phones: string[];
+        };
+        /** StoreTeamRequest */
+        StoreTeamRequest: {
+            name: string;
+            supervisor_id?: string | null;
+        };
+        /** StoreTicketAttachmentRequest */
+        StoreTicketAttachmentRequest: {
+            /**
+             * Format: binary
+             * @description Maximum file size: 10240 kilobytes.
+             */
+            file: string;
+            /** @description Le commentaire doit appartenir à CE ticket (pas d'association croisée). */
+            comment_id?: string | null;
+        };
+        /** StoreTicketCommentRequest */
+        StoreTicketCommentRequest: {
+            body: string;
+            is_internal?: boolean;
+        };
+        /**
+         * StoreTicketExportRequest
+         * @description Demande d'export : mêmes filtres que la file (`filter[...]`, `sort`), transmis dans le corps.
+         *     Les valeurs sont contrôlées en liste blanche par TicketIndexQuery (400 si inconnues).
+         */
+        StoreTicketExportRequest: {
+            filter?: {
+                status?: string;
+                priority?: string;
+                category?: string;
+                team?: string;
+                assignee?: string;
+                customer?: string;
+                search?: string;
+                created_from?: string;
+                created_to?: string;
+            };
+            sort?: string | null;
+        };
+        /** StoreTicketRequest */
+        StoreTicketRequest: {
+            customer_id: string;
+            category_id: string;
+            team_id?: string;
+            channel: components["schemas"]["TicketChannel"];
+            priority: components["schemas"]["TicketPriority"];
+            subject: string;
+            description: string;
+        };
         /** StoreUserRequest */
         StoreUserRequest: {
             name: string;
@@ -587,10 +1145,227 @@ export interface components {
             email: string;
             role: components["schemas"]["Role"];
         };
+        /**
+         * SyncTeamMembersRequest
+         * @description Liste COMPLÈTE des membres d'une équipe (remplacement). Un utilisateur listé quitte son
+         *     ancienne équipe ; un membre absent de la liste n'appartient plus à aucune équipe.
+         */
+        SyncTeamMembersRequest: {
+            user_ids: string[];
+        };
+        /** TeamResource */
+        TeamResource: {
+            id: string;
+            name: string;
+            members?: components["schemas"]["UserSummaryResource"][];
+        };
+        /** TicketAttachmentResource */
+        TicketAttachmentResource: {
+            id: string;
+            name: string;
+            mime_type: string;
+            size: number;
+            sha256: string;
+            comment_id: string | null;
+            uploaded_by?: components["schemas"]["UserSummaryResource"];
+            /** Format: date-time */
+            created_at: string;
+        };
+        /** TicketCategoryResource */
+        TicketCategoryResource: {
+            id: string;
+            name: string;
+            children?: components["schemas"]["TicketCategoryResource"][];
+        };
+        /**
+         * TicketChannel
+         * @description Canal par lequel la plainte est arrivée.
+         * @enum {string}
+         */
+        TicketChannel: "phone" | "email" | "whatsapp" | "walk_in" | "other";
+        /** TicketCommentResource */
+        TicketCommentResource: {
+            id: string;
+            body: string;
+            is_internal: boolean;
+            author?: {
+                id: string;
+                name: string;
+                username: string;
+            };
+            /** Format: date-time */
+            created_at: string;
+        };
+        /** TicketDetailResource */
+        TicketDetailResource: {
+            id: string;
+            reference: string;
+            subject: string;
+            status: {
+                value: string;
+                label: string;
+            };
+            priority: {
+                value: string;
+                label: string;
+            };
+            channel: {
+                value: string;
+                label: string;
+            };
+            category?: {
+                id: string;
+                name: string;
+                parent: {
+                    id: string;
+                    name: string;
+                } | null;
+            };
+            team?: {
+                id: string;
+                name: string;
+            };
+            assignee?: {
+                id: string;
+                name: string;
+                username: string;
+            } | null;
+            created_by?: {
+                id: string;
+                name: string;
+                username: string;
+            } | null;
+            customer?: {
+                id: string;
+                name: string;
+                phone: string | null;
+            };
+            version: number;
+            reopened_count: number;
+            /** Format: date-time */
+            status_changed_at: string;
+            /** Format: date-time */
+            first_response_at: string | null;
+            /** Format: date-time */
+            resolved_at: string | null;
+            /** Format: date-time */
+            closed_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            description: string;
+            allowed_transitions: components["schemas"]["AllowedTransitionResource"][];
+            abilities: {
+                assign: boolean;
+                claim: boolean;
+                comment: boolean;
+            };
+        };
+        /** TicketExportResource */
+        TicketExportResource: {
+            id: string;
+            status: string;
+            row_count: number | null;
+            error: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        /**
+         * TicketPriority
+         * @enum {string}
+         */
+        TicketPriority: "low" | "normal" | "high" | "critical";
+        /** TicketResource */
+        TicketResource: {
+            id: string;
+            reference: string;
+            subject: string;
+            status: {
+                value: string;
+                label: string;
+            };
+            priority: {
+                value: string;
+                label: string;
+            };
+            channel: {
+                value: string;
+                label: string;
+            };
+            category?: {
+                id: string;
+                name: string;
+                parent: {
+                    id: string;
+                    name: string;
+                } | null;
+            };
+            team?: {
+                id: string;
+                name: string;
+            };
+            assignee?: {
+                id: string;
+                name: string;
+                username: string;
+            } | null;
+            created_by?: {
+                id: string;
+                name: string;
+                username: string;
+            } | null;
+            customer?: {
+                id: string;
+                name: string;
+                phone: string | null;
+            };
+            version: number;
+            reopened_count: number;
+            /** Format: date-time */
+            status_changed_at: string;
+            /** Format: date-time */
+            first_response_at: string | null;
+            /** Format: date-time */
+            resolved_at: string | null;
+            /** Format: date-time */
+            closed_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /**
+         * TicketTransition
+         * @description Actions qui font évoluer le statut d'un ticket. L'assignation n'en fait pas partie : c'est une opération distincte (elle ne fait passer que « nouveau » à « assigné »).
+         * @enum {string}
+         */
+        TicketTransition: "start" | "wait_for_customer" | "wait_for_third_party" | "resume" | "resolve" | "reopen" | "close" | "cancel";
+        /** TransitionTicketRequest */
+        TransitionTicketRequest: {
+            version: number;
+            transition: components["schemas"]["TicketTransition"];
+            reason?: string | null;
+        };
         /** TwoFactorChallengeRequest */
         TwoFactorChallengeRequest: {
             code?: string | null;
             recovery_code?: string | null;
+        };
+        /** UpdateCategoryRequest */
+        UpdateCategoryRequest: {
+            name?: string;
+            is_active?: boolean;
+        };
+        /** UpdateCustomerRequest */
+        UpdateCustomerRequest: {
+            name?: string;
+            /** Format: email */
+            email?: string | null;
+            notes?: string | null;
+            phones?: string[];
         };
         /** UpdatePasswordRequest */
         UpdatePasswordRequest: {
@@ -608,6 +1383,12 @@ export interface components {
             primary_color?: string;
             timezone?: string;
             ticket_reference_prefix?: string;
+        };
+        /** UpdateTeamRequest */
+        UpdateTeamRequest: {
+            name?: string;
+            supervisor_id?: string | null;
+            is_active?: boolean;
         };
         /** UpdateUserRequest */
         UpdateUserRequest: {
@@ -646,6 +1427,12 @@ export interface components {
             two_factor_enabled: boolean;
             last_login_at: string | null;
             created_at: string | null;
+        };
+        /** UserSummaryResource */
+        UserSummaryResource: {
+            id: string;
+            name: string;
+            username: string;
         };
     };
     responses: {
@@ -887,6 +1674,145 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
+    "admin.ticket-categories.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `AdminCategoryResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: (components["schemas"]["AdminCategoryResource"] & Record<string, never>)[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "admin.ticket-categories.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreCategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description `AdminCategoryResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminCategoryResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.ticket-categories.reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderCategoriesRequest"];
+            };
+        };
+        responses: {
+            /** @description Array of `AdminCategoryResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminCategoryResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.ticket-categories.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The category ulid */
+                category: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "admin.ticket-categories.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The category ulid */
+                category: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateCategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description `AdminCategoryResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminCategoryResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "auth.me": {
         parameters: {
             query?: never;
@@ -908,6 +1834,190 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "customers.index": {
+        parameters: {
+            query?: {
+                page?: number;
+                per_page?: number;
+                "filter[search]"?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `CustomerResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: (components["schemas"]["CustomerResource"] & Record<string, never>)[];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            last_page: number;
+                            /** @description Generated paginator links. */
+                            links: {
+                                url: string | null;
+                                label: string;
+                                active: boolean;
+                            }[];
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                            /** @description Total number of items being paginated. */
+                            total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "customers.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreCustomerRequest"];
+            };
+        };
+        responses: {
+            /** @description `CustomerResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CustomerResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "customers.lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LookupCustomerRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CustomerResource"] | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "customers.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The customer ulid */
+                customer: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CustomerResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CustomerResource"] & Record<string, never>;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "customers.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The customer ulid */
+                customer: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateCustomerRequest"];
+            };
+        };
+        responses: {
+            /** @description `CustomerResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CustomerResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "auth.password.update": {
@@ -1231,6 +2341,783 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "admin.teams.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `AdminTeamResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminTeamResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "admin.teams.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreTeamRequest"];
+            };
+        };
+        responses: {
+            /** @description `AdminTeamResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminTeamResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.teams.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The team ulid */
+                team: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateTeamRequest"];
+            };
+        };
+        responses: {
+            /** @description `AdminTeamResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminTeamResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.teams.members.sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The team ulid */
+                team: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncTeamMembersRequest"];
+            };
+        };
+        responses: {
+            /** @description `AdminTeamResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminTeamResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "tickets.index": {
+        parameters: {
+            query?: {
+                cursor?: string;
+                per_page?: number;
+                "filter[status]"?: string;
+                "filter[priority]"?: string;
+                "filter[category]"?: string;
+                "filter[team]"?: string;
+                "filter[assignee]"?: string;
+                "filter[customer]"?: string;
+                "filter[search]"?: string;
+                "filter[created_from]"?: string;
+                "filter[created_to]"?: string;
+                sort?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `TicketResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: (components["schemas"]["TicketResource"] & Record<string, never>)[];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description The "cursor" that points to the next set of items. */
+                            next_cursor: string | null;
+                            /** @description The "cursor" that points to the previous set of items. */
+                            prev_cursor: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "tickets.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreTicketRequest"];
+            };
+        };
+        responses: {
+            /** @description `TicketDetailResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TicketDetailResource"] & Record<string, never>;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "tickets.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ticket ulid */
+                ticket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `TicketDetailResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TicketDetailResource"] & Record<string, never>;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "tickets.timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ticket ulid */
+                ticket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: ({
+                            /** @constant */
+                            type: "status";
+                            at: string;
+                            actor: {
+                                id: string;
+                                name: string;
+                                username: string;
+                            } | null;
+                            data: {
+                                from: {
+                                    value: string;
+                                    label: string;
+                                } | null;
+                                to: {
+                                    value: string;
+                                    label: string;
+                                };
+                                transition: {
+                                    value: string;
+                                    label: string;
+                                } | null;
+                                reason: string;
+                                duration_seconds: string;
+                            };
+                        } | {
+                            /** @constant */
+                            type: "assignment";
+                            at: string;
+                            actor: {
+                                id: string;
+                                name: string;
+                                username: string;
+                            } | null;
+                            data: {
+                                from_assignee: {
+                                    id: string;
+                                    name: string;
+                                    username: string;
+                                } | null;
+                                to_assignee: {
+                                    id: string;
+                                    name: string;
+                                    username: string;
+                                } | null;
+                                from_team: {
+                                    id: string;
+                                    name: string;
+                                } | null;
+                                to_team: {
+                                    id: string;
+                                    name: string;
+                                } | null;
+                                reason: string;
+                            };
+                        } | {
+                            /** @constant */
+                            type: "comment";
+                            at: string;
+                            actor: {
+                                id: string;
+                                name: string;
+                                username: string;
+                            } | null;
+                            data: {
+                                id: string;
+                                body: string;
+                                is_internal: string;
+                            };
+                        } | {
+                            /** @constant */
+                            type: "attachment";
+                            at: string;
+                            actor: {
+                                id: string;
+                                name: string;
+                                username: string;
+                            } | null;
+                            data: {
+                                id: string;
+                                name: string;
+                                mime_type: string;
+                                size: string;
+                                comment_id: string | null;
+                            };
+                        })[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "tickets.comments.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ticket ulid */
+                ticket: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreTicketCommentRequest"];
+            };
+        };
+        responses: {
+            /** @description `TicketCommentResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TicketCommentResource"] & Record<string, never>;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "tickets.attachments.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ticket ulid */
+                ticket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `TicketAttachmentResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: (components["schemas"]["TicketAttachmentResource"] & Record<string, never>)[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "tickets.attachments.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ticket ulid */
+                ticket: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["StoreTicketAttachmentRequest"];
+            };
+        };
+        responses: {
+            /** @description `TicketAttachmentResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TicketAttachmentResource"] & Record<string, never>;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "tickets.attachments.download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ticket ulid */
+                ticket: string;
+                attachment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Transfer-Encoding": "chunked";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "ticket-exports.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["StoreTicketExportRequest"];
+            };
+        };
+        responses: {
+            /** @description `TicketExportResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TicketExportResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "ticket-exports.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `TicketExportResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TicketExportResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "ticket-exports.download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Transfer-Encoding": "chunked";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description An error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example
+                         */
+                        message: string;
+                    };
+                };
+            };
+            /** @description An error */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example
+                         */
+                        message: string;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "ticket-categories.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `TicketCategoryResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: (components["schemas"]["TicketCategoryResource"] & Record<string, never>)[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "teams.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `TeamResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: (components["schemas"]["TeamResource"] & Record<string, never>)[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "tickets.assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ticket ulid */
+                ticket: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignTicketRequest"];
+            };
+        };
+        responses: {
+            /** @description `TicketDetailResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TicketDetailResource"] & Record<string, never>;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "tickets.claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ticket ulid */
+                ticket: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaimTicketRequest"];
+            };
+        };
+        responses: {
+            /** @description `TicketDetailResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TicketDetailResource"] & Record<string, never>;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "tickets.transitions.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ticket ulid */
+                ticket: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransitionTicketRequest"];
+            };
+        };
+        responses: {
+            /** @description `TicketDetailResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TicketDetailResource"] & Record<string, never>;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "auth.two-factor.challenge": {

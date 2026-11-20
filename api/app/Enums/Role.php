@@ -57,9 +57,30 @@ enum Role: string
             self::Supervisor => [
                 Permission::UsersView,
                 Permission::AuditView,
+                ...self::agentPermissions(),
+                Permission::TicketsAssign,
+                Permission::TicketsExport,
             ],
-            self::Quality => Permission::readOnly(),
-            self::Agent => [],
+            self::Quality => [...Permission::readOnly(), Permission::TicketsExport],
+            self::Agent => self::agentPermissions(),
         };
+    }
+
+    /**
+     * Socle du travail d'agent : clients et tickets de son équipe.
+     *
+     * @return list<Permission>
+     */
+    private static function agentPermissions(): array
+    {
+        return [
+            Permission::CustomersView,
+            Permission::CustomersCreate,
+            Permission::CustomersUpdate,
+            Permission::TicketsView,
+            Permission::TicketsCreate,
+            Permission::TicketsComment,
+            Permission::TicketsTransition,
+        ];
     }
 }

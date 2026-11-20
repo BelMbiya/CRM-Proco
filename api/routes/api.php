@@ -10,6 +10,8 @@
  *    les requêtes simultanées d'une même session sont sérialisées (pas d'écriture de session perdue).
  */
 
+use App\Http\Controllers\Api\V1\Administration\CategoryController;
+use App\Http\Controllers\Api\V1\Administration\TeamController;
 use App\Http\Controllers\Api\V1\Audit\AuditLogController;
 use App\Http\Controllers\Api\V1\Auth\ActiveSessionController;
 use App\Http\Controllers\Api\V1\Auth\CurrentUserController;
@@ -18,7 +20,14 @@ use App\Http\Controllers\Api\V1\Auth\SessionController;
 use App\Http\Controllers\Api\V1\Auth\TwoFactorController;
 use App\Http\Controllers\Api\V1\Authorization\PermissionController;
 use App\Http\Controllers\Api\V1\Authorization\RoleController;
+use App\Http\Controllers\Api\V1\Customers\CustomerController;
 use App\Http\Controllers\Api\V1\Settings\SettingsController;
+use App\Http\Controllers\Api\V1\Tickets\TicketActivityController;
+use App\Http\Controllers\Api\V1\Tickets\TicketAttachmentController;
+use App\Http\Controllers\Api\V1\Tickets\TicketController;
+use App\Http\Controllers\Api\V1\Tickets\TicketExportController;
+use App\Http\Controllers\Api\V1\Tickets\TicketReferenceDataController;
+use App\Http\Controllers\Api\V1\Tickets\TicketWorkflowController;
 use App\Http\Controllers\Api\V1\Users\UserActivityController;
 use App\Http\Controllers\Api\V1\Users\UserController;
 use App\Http\Controllers\Api\V1\Users\UserInvitationController;
@@ -91,6 +100,59 @@ Route::middleware(['auth:sanctum', 'account.active', 'two-factor.enrolled'])->gr
     Route::get('permissions', PermissionController::class)->name('permissions.index');
     Route::get('roles', [RoleController::class, 'index'])->name('roles.index');
     Route::put('roles/{role}/permissions', [RoleController::class, 'updatePermissions'])->name('roles.permissions.update');
+
+    Route::prefix('customers')->name('customers.')->group(function () {
+        Route::get('/', [CustomerController::class, 'index'])->name('index');
+        Route::post('/', [CustomerController::class, 'store'])->name('store');
+        Route::post('lookup', [CustomerController::class, 'lookup'])->middleware('throttle:240,1')->name('lookup');
+        Route::get('{customer}', [CustomerController::class, 'show'])->name('show');
+        Route::patch('{customer}', [CustomerController::class, 'update'])->name('update');
+    });
+
+    // Administration du référentiel des tickets (US-1.9).
+    Route::prefix('admin')->name('admin.')->group(function () {
+        Route::get('ticket-categories', [CategoryController::class, 'index'])->name('ticket-categories.index');
+        Route::post('ticket-categories', [CategoryController::class, 'store'])->name('ticket-categories.store');
+        // Déclarée avant {category} : « order » n'est pas un identifiant.
+        Route::put('ticket-categories/order', [CategoryController::class, 'reorder'])->name('ticket-categories.reorder');
+        Route::patch('ticket-categories/{category}', [CategoryController::class, 'update'])->name('ticket-categories.update');
+        Route::delete('ticket-categories/{category}', [CategoryController::class, 'destroy'])->name('ticket-categories.destroy');
+
+        Route::get('teams', [TeamController::class, 'index'])->name('teams.index');
+        Route::post('teams', [TeamController::class, 'store'])->name('teams.store');
+        Route::patch('teams/{team}', [TeamController::class, 'update'])->name('teams.update');
+        Route::put('teams/{team}/members', [TeamController::class, 'syncMembers'])->name('teams.members.sync');
+    });
+
+    // Exports Excel de la file (US-1.10) : limités en débit, fichiers privés à leur auteur.
+    Route::post('ticket-exports', [TicketExportController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('ticket-exports.store');
+    Route::get('ticket-exports/{export}', [TicketExportController::class, 'show'])->name('ticket-exports.show');
+    Route::get('ticket-exports/{export}/download', [TicketExportController::class, 'download'])
+        ->middleware('throttle:30,1')
+        ->name('ticket-exports.download');
+
+    Route::get('ticket-categories', [TicketReferenceDataController::class, 'categories'])->name('ticket-categories.index');
+    Route::get('teams', [TicketReferenceDataController::class, 'teams'])->name('teams.index');
+
+    Route::prefix('tickets')->name('tickets.')->group(function () {
+        Route::get('/', [TicketController::class, 'index'])->name('index');
+        Route::post('/', [TicketController::class, 'store'])->middleware('throttle:60,1')->name('store');
+        Route::get('{ticket}', [TicketController::class, 'show'])->name('show');
+        Route::get('{ticket}/timeline', [TicketActivityController::class, 'timeline'])->name('timeline');
+        Route::post('{ticket}/comments', [TicketActivityController::class, 'comment'])->name('comments.store');
+        Route::get('{ticket}/attachments', [TicketAttachmentController::class, 'index'])->name('attachments.index');
+        Route::post('{ticket}/attachments', [TicketAttachmentController::class, 'store'])
+            ->middleware('throttle:30,1')
+            ->name('attachments.store');
+        Route::get('{ticket}/attachments/{attachment}', [TicketAttachmentController::class, 'download'])
+            ->middleware('throttle:120,1')
+            ->name('attachments.download');
+        Route::post('{ticket}/assign', [TicketWorkflowController::class, 'assign'])->name('assign');
+        Route::post('{ticket}/claim', [TicketWorkflowController::class, 'claim'])->name('claim');
+        Route::post('{ticket}/transitions', [TicketWorkflowController::class, 'transition'])->name('transitions.store');
+    });
 
     Route::prefix('users')->name('users.')->group(function () {
         Route::get('/', [UserController::class, 'index'])->name('index');

@@ -4,7 +4,12 @@ namespace App\Providers;
 
 use App\Infrastructure\Database\PostgresSessionSettings;
 use App\Infrastructure\Security\HibpPasswordVerifier;
+use App\Models\Customer;
 use App\Models\Role;
+use App\Models\Team;
+use App\Models\Ticket;
+use App\Models\TicketCategory;
+use App\Models\TicketComment;
 use App\Models\User;
 use App\Services\Auth\TwoFactorChallenge;
 use App\Support\ProductionReadiness;
@@ -16,6 +21,7 @@ use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -83,7 +89,19 @@ class AppServiceProvider extends ServiceProvider
         Relation::enforceMorphMap([
             'user' => User::class,
             'role' => Role::class,
+            'customer' => Customer::class,
+            'team' => Team::class,
+            'ticket' => Ticket::class,
+            'ticket_category' => TicketCategory::class,
+            'ticket_comment' => TicketComment::class,
         ]);
+
+        // Liaison explicite par ULID : les FormRequest d'action reçoivent toujours le modèle,
+        // même si le contrôleur ne déclare pas le paramètre (sinon : chaîne brute).
+        Route::model('ticket', Ticket::class);
+        Route::model('customer', Customer::class);
+        Route::model('category', TicketCategory::class);
+        Route::model('team', Team::class);
     }
 
     /**

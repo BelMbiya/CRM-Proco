@@ -31,6 +31,22 @@ return [
         'recovery_codes' => 8,
     ],
 
+    'phone' => [
+        // Pays appliqué aux numéros saisis au format national (ex. « 081… » → +243 81…). ISO 3166-1.
+        'default_region' => strtoupper((string) env('CRM_PHONE_DEFAULT_REGION', 'CD')),
+        // Nombre maximal de numéros par fiche client.
+        'max_per_customer' => 5,
+    ],
+
+    'tickets' => [
+        // Un ticket résolu peut être rouvert pendant ce délai ; au-delà, nouveau ticket lié.
+        'reopen_window_days' => (int) env('CRM_TICKET_REOPEN_DAYS', 7),
+        // Export Excel : au-delà de ce nombre de lignes, préparation en arrière-plan (file « low »).
+        'export_sync_limit' => (int) env('CRM_TICKET_EXPORT_SYNC_LIMIT', 2000),
+        // Durée de vie d'un fichier d'export (lien privé), en heures.
+        'export_ttl_hours' => (int) env('CRM_TICKET_EXPORT_TTL_HOURS', 24),
+    ],
+
     'invitations' => [
         'ttl_hours' => (int) env('CRM_INVITATION_TTL_HOURS', 48),
     ],

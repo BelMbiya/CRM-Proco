@@ -17,6 +17,18 @@ export const PERMISSIONS = [
   "audit.view",
   "settings.view",
   "settings.manage",
+  "customers.view",
+  "customers.create",
+  "customers.update",
+  "tickets.view",
+  "tickets.view-all",
+  "tickets.create",
+  "tickets.comment",
+  "tickets.transition",
+  "tickets.assign",
+  "tickets.export",
+  "categories.manage",
+  "teams.manage",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];

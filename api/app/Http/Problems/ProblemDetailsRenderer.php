@@ -2,6 +2,7 @@
 
 namespace App\Http\Problems;
 
+use App\Domain\Ticket\Exceptions\InvalidTicketTransition;
 use App\Exceptions\Http\ProblemException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
@@ -57,9 +58,17 @@ class ProblemDetailsRenderer
             $e instanceof ProblemException => $this->make(
                 $e->getStatusCode(),
                 $e->getMessage(),
+                extra: $e->extensions,
                 headers: $e->getHeaders(),
                 slug: $e->slug,
                 title: $e->title,
+            ),
+            // Règle métier du circuit des tickets : message de domaine, sûr à afficher.
+            $e instanceof InvalidTicketTransition => $this->make(
+                409,
+                $e->getMessage(),
+                slug: 'invalid-ticket-transition',
+                title: 'Action impossible dans l\'état actuel du ticket.',
             ),
             $e instanceof HttpExceptionInterface => $this->http($e),
             default => $this->serverError($e),

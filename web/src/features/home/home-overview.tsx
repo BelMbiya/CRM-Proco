@@ -3,6 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRightIcon, CommandIcon, ShieldAlertIcon, ShieldCheckIcon } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,6 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Kbd } from "@/components/ui/kbd";
 import { meQuery } from "@/features/auth/api";
 import { roleLabel } from "@/lib/auth/permissions";
+import { landingPath } from "@/lib/navigation/navigation";
 
 const dateFormatter = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short" });
 
@@ -19,9 +22,16 @@ function greeting(date: Date): string {
 }
 
 export function HomeOverview() {
+  const router = useRouter();
   const { data: user } = useQuery(meQuery);
+  const landing = landingPath(user);
 
-  if (!user) return null;
+  // Agent de première ligne : l'accueil cède la place à son écran de travail (sans entrée d'historique).
+  useEffect(() => {
+    if (user && landing !== "/") router.replace(landing);
+  }, [user, landing, router]);
+
+  if (!user || landing !== "/") return null;
 
   const firstName = user.name.split(" ")[0] ?? user.name;
 

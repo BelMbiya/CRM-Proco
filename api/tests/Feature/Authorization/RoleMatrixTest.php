@@ -66,6 +66,7 @@ it('🛡️ refuse la consultation à un agent', function () {
 describe('modification', function () {
     it('remplace les permissions d\'un rôle et audite avant/après', function () {
         $superAdmin = signedInAdmin('super-admin');
+        $before = Role::findByName('supervisor', 'web')->permissions->pluck('name')->sort()->values()->all();
 
         $this->putJson('/v1/roles/supervisor/permissions', ['permissions' => ['users.view', 'audit.view', 'settings.view']])
             ->assertOk()
@@ -75,7 +76,7 @@ describe('modification', function () {
         expect($log->actor_id)->toBe($superAdmin->id)
             ->and($log->target_id)->toBe('supervisor')
             ->and($log->changes)->toEqual([
-                'before' => ['permissions' => ['audit.view', 'users.view']],
+                'before' => ['permissions' => $before],
                 'after' => ['permissions' => ['audit.view', 'settings.view', 'users.view']],
             ]);
     });
@@ -97,10 +98,11 @@ describe('modification', function () {
 
     it('🛡️ réserve la modification au super admin', function (string $role) {
         signedInWithTwoFactor($role);
+        $before = Role::findByName('agent', 'web')->permissions->pluck('name')->sort()->values()->all();
 
         $this->putJson('/v1/roles/agent/permissions', ['permissions' => ['users.view']])->assertForbidden();
 
-        expect(Role::findByName('agent', 'web')->permissions)->toBeEmpty();
+        expect(Role::findByName('agent', 'web')->fresh()->permissions->pluck('name')->sort()->values()->all())->toBe($before);
     })->with(['admin', 'supervisor', 'quality']);
 
     it('🛡️ interdit de modifier le rôle super admin (il a toujours tout)', function () {

@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\UsesTimestampTz;
+use Database\Factories\CustomerFactory;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+
+/**
+ * Client (fiche 360°). Les numéros vivent dans customer_phones (unicité globale).
+ *
+ * @property int $id
+ * @property string $ulid
+ * @property string $name
+ * @property string|null $email
+ * @property string|null $notes
+ * @property int|null $created_by
+ */
+class Customer extends Model
+{
+    /** @use HasFactory<CustomerFactory> */
+    use HasFactory, HasUlids, UsesTimestampTz;
+
+    protected $guarded = ['id', 'ulid'];
+
+    protected $attributes = ['email' => null, 'notes' => null];
+
+    /** @return list<string> */
+    public function uniqueIds(): array
+    {
+        return ['ulid'];
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'ulid';
+    }
+
+    /** @return Attribute<string|null, string|null> */
+    protected function email(): Attribute
+    {
+        return Attribute::make(set: fn (?string $value) => $value === null || trim($value) === '' ? null : mb_strtolower(trim($value)));
+    }
+
+    /** @return HasMany<CustomerPhone, $this> */
+    public function phones(): HasMany
+    {
+        return $this->hasMany(CustomerPhone::class)->orderByDesc('is_primary')->orderBy('id');
+    }
+
+    /** @return HasOne<CustomerPhone, $this> */
+    public function primaryPhone(): HasOne
+    {
+        return $this->hasOne(CustomerPhone::class)->where('is_primary', true);
+    }
+
+    /** @return HasMany<Ticket, $this> */
+    public function tickets(): HasMany
+    {
+        return $this->hasMany(Ticket::class);
+    }
+}

@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1\Administration;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Administration\ReorderCategoriesRequest;
+use App\Http\Requests\Administration\StoreCategoryRequest;
+use App\Http\Requests\Administration\UpdateCategoryRequest;
+use App\Http\Resources\Administration\AdminCategoryResource;
+use App\Models\TicketCategory;
+use App\Models\User;
+use App\Services\Tickets\CategoryManager;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Gate;
+
+class CategoryController extends Controller
+{
+    /**
+     * Arbre complet des catégories (actives et désactivées), avec leur nombre de tickets.
+     */
+    public function index(): AnonymousResourceCollection
+    {
+        Gate::authorize('manage', TicketCategory::class);
+
+        $tree = TicketCategory::query()
+            ->whereNull('parent_id')
+            ->withCount('tickets')
+            ->with(['children' => fn (HasMany $children) => $children->withCount('tickets')->with('parent')])
+            ->orderBy('position')
+            ->orderBy('name')
+            ->get();
+
+        return AdminCategoryResource::collection($tree);
+    }
+
+    /**
+     * Créer une catégorie (racine, ou sous-catégorie avec `parent_id`), placée en fin de liste.
+     */
+    public function store(StoreCategoryRequest $request, CategoryManager $manager): AdminCategoryResource
+    {
+        $category = $manager->create($this->actor($request), $request->string('name')->toString(), $request->parent());
+
+        return new AdminCategoryResource($category->load('parent'));
+    }
+
+    /**
+     * Renommer, activer ou désactiver une catégorie.
+     */
+    public function update(UpdateCategoryRequest $request, CategoryManager $manager): AdminCategoryResource
+    {
+        $category = $manager->update($this->actor($request), $request->category(), $request->changes());
+
+        return new AdminCategoryResource($category->load('parent')->loadCount('tickets'));
+    }
+
+    /**
+     * Réordonner les catégories d'un niveau (`parent_id` null = racines).
+     */
+    public function reorder(ReorderCategoriesRequest $request, CategoryManager $manager): AnonymousResourceCollection
+    {
+        $manager->reorder($this->actor($request), $request->parentId(), $request->ids());
+
+        return AdminCategoryResource::collection(
+            $request->siblingQuery()->with('parent')->withCount('tickets')->orderBy('position')->get(),
+        );
+    }
+
+    /**
+     * Supprimer une catégorie jamais utilisée (409 sinon : la désactiver).
+     */
+    public function destroy(Request $request, TicketCategory $category, CategoryManager $manager): Response
+    {
+        Gate::authorize('manage', TicketCategory::class);
+
+        $manager->delete($this->actor($request), $category);
+
+        return response()->noContent();
+    }
+
+    private function actor(Request $request): User
+    {
+        /** @var User */
+        return $request->user();
+    }
+}

@@ -19,17 +19,17 @@ import {
 } from "@/components/ui/sidebar";
 import type { CurrentUser } from "@/lib/auth/permissions";
 import type { Branding } from "@/lib/branding";
-import { visibleNavigation } from "@/lib/navigation/navigation";
+import { activeHref, visibleNavigation } from "@/lib/navigation/navigation";
 
 import { UserMenu } from "./user-menu";
-
-export function isActive(pathname: string, href: string): boolean {
-  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
-}
 
 export function AppSidebar({ user, branding }: { user: CurrentUser; branding: Branding }) {
   const pathname = usePathname();
   const groups = visibleNavigation(user);
+  const active = activeHref(
+    pathname,
+    groups.flatMap((group) => group.items.map((item) => item.href)),
+  );
 
   return (
     <Sidebar collapsible="icon">
@@ -47,7 +47,7 @@ export function AppSidebar({ user, branding }: { user: CurrentUser; branding: Br
               <SidebarMenu>
                 {group.items.map((item) => (
                   <SidebarMenuItem key={item.href}>
-                    <SidebarMenuButton asChild isActive={isActive(pathname, item.href)} tooltip={item.label}>
+                    <SidebarMenuButton asChild isActive={item.href === active} tooltip={item.label}>
                       <Link href={item.href}>
                         <item.icon />
                         <span>{item.label}</span>

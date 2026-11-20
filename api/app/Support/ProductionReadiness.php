@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Services\Tickets\AttachmentInspector;
 use RuntimeException;
 
 /**
@@ -66,6 +67,51 @@ class ProductionReadiness
         }
 
         return $violations;
+    }
+
+    /**
+     * Points non bloquants mais à corriger avant ouverture (fonctionnalités dégradées).
+     *
+     * @return list<string>
+     */
+    public function warnings(): array
+    {
+        $warnings = [];
+        // Pièces jointes jusqu'à 10 Mo : le corps multipart dépasse légèrement la taille du fichier.
+        $required = (AttachmentInspector::MAX_KILOBYTES + 512) * 1024;
+
+        foreach (['upload_max_filesize', 'post_max_size'] as $directive) {
+            if ($this->iniBytes($directive) < $required) {
+                $warnings[] = sprintf(
+                    'PHP %s = %s : trop bas pour des pièces jointes de 10 Mo (minimum conseillé : 11M ; penser aussi à client_max_body_size côté Nginx).',
+                    $directive,
+                    (string) ini_get($directive),
+                );
+            }
+        }
+
+        return $warnings;
+    }
+
+    /**
+     * Valeur d'une directive PHP de taille (« 2M », « 1G », « 0 » = illimité) en octets.
+     */
+    protected function iniBytes(string $directive): int
+    {
+        $value = trim((string) ini_get($directive));
+
+        if ($value === '' || $value === '0' || $value === '-1') {
+            return PHP_INT_MAX;
+        }
+
+        $number = (int) $value;
+
+        return match (strtolower(substr($value, -1))) {
+            'g' => $number * 1024 ** 3,
+            'm' => $number * 1024 ** 2,
+            'k' => $number * 1024,
+            default => $number,
+        };
     }
 
     /**

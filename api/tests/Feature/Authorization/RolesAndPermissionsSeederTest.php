@@ -27,11 +27,12 @@ it('donne toutes les permissions au super admin', function () {
         ->toBe(count(PermissionEnum::cases()));
 });
 
-it('limite le rôle qualité à la lecture', function () {
+it('limite le rôle qualité à la lecture (consultation et export, aucune écriture)', function () {
     $names = Role::findByName(RoleEnum::Quality->value)->permissions()->pluck('name');
+    $readActions = ['view', 'view-all', 'export'];
 
-    expect($names)->not->toBeEmpty();
-    $names->each(fn (string $name) => expect($name)->toEndWith('.view'));
+    expect($names)->not->toBeEmpty()->toContain('tickets.view-all')->toContain('tickets.export');
+    $names->each(fn (string $name) => expect(explode('.', $name)[1])->toBeIn($readActions));
 });
 
 it('ne donne à l\'agent aucune permission d\'administration', function () {
@@ -48,4 +49,17 @@ it('exige la 2FA pour les rôles à privilèges uniquement', function () {
         ->and(RoleEnum::Supervisor->requiresTwoFactor())->toBeTrue()
         ->and(RoleEnum::Agent->requiresTwoFactor())->toBeFalse()
         ->and(RoleEnum::Quality->requiresTwoFactor())->toBeFalse();
+});
+
+it('ajoute les permissions d\'un nouveau module aux rôles qui les prévoient, sans écraser la matrice', function () {
+    // Le Super Admin a retiré une permission existante à l'agent…
+    Role::findByName('agent', 'web')->revokePermissionTo('customers.update');
+    // …et une permission du module « tickets » n'existait pas encore.
+    Permission::findByName('tickets.create', 'web')->delete();
+
+    $this->seed(RolesAndPermissionsSeeder::class);
+
+    $agent = Role::findByName('agent', 'web')->fresh();
+    expect($agent->hasPermissionTo('tickets.create'))->toBeTrue()
+        ->and($agent->hasPermissionTo('customers.update'))->toBeFalse();
 });
