@@ -29,6 +29,10 @@ export const PERMISSIONS = [
   "tickets.export",
   "categories.manage",
   "teams.manage",
+  "campaigns.view",
+  "campaigns.manage",
+  "campaigns.call",
+  "campaigns.export",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];

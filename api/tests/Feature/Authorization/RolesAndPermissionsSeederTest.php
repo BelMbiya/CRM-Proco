@@ -33,7 +33,7 @@ it('limite le rôle qualité à la lecture, plus la gestion des référentiels (
 
     expect($names)->not->toBeEmpty()->toContain('tickets.view-all')->toContain('tickets.export')
         ->not->toContain('audit.view')->not->toContain('roles.view');
-    $names->reject(fn (string $name) => in_array($name, ['teams.manage', 'categories.manage'], true))
+    $names->reject(fn (string $name) => in_array($name, ['teams.manage', 'categories.manage', 'campaigns.manage'], true))
         ->each(fn (string $name) => expect(explode('.', $name)[1])->toBeIn($allowed));
 });
 

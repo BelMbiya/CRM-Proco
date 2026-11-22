@@ -142,3 +142,30 @@ un agent ne peut que les dérouler.*
 - `composer dev` lance aussi le worker de la connexion longue.
 
 Tests : 709 Pest, 230 Vitest ; Larastan niveau 8, Pint, TypeScript, ESLint, Prettier propres.
+
+### Étape 2 — livrée le 2026-11-22 (non commitée)
+
+**US-3.2 Questionnaires versionnés**
+- `QuestionnaireDefinition` (objet valeur) : 7 types de réponse (choix unique ou multiple, texte court ou long, nombre, date,
+  note 0-10 ; « Oui / Non » = choix unique pré-rempli), actions sur réponse (terminer l'appel, rappel, proposer un
+  ticket, hors cible), conditions « afficher si » sur une question à choix précédente, variables de script en liste
+  blanche (`{client.nom}`, `{agent.prenom}`, `{commanditaire}`, `{campagne.periode}`…).
+- Tables `questionnaires` / `questionnaire_versions` : un seul brouillon (index partiel), versions publiées **figées par
+  déclencheur** PostgreSQL ; verrou optimiste du brouillon (`lock_version` → 412).
+- API `/v1/questionnaires` : créer (brouillon v1 avec la question de consentement), enregistrer, publier, nouvelle
+  version, abandonner le brouillon, lire une version. Réservé à `campaigns.manage`.
+- Concepteur : accroche et conclusion avec insertion de variables, questions réordonnables, choix et effets, conditions,
+  aperçu interactif « vu par l'agent », Ctrl+S, erreurs 422 placées sous chaque question, garde contre la perte de saisie.
+  La clé d'une question (future colonne d'export) suit son libellé tant qu'elle n'a jamais été publiée.
+
+**US-3.3 Campagnes**
+- `CampaignLifecycle` : Brouillon → Active ⇄ En pause → Terminée → Archivée ; lancement refusé sans questionnaire publié
+  ni équipe (409 avec `missing`) ; compare-and-set sur `version` (412).
+- Questionnaire figé dès le lancement ; brouillon seul supprimable ; contraintes CHECK (statut, dates, plage, relances).
+- Visibilité : `campaigns.manage` voit tout ; l'agent ne voit que les campagnes lancées de son équipe (404 sinon).
+- Écrans : liste filtrée par statut (URL), formulaire typé (react-hook-form + zod), fiche avec actions renvoyées par l'API.
+
+**Permissions** : `campaigns.view`, `campaigns.manage`, `campaigns.call`, `campaigns.export`. Agent : voir + appeler ;
+superviseur : tout ; qualité : voir, concevoir, exporter (sans appeler) ; administrateurs : tout.
+
+Tests : 751 Pest (2 420 assertions), 249 Vitest ; Larastan niveau 8, Pint, TypeScript, ESLint, Prettier propres.

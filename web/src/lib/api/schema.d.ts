@@ -163,6 +163,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Campagnes visibles : toutes pour qui pilote, celles lancées de son équipe pour un agent.
+         *     `filter[status]` : draft, active, paused, completed, archived
+         */
+        get: operations["campaigns.index"];
+        put?: never;
+        /** Créer une campagne (brouillon) */
+        post: operations["campaigns.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{campaign}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Une campagne (404 hors périmètre) */
+        get: operations["campaigns.show"];
+        put?: never;
+        post?: never;
+        /** Supprimer un brouillon (409 pour une campagne lancée) */
+        delete: operations["campaigns.destroy"];
+        options?: never;
+        head?: never;
+        /** Modifier les réglages (`version` obligatoire, 412 si périmée ; questionnaire figé après lancement) */
+        patch: operations["campaigns.update"];
+        trace?: never;
+    };
+    "/campaigns/{campaign}/transitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lancer, mettre en pause, reprendre, terminer ou archiver */
+        post: operations["campaigns.transitions.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/ticket-categories": {
         parameters: {
             query?: never;
@@ -471,6 +528,95 @@ export interface paths {
          * @description Source : l'énumération App\Enums\Permission (aucune requête SQL).
          */
         get: operations["permissions.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/questionnaires": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Questionnaires (actifs d'abord, puis archivés), avec brouillon et dernière version publiée */
+        get: operations["questionnaires.index"];
+        put?: never;
+        /** Créer un questionnaire : un brouillon v1 est préparé (question de consentement) */
+        post: operations["questionnaires.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/questionnaires/{questionnaire}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un questionnaire, son brouillon et sa dernière version publiée */
+        get: operations["questionnaires.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Renommer, décrire, archiver ou désarchiver */
+        patch: operations["questionnaires.update"];
+        trace?: never;
+    };
+    "/questionnaires/{questionnaire}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Enregistrer le brouillon (412 si `lock_version` est périmé) */
+        put: operations["questionnaires.draft.update"];
+        /** Ouvrir un nouveau brouillon, copie de la dernière version publiée (409 s'il en existe un) */
+        post: operations["questionnaires.draft.store"];
+        /** Abandonner le brouillon et revenir à la dernière version publiée */
+        delete: operations["questionnaires.draft.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/questionnaires/{questionnaire}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publier le brouillon : la version devient figée et utilisable par les campagnes */
+        post: operations["questionnaires.publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/questionnaires/{questionnaire}/versions/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Une version précise (numéro), brouillon ou publiée */
+        get: operations["questionnaires.versions.show"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1297,6 +1443,59 @@ export interface components {
             user_agent: string | null;
             created_at: string;
         };
+        /** CampaignResource */
+        CampaignResource: {
+            id: string;
+            name: string;
+            sponsor: string | null;
+            period_label: string | null;
+            description: string | null;
+            starts_on: string | null;
+            ends_on: string | null;
+            status: {
+                /** @enum {string} */
+                value: "draft" | "active" | "paused" | "completed" | "archived";
+                /** @enum {string} */
+                label: "Brouillon" | "Active" | "En pause" | "Terminée" | "Archivée";
+            };
+            questionnaire: {
+                id: string;
+                name: string;
+                version_id: string;
+                number: number;
+            } | null;
+            teams: components["schemas"]["TeamResource"][];
+            max_attempts: number;
+            retry_delay_minutes: number;
+            call_window: {
+                start: string;
+                end: string;
+            };
+            version: number;
+            allowed_transitions: components["schemas"]["CampaignTransitionResource"][];
+            can_edit: boolean;
+            can_change_questionnaire: boolean;
+            activated_at: string | null;
+            completed_at: string | null;
+            created_at: string;
+        };
+        /**
+         * CampaignStatus
+         * @enum {string}
+         */
+        CampaignStatus: "draft" | "active" | "paused" | "completed" | "archived";
+        /**
+         * CampaignTransition
+         * @enum {string}
+         */
+        CampaignTransition: "activate" | "pause" | "resume" | "complete" | "archive";
+        /** CampaignTransitionResource */
+        CampaignTransitionResource: {
+            /** @enum {string} */
+            value: "activate" | "pause" | "resume" | "complete" | "archive";
+            /** @enum {string} */
+            label: "Lancer" | "Mettre en pause" | "Reprendre" | "Terminer" | "Archiver";
+        };
         /** CategorySummaryResource */
         CategorySummaryResource: {
             id: string;
@@ -1380,11 +1579,68 @@ export interface components {
             created_at: string | null;
         };
         /**
+         * OptionAction
+         * @description Effet d'une réponse sur le déroulé de l'appel (comportements observés sur la campagne papier) : « Non » termine l'entretien, « Me rappeler » planifie un rappel, « Autre préoccupation : Oui » propose un ticket, « J'ai participé au sondage » marque le contact hors cible.
+         * @enum {string}
+         */
+        OptionAction: "end_call" | "callback" | "create_ticket" | "out_of_target";
+        /**
          * Permission
          * @description Permissions fines, nommées `{module}.{action}`. Toute nouvelle permission est ajoutée ici puis synchronisée par RolesAndPermissionsSeeder.
          * @enum {string}
          */
-        Permission: "users.view" | "users.create" | "users.update" | "users.deactivate" | "users.sessions-revoke" | "roles.view" | "roles.manage" | "audit.view" | "settings.view" | "settings.manage" | "customers.view" | "customers.create" | "customers.update" | "tickets.view" | "tickets.view-all" | "tickets.create" | "tickets.comment" | "tickets.transition" | "tickets.assign" | "tickets.export" | "categories.manage" | "teams.manage";
+        Permission: "users.view" | "users.create" | "users.update" | "users.deactivate" | "users.sessions-revoke" | "roles.view" | "roles.manage" | "audit.view" | "settings.view" | "settings.manage" | "customers.view" | "customers.create" | "customers.update" | "tickets.view" | "tickets.view-all" | "tickets.create" | "tickets.comment" | "tickets.transition" | "tickets.assign" | "tickets.export" | "categories.manage" | "teams.manage" | "campaigns.view" | "campaigns.manage" | "campaigns.call" | "campaigns.export";
+        /**
+         * QuestionType
+         * @description Types de question d'un questionnaire d'appel (US-3.2). « Oui / Non » est un choix unique pré-rempli par le concepteur (ses options portent des actions).
+         * @enum {string}
+         */
+        QuestionType: "single_choice" | "multiple_choice" | "short_text" | "long_text" | "number" | "date" | "nps";
+        /** QuestionnaireResource */
+        QuestionnaireResource: {
+            id: string;
+            name: string;
+            description: string | null;
+            archived: boolean;
+            draft: components["schemas"]["QuestionnaireVersionResource"] | null;
+            published: components["schemas"]["QuestionnaireVersionResource"] | null;
+            updated_at: string;
+        };
+        /** QuestionnaireVersionResource */
+        QuestionnaireVersionResource: {
+            id: string;
+            number: number;
+            status: string;
+            /** @description Questions, options, actions et conditions (voir App\Domain\Campaign\QuestionnaireDefinition). */
+            definition: {
+                intro: string | null;
+                closing: string | null;
+                questions: {
+                    key: string;
+                    /** @enum {string} */
+                    type: "single_choice" | "multiple_choice" | "short_text" | "long_text" | "number" | "date" | "nps";
+                    label: string;
+                    help: string | null;
+                    required: boolean;
+                    options: {
+                        key: string;
+                        label: string;
+                        /** @enum {string|null} */
+                        action: "end_call" | "callback" | "create_ticket" | "out_of_target" | null;
+                    }[];
+                    min: number | null;
+                    max: number | null;
+                    visible_if: {
+                        question: string;
+                        equals: string[];
+                    } | null;
+                }[];
+            };
+            lock_version: number;
+            published_at: string | null;
+            published_by?: string | null;
+            updated_at: string;
+        };
         /**
          * RegenerateRecoveryCodesRequest
          * @description Preuve de possession du compte : une session volée ne suffit pas à obtenir de nouveaux codes.
@@ -1418,6 +1674,62 @@ export interface components {
             users_count?: number;
             permissions: string[];
         };
+        /**
+         * SaveQuestionnaireDraftRequest
+         * @description Enregistrer le brouillon : définition complète + version de verrou lue par le concepteur.
+         *     Les erreurs de la définition sont rendues avec leur chemin exact (`definition.questions.2.label`)
+         *     pour que l'interface les place sous le bon champ.
+         */
+        SaveQuestionnaireDraftRequest: {
+            definition: {
+                intro?: string | null;
+                closing?: string | null;
+                questions: {
+                    key: string;
+                    type: components["schemas"]["QuestionType"];
+                    label: string;
+                    help?: string | null;
+                    required?: boolean;
+                    options?: {
+                        key: string;
+                        label: string;
+                        action?: components["schemas"]["OptionAction"] | null;
+                    }[];
+                    min?: number | null;
+                    max?: number | null;
+                    visible_if?: {
+                        question?: string;
+                        equals?: string[];
+                    } | null;
+                }[];
+            };
+            lock_version: number;
+        };
+        /**
+         * StoreCampaignRequest
+         * @description Créer une campagne (brouillon). Seul le nom est obligatoire ; le reste peut être complété
+         *     avant le lancement (la transition « lancer » vérifie questionnaire et équipes).
+         */
+        StoreCampaignRequest: {
+            name: string;
+            sponsor?: string | null;
+            period_label?: string | null;
+            description?: string | null;
+            /** Format: date */
+            starts_on?: string | null;
+            /** Format: date */
+            ends_on?: string | null;
+            questionnaire_version_id?: string | null;
+            team_ids?: string[];
+            max_attempts?: number;
+            retry_delay_minutes?: number;
+            call_window?: {
+                start?: string;
+                end?: string;
+            };
+            status?: string;
+            version?: string;
+        };
         /** StoreCategoryRequest */
         StoreCategoryRequest: {
             parent_id?: string | null;
@@ -1430,6 +1742,14 @@ export interface components {
             email?: string | null;
             notes?: string | null;
             phones: string[];
+        };
+        /**
+         * StoreQuestionnaireRequest
+         * @description Créer un questionnaire (un brouillon v1 est préparé automatiquement).
+         */
+        StoreQuestionnaireRequest: {
+            name: string;
+            description?: string | null;
         };
         /** StoreTeamRequest */
         StoreTeamRequest: {
@@ -1731,6 +2051,30 @@ export interface components {
             code?: string | null;
             recovery_code?: string | null;
         };
+        /**
+         * UpdateCampaignRequest
+         * @description Modifier une campagne (champs envoyés seulement) + `version` lue par l'utilisateur (412 si périmée).
+         */
+        UpdateCampaignRequest: {
+            name?: string;
+            sponsor?: string | null;
+            period_label?: string | null;
+            description?: string | null;
+            /** Format: date */
+            starts_on?: string | null;
+            /** Format: date */
+            ends_on?: string | null;
+            questionnaire_version_id?: string | null;
+            team_ids?: string[];
+            max_attempts?: number;
+            retry_delay_minutes?: number;
+            call_window?: {
+                start?: string;
+                end?: string;
+            };
+            status?: string;
+            version: number;
+        };
         /** UpdateCategoryRequest */
         UpdateCategoryRequest: {
             name?: string;
@@ -1749,6 +2093,15 @@ export interface components {
             current_password: string;
             password: string;
             password_confirmation: string;
+        };
+        /**
+         * UpdateQuestionnaireRequest
+         * @description Renommer, décrire, archiver ou désarchiver un questionnaire (champs envoyés seulement).
+         */
+        UpdateQuestionnaireRequest: {
+            name?: string;
+            description?: string | null;
+            archived?: boolean;
         };
         /** UpdateRolePermissionsRequest */
         UpdateRolePermissionsRequest: {
@@ -2223,6 +2576,183 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "campaigns.index": {
+        parameters: {
+            query?: {
+                "filter[status]"?: components["schemas"]["CampaignStatus"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `CampaignResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CampaignResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "campaigns.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreCampaignRequest"];
+            };
+        };
+        responses: {
+            /** @description `CampaignResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CampaignResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "campaigns.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The campaign ulid */
+                campaign: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CampaignResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CampaignResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "campaigns.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The campaign ulid */
+                campaign: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "campaigns.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The campaign ulid */
+                campaign: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCampaignRequest"];
+            };
+        };
+        responses: {
+            /** @description `CampaignResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CampaignResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "campaigns.transitions.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The campaign ulid */
+                campaign: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    transition: components["schemas"]["CampaignTransition"];
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description `CampaignResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CampaignResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "admin.ticket-categories.index": {
@@ -2919,6 +3449,273 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "questionnaires.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `QuestionnaireResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["QuestionnaireResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "questionnaires.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreQuestionnaireRequest"];
+            };
+        };
+        responses: {
+            /** @description `QuestionnaireResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["QuestionnaireResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "questionnaires.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The questionnaire ulid */
+                questionnaire: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `QuestionnaireResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["QuestionnaireResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "questionnaires.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The questionnaire ulid */
+                questionnaire: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateQuestionnaireRequest"];
+            };
+        };
+        responses: {
+            /** @description `QuestionnaireResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["QuestionnaireResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "questionnaires.draft.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The questionnaire ulid */
+                questionnaire: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveQuestionnaireDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description `QuestionnaireResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["QuestionnaireResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "questionnaires.draft.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The questionnaire ulid */
+                questionnaire: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `QuestionnaireResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["QuestionnaireResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "questionnaires.draft.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The questionnaire ulid */
+                questionnaire: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `QuestionnaireResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["QuestionnaireResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "questionnaires.publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The questionnaire ulid */
+                questionnaire: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    lock_version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description `QuestionnaireResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["QuestionnaireResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "questionnaires.versions.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The questionnaire ulid */
+                questionnaire: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `QuestionnaireVersionResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["QuestionnaireVersionResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "roles.index": {

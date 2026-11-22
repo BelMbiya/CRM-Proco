@@ -44,6 +44,12 @@ enum Permission: string
     case CategoriesManage = 'categories.manage';
     case TeamsManage = 'teams.manage';
 
+    // Campagnes d'appels sortants (phase 3)
+    case CampaignsView = 'campaigns.view';
+    case CampaignsManage = 'campaigns.manage';
+    case CampaignsCall = 'campaigns.call';
+    case CampaignsExport = 'campaigns.export';
+
     public function module(): string
     {
         return explode('.', $this->value)[0];
@@ -74,6 +80,10 @@ enum Permission: string
             self::TicketsExport => 'Exporter les tickets (Excel)',
             self::CategoriesManage => 'Gérer les catégories de plaintes',
             self::TeamsManage => 'Gérer les équipes',
+            self::CampaignsView => 'Voir les campagnes d\'appels',
+            self::CampaignsManage => 'Concevoir les questionnaires et gérer les campagnes',
+            self::CampaignsCall => 'Passer les appels d\'une campagne',
+            self::CampaignsExport => 'Exporter les résultats des campagnes',
         };
     }
 
@@ -88,6 +98,7 @@ enum Permission: string
             'tickets' => 'Tickets',
             'categories' => 'Catégories',
             'teams' => 'Équipes',
+            'campaigns' => 'Campagnes d\'appels',
             default => ucfirst($module),
         };
     }

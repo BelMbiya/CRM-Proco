@@ -275,6 +275,10 @@ Laravel Boost (demandé par `api/CLAUDE.md`) **non installé** : décision d'out
   connexion `*-long`, file `long`, avec son propre worker (sinon doublons ou faux échecs).
 - Cache des paramètres : se répare seul s'il manque un paramètre (ajout d'un paramètre = aucun vidage manuel).
 - Catégories : visibilité par équipe via `CategoryAvailability` uniquement (même règle écran et validation).
+- Tests Pest : les fonctions d'aide d'un fichier sont GLOBALES. Préfixer par le domaine (`campaignTransition`, pas `transition`).
+- Scramble : une FormRequest par opération (Store/Update) ; un corps imbriqué (jsonb) se documente par des règles
+  littérales `definition.*`, alignées sur la règle métier par un test.
+- Version publiée de questionnaire : immuable (déclencheur). Toute évolution = nouveau brouillon.
 
 ## 8. Décision MongoDB (évaluée le 2026-11-20)
 

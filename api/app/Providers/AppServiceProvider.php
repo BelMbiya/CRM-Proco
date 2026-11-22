@@ -4,7 +4,9 @@ namespace App\Providers;
 
 use App\Infrastructure\Database\PostgresSessionSettings;
 use App\Infrastructure\Security\HibpPasswordVerifier;
+use App\Models\Campaign;
 use App\Models\Customer;
+use App\Models\Questionnaire;
 use App\Models\Role;
 use App\Models\Team;
 use App\Models\Ticket;
@@ -121,7 +123,11 @@ class AppServiceProvider extends ServiceProvider
             'ticket' => Ticket::class,
             'ticket_category' => TicketCategory::class,
             'ticket_comment' => TicketComment::class,
+            'questionnaire' => Questionnaire::class,
+            'campaign' => Campaign::class,
         ]);
+        Route::model('questionnaire', Questionnaire::class);
+        Route::model('campaign', Campaign::class);
 
         // Liaison explicite par ULID : les FormRequest d'action reçoivent toujours le modèle,
         // même si le contrôleur ne déclare pas le paramètre (sinon : chaîne brute).

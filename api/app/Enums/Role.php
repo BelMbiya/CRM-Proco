@@ -61,7 +61,9 @@ enum Role: string
                 Permission::TicketsAssign,
                 Permission::TicketsExport,
                 ...self::referentialPermissions(),
+                ...self::campaignDesignPermissions(),
             ],
+            // La qualité conçoit les questionnaires et analyse les résultats, sans passer d'appels.
             self::Quality => [
                 ...array_values(array_filter(
                     Permission::readOnly(),
@@ -69,6 +71,7 @@ enum Role: string
                 )),
                 Permission::TicketsExport,
                 ...self::referentialPermissions(),
+                ...self::campaignDesignPermissions(),
             ],
             self::Agent => self::agentPermissions(),
         };
@@ -82,6 +85,16 @@ enum Role: string
     private static function referentialPermissions(): array
     {
         return [Permission::TeamsManage, Permission::CategoriesManage];
+    }
+
+    /**
+     * Conception des questionnaires, pilotage des campagnes, exports : jamais pour l'agent.
+     *
+     * @return list<Permission>
+     */
+    private static function campaignDesignPermissions(): array
+    {
+        return [Permission::CampaignsManage, Permission::CampaignsExport];
     }
 
     /**
@@ -99,6 +112,9 @@ enum Role: string
             Permission::TicketsCreate,
             Permission::TicketsComment,
             Permission::TicketsTransition,
+            // Campagnes : voir celles de son équipe et dérouler les appels (jamais modifier les questions).
+            Permission::CampaignsView,
+            Permission::CampaignsCall,
         ];
     }
 }

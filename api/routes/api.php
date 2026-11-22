@@ -20,6 +20,8 @@ use App\Http\Controllers\Api\V1\Auth\SessionController;
 use App\Http\Controllers\Api\V1\Auth\TwoFactorController;
 use App\Http\Controllers\Api\V1\Authorization\PermissionController;
 use App\Http\Controllers\Api\V1\Authorization\RoleController;
+use App\Http\Controllers\Api\V1\Campaigns\CampaignController;
+use App\Http\Controllers\Api\V1\Campaigns\QuestionnaireController;
 use App\Http\Controllers\Api\V1\Customers\CustomerController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\NotificationController;
@@ -141,6 +143,29 @@ Route::middleware(['auth:sanctum', 'account.active', 'two-factor.enrolled'])->gr
     Route::get('saved-views', [SavedViewController::class, 'index'])->name('saved-views.index');
     Route::post('saved-views', [SavedViewController::class, 'store'])->name('saved-views.store');
     Route::delete('saved-views/{view}', [SavedViewController::class, 'destroy'])->name('saved-views.destroy');
+
+    // Questionnaires d'appel versionnés (US-3.2) — conception réservée à campaigns.manage.
+    Route::prefix('questionnaires')->name('questionnaires.')->controller(QuestionnaireController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::get('{questionnaire}', 'show')->name('show');
+        Route::patch('{questionnaire}', 'update')->name('update');
+        Route::post('{questionnaire}/draft', 'newDraft')->name('draft.store');
+        Route::put('{questionnaire}/draft', 'saveDraft')->name('draft.update');
+        Route::delete('{questionnaire}/draft', 'discardDraft')->name('draft.destroy');
+        Route::post('{questionnaire}/publish', 'publish')->name('publish');
+        Route::get('{questionnaire}/versions/{number}', 'version')->whereNumber('number')->name('versions.show');
+    });
+
+    // Campagnes d'appels sortants (US-3.3).
+    Route::prefix('campaigns')->name('campaigns.')->controller(CampaignController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::get('{campaign}', 'show')->name('show');
+        Route::patch('{campaign}', 'update')->name('update');
+        Route::delete('{campaign}', 'destroy')->name('destroy');
+        Route::post('{campaign}/transitions', 'transition')->name('transitions.store');
+    });
 
     // Centre de notifications (US-2.3) : uniquement celles de l'utilisateur connecté.
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');

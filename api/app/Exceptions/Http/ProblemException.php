@@ -2,6 +2,8 @@
 
 namespace App\Exceptions\Http;
 
+use App\Domain\Campaign\CampaignStatus;
+use App\Domain\Campaign\CampaignTransition;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
@@ -45,6 +47,79 @@ class ProblemException extends HttpException
             'Un autre utilisateur vient de modifier ce ticket. Rechargez-le avant de recommencer.',
             ['current_version' => $currentVersion],
         );
+    }
+
+    public static function questionnaireModified(int $currentLockVersion): self
+    {
+        return new self(
+            412,
+            'questionnaire-modified',
+            'Le questionnaire a été modifié entre-temps.',
+            'Quelqu\'un vient d\'enregistrer ou de publier ce brouillon. Rechargez-le avant de recommencer.',
+            ['current_lock_version' => $currentLockVersion],
+        );
+    }
+
+    public static function questionnaireNoDraft(): self
+    {
+        return new self(409, 'questionnaire-no-draft', 'Aucun brouillon en cours.', 'Ce questionnaire n\'a pas de brouillon : créez-en un pour le modifier.');
+    }
+
+    public static function questionnaireDraftExists(): self
+    {
+        return new self(409, 'questionnaire-draft-exists', 'Un brouillon existe déjà.', 'Modifiez le brouillon en cours ou abandonnez-le.');
+    }
+
+    public static function questionnaireNeverPublished(): self
+    {
+        return new self(409, 'questionnaire-never-published', 'Aucune version publiée.', 'Ce brouillon est la seule version : publiez-le ou archivez le questionnaire.');
+    }
+
+    public static function campaignModified(int $currentVersion): self
+    {
+        return new self(
+            412,
+            'campaign-modified',
+            'La campagne a été modifiée entre-temps.',
+            'Quelqu\'un vient de modifier cette campagne. Rechargez-la avant de recommencer.',
+            ['current_version' => $currentVersion],
+        );
+    }
+
+    public static function invalidCampaignTransition(CampaignStatus $from, CampaignTransition $transition): self
+    {
+        return new self(
+            409,
+            'invalid-campaign-transition',
+            'Action impossible dans l\'état actuel.',
+            "« {$transition->label()} » n'est pas possible pour une campagne « {$from->label()} ».",
+        );
+    }
+
+    /**
+     * @param  list<string>  $missing
+     */
+    public static function campaignNotReady(array $missing): self
+    {
+        $labels = ['questionnaire' => 'une version publiée du questionnaire', 'teams' => 'au moins une équipe'];
+
+        return new self(
+            409,
+            'campaign-not-ready',
+            'Campagne incomplète.',
+            'Pour lancer la campagne, il manque : '.implode(', ', array_map(fn ($m) => $labels[$m] ?? $m, $missing)).'.',
+            ['missing' => $missing],
+        );
+    }
+
+    public static function campaignClosed(): self
+    {
+        return new self(409, 'campaign-closed', 'Campagne terminée.', 'Une campagne terminée ou archivée ne se modifie plus.');
+    }
+
+    public static function campaignAlreadyLaunched(): self
+    {
+        return new self(409, 'campaign-already-launched', 'Campagne déjà lancée.', 'Seul un brouillon peut être supprimé : terminez puis archivez la campagne.');
     }
 
     public static function ticketAlreadyAssigned(): self
