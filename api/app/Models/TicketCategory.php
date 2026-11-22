@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -64,6 +65,17 @@ class TicketCategory extends Model
     public function tickets(): HasMany
     {
         return $this->hasMany(Ticket::class, 'category_id');
+    }
+
+    /**
+     * Équipes auxquelles la catégorie est rattachée (rattachement PROPRE ; l'héritage du parent
+     * est calculé par CategoryAvailability).
+     *
+     * @return BelongsToMany<Team, $this>
+     */
+    public function teams(): BelongsToMany
+    {
+        return $this->belongsToMany(Team::class, 'team_ticket_category');
     }
 
     public function isRoot(): bool

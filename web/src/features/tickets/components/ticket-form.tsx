@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -21,12 +21,14 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
+import { meQuery } from "@/features/auth/api";
 import type { Customer } from "@/features/customers/model";
 import { isApiError } from "@/lib/api/errors";
 import { readDraft, useDraftWriter } from "@/lib/drafts";
 import { cn } from "@/lib/utils";
 
 import { teamsQuery, ticketCategoriesQuery, useCreateTicket } from "../api";
+import { categoriesForTeam, needsSubcategory } from "../categories";
 import { CHANNEL_LABELS, PRIORITY_LABELS, TICKET_CHANNELS, TICKET_PRIORITIES, type TicketDetail } from "../model";
 
 import { TicketPriority } from "./ticket-badges";
@@ -112,6 +114,7 @@ export function TicketForm({
   const [idempotencyKey] = useState(() => crypto.randomUUID());
   const create = useCreateTicket(idempotencyKey);
   const categories = useQuery(ticketCategoriesQuery);
+  const { data: user } = useQuery(meQuery);
   const teams = useQuery({ ...teamsQuery, enabled: canRoute });
   const [restored] = useState(() => restoreDraft(customer.id));
   const draft = useDraftWriter(`ticket-new:${customer.id}`);
@@ -142,9 +145,20 @@ export function TicketForm({
   }, [form, draft]);
 
   const root = useWatch({ control: form.control, name: "root" });
-  const children = categories.data?.find((category) => category.id === root)?.children ?? [];
+  const team = useWatch({ control: form.control, name: "team" });
+  // US-3.1 : un superviseur qui oriente voit les catégories de l'équipe choisie (la sienne par défaut).
+  const targetTeam = canRoute ? (team !== NONE ? team : (user?.team?.id ?? null)) : null;
+  const available = useMemo(() => categoriesForTeam(categories.data ?? [], targetTeam), [categories.data, targetTeam]);
+  const selectedRoot = available.find((category) => category.id === root);
+  const children = selectedRoot?.children ?? [];
+  const subRequired = needsSubcategory(selectedRoot);
 
   const onSubmit = form.handleSubmit(async (values) => {
+    if (subRequired && values.sub === NONE) {
+      form.setError("sub", { message: "Choisissez une sous-catégorie." }, { shouldFocus: true });
+      return;
+    }
+
     try {
       const ticket = await create.mutateAsync({
         customer_id: customer.id,
@@ -207,7 +221,7 @@ export function TicketForm({
                     <SelectValue placeholder={categories.isPending ? "Chargement…" : "Choisir"} />
                   </SelectTrigger>
                   <SelectContent>
-                    {categories.data?.map((category) => (
+                    {available.map((category) => (
                       <SelectItem key={category.id} value={category.id}>
                         {category.name}
                       </SelectItem>
@@ -219,18 +233,27 @@ export function TicketForm({
             <FieldError errors={[errors.root]} />
           </Field>
 
-          <Field>
-            <FieldLabel htmlFor="ticket-sub">Sous-catégorie</FieldLabel>
+          <Field data-invalid={errors.sub ? true : undefined}>
+            <FieldLabel htmlFor="ticket-sub">Sous-catégorie{subRequired && " (obligatoire)"}</FieldLabel>
             <Controller
               control={form.control}
               name="sub"
               render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange} disabled={children.length === 0}>
-                  <SelectTrigger id="ticket-sub" className="w-full">
+                <Select
+                  value={field.value}
+                  onValueChange={(value) => {
+                    field.onChange(value);
+                    form.clearErrors("sub");
+                  }}
+                  disabled={children.length === 0}
+                >
+                  <SelectTrigger id="ticket-sub" className="w-full" aria-invalid={errors.sub ? true : undefined}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={NONE}>{children.length === 0 ? "Aucune" : "Non précisée"}</SelectItem>
+                    <SelectItem value={NONE}>
+                      {children.length === 0 ? "Aucune" : subRequired ? "Choisir" : "Non précisée"}
+                    </SelectItem>
                     {children.map((child) => (
                       <SelectItem key={child.id} value={child.id}>
                         {child.name}
@@ -240,6 +263,7 @@ export function TicketForm({
                 </Select>
               )}
             />
+            <FieldError errors={[errors.sub]} />
           </Field>
         </div>
 
@@ -289,7 +313,20 @@ export function TicketForm({
               control={form.control}
               name="team"
               render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange}>
+                <Select
+                  value={field.value}
+                  onValueChange={(value) => {
+                    field.onChange(value);
+                    // Catégorie non proposée à la nouvelle équipe : on la retire plutôt que d'échouer à l'envoi.
+                    const next = categoriesForTeam(
+                      categories.data ?? [],
+                      value !== NONE ? value : (user?.team?.id ?? null),
+                    );
+                    const keptRoot = next.find((category) => category.id === form.getValues("root"));
+                    if (!keptRoot) form.setValue("root", "");
+                    if (!keptRoot?.children.some((c) => c.id === form.getValues("sub"))) form.setValue("sub", NONE);
+                  }}
+                >
                   <SelectTrigger id="ticket-team" className="w-full sm:w-72">
                     <SelectValue />
                   </SelectTrigger>

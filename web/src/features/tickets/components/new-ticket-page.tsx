@@ -12,6 +12,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ActivityStrip } from "@/features/activity/components/activity-strip";
 import { meQuery } from "@/features/auth/api";
 import { customerQuery } from "@/features/customers/api";
 import { CallerLookup } from "@/features/customers/components/caller-lookup";
@@ -97,6 +98,7 @@ export function NewTicketPage() {
       </Button>
 
       <PageHeader title="Nouveau ticket" description="Enregistrez la plainte pendant l'appel." />
+      <ActivityStrip />
       <Stepper current={stepNumber(state)} />
 
       {preselectedId && preselectedCustomer.isPending ? (

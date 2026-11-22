@@ -5,13 +5,16 @@ namespace App\Http\Controllers\Api\V1\Administration;
 use App\Domain\Ticket\TicketStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Administration\StoreTeamRequest;
+use App\Http\Requests\Administration\SyncTeamCategoriesRequest;
 use App\Http\Requests\Administration\SyncTeamMembersRequest;
 use App\Http\Requests\Administration\UpdateTeamRequest;
 use App\Http\Resources\Administration\AdminTeamResource;
 use App\Models\Team;
 use App\Models\User;
+use App\Services\Tickets\CategoryTeamLinker;
 use App\Services\Tickets\TeamManager;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -58,6 +61,14 @@ class TeamController extends Controller
         return $this->present($manager->syncMembers($this->actor($request), $team, $request->userIds()));
     }
 
+    /**
+     * Remplacer la liste des catégories proposées aux agents de l'équipe (US-3.1).
+     */
+    public function syncCategories(SyncTeamCategoriesRequest $request, Team $team, CategoryTeamLinker $linker): AdminTeamResource
+    {
+        return $this->present($linker->syncCategoriesOfTeam($this->actor($request), $team, $request->categoryIds()));
+    }
+
     private function present(Team $team): AdminTeamResource
     {
         return new AdminTeamResource($this->withDetails(Team::query()->whereKey($team->getKey()))->firstOrFail());
@@ -72,7 +83,11 @@ class TeamController extends Controller
         $open = array_map(fn (TicketStatus $s) => $s->value, TicketStatus::open());
 
         return $query
-            ->with(['supervisor', 'members' => fn (HasMany $members) => $members->orderBy('name')])
+            ->with([
+                'supervisor',
+                'members' => fn (HasMany $members) => $members->orderBy('name'),
+                'categories' => fn (BelongsToMany $categories) => $categories->orderBy('name'),
+            ])
             ->withCount(['tickets as open_tickets_count' => fn (Builder $q) => $q->whereIn('status', $open)]);
     }
 

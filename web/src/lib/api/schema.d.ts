@@ -65,6 +65,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Activité d'un agent (moi par défaut)
+         * @description Résolus et clos (tickets distincts, attribués à l'auteur de la transition), créés, réponses
+         *     au client, tickets en cours, délai médian de résolution, tendance jour par jour.
+         *     Période : `from` / `to` (AAAA-MM-JJ ; défaut : aujourd'hui). `agent` : 404 hors périmètre.
+         */
+        get: operations["activity.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/activity/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Activité par agent (superviseur : ses équipes ; qualité et administrateurs : tous)
+         * @description Triée par tickets résolus. `team` restreint à une équipe du périmètre. 200 agents au plus.
+         */
+        get: operations["activity.agents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/audit-logs": {
         parameters: {
             query?: never;
@@ -172,6 +214,23 @@ export interface paths {
         head?: never;
         /** Renommer, activer ou désactiver une catégorie */
         patch: operations["admin.ticket-categories.update"];
+        trace?: never;
+    };
+    "/admin/ticket-categories/{category}/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Remplacer la liste des équipes rattachées (US-3.1 ; vide = héritée du parent ou ouverte à toutes) */
+        put: operations["admin.ticket-categories.teams.sync"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/auth/me": {
@@ -642,6 +701,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/teams/{team}/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Remplacer la liste des catégories proposées aux agents de l'équipe (US-3.1) */
+        put: operations["admin.teams.categories.sync"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tickets": {
         parameters: {
             query?: never;
@@ -824,7 +900,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Arbre des catégories actives (création de ticket, filtres) */
+        /**
+         * Arbre des catégories actives (création de ticket, filtres)
+         * @description Agent : catégories de son équipe seulement (`selectable: false` = simple regroupement).
+         *     Superviseur : tout l'arbre ; `teams` liste les équipes effectives (vide = toutes).
+         */
         get: operations["ticket-categories.index"];
         put?: never;
         post?: never;
@@ -1165,6 +1245,8 @@ export interface components {
             position: number;
             is_active: boolean;
             tickets_count: number;
+            /** @description Équipes rattachées en propre (vide = héritées du parent, ou ouverte à toutes). */
+            teams: components["schemas"]["TeamResource"][];
             children?: components["schemas"]["AdminCategoryResource"][];
         };
         /** AdminTeamResource */
@@ -1175,6 +1257,8 @@ export interface components {
             supervisor: components["schemas"]["UserSummaryResource"] | null;
             members?: components["schemas"]["UserSummaryResource"][];
             open_tickets_count: number;
+            /** @description Catégories proposées aux agents de l'équipe (rattachement propre, US-3.1). */
+            categories: components["schemas"]["CategorySummaryResource"][];
         };
         /** AllowedTransitionResource */
         AllowedTransitionResource: {
@@ -1212,6 +1296,11 @@ export interface components {
             ip_address: string | null;
             user_agent: string | null;
             created_at: string;
+        };
+        /** CategorySummaryResource */
+        CategorySummaryResource: {
+            id: string;
+            name: string;
         };
         /** ClaimTicketRequest */
         ClaimTicketRequest: {
@@ -1400,6 +1489,20 @@ export interface components {
             role: components["schemas"]["Role"];
         };
         /**
+         * SyncCategoryTeamsRequest
+         * @description Liste COMPLÈTE des équipes d'une catégorie (vide = catégorie ouverte à toutes les équipes).
+         */
+        SyncCategoryTeamsRequest: {
+            team_ids: string[];
+        };
+        /**
+         * SyncTeamCategoriesRequest
+         * @description Liste COMPLÈTE des catégories (et sous-catégories) proposées à une équipe.
+         */
+        SyncTeamCategoriesRequest: {
+            category_ids: string[];
+        };
+        /**
          * SyncTeamMembersRequest
          * @description Liste COMPLÈTE des membres d'une équipe (remplacement). Un utilisateur listé quitte son
          *     ancienne équipe ; un membre absent de la liste n'appartient plus à aucune équipe.
@@ -1424,12 +1527,6 @@ export interface components {
             uploaded_by?: components["schemas"]["UserSummaryResource"];
             /** Format: date-time */
             created_at: string;
-        };
-        /** TicketCategoryResource */
-        TicketCategoryResource: {
-            id: string;
-            name: string;
-            children?: components["schemas"]["TicketCategoryResource"][];
         };
         /**
          * TicketChannel
@@ -1789,6 +1886,18 @@ export interface components {
                 };
             };
         };
+        /** @description Not found */
+        NotFoundHttpException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview. */
+                    message: string;
+                };
+            };
+        };
     };
     parameters: never;
     requestBodies: never;
@@ -1914,6 +2023,108 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "activity.show": {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                agent?: string;
+                team?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            agent: {
+                                id: string;
+                                name: string;
+                            };
+                            period: {
+                                from: string;
+                                to: string;
+                            };
+                            totals: {
+                                resolved: number;
+                                closed: number;
+                                created: number;
+                                replies: number;
+                                open_now: number;
+                            };
+                            resolution: {
+                                median_minutes: number | null;
+                                sla_rate: number | null;
+                            };
+                            daily: {
+                                date: string;
+                                resolved: number;
+                                closed: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["NotFoundHttpException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "activity.agents": {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                agent?: string;
+                team?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            team: {
+                                id: string;
+                                name: string;
+                            } | null;
+                            resolved: number;
+                            closed: number;
+                            created: number;
+                            replies: number;
+                            open_now: number;
+                        }[];
+                        meta: {
+                            period: {
+                                from: string;
+                                to: string;
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "audit-logs.index": {
@@ -2133,6 +2344,39 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": components["schemas"]["UpdateCategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description `AdminCategoryResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminCategoryResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.ticket-categories.teams.sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The category ulid */
+                category: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncCategoryTeamsRequest"];
             };
         };
         responses: {
@@ -3175,6 +3419,39 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "admin.teams.categories.sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The team ulid */
+                team: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncTeamCategoriesRequest"];
+            };
+        };
+        responses: {
+            /** @description `AdminTeamResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminTeamResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "tickets.index": {
         parameters: {
             query?: {
@@ -3754,14 +4031,24 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Array of `TicketCategoryResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        data: (components["schemas"]["TicketCategoryResource"] & Record<string, never>)[];
+                        data: {
+                            id: string;
+                            name: string;
+                            selectable: boolean;
+                            teams: string[];
+                            children: {
+                                id: string;
+                                name: string;
+                                selectable: boolean;
+                                teams: string[];
+                            }[];
+                        }[];
                     };
                 };
             };

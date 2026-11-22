@@ -140,3 +140,51 @@ export function useSyncTeamMembers() {
     onSuccess: invalidate,
   });
 }
+
+/**
+ * Rattachements équipes ↔ catégories (US-3.1) : modifier l'un change l'affichage des deux écrans
+ * et l'arbre proposé à la saisie des tickets.
+ */
+function useInvalidateLinks() {
+  const queryClient = useQueryClient();
+
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: referentialKeys.categories });
+    void queryClient.invalidateQueries({ queryKey: referentialKeys.teams });
+    void queryClient.invalidateQueries({ queryKey: ticketKeys.categories });
+  };
+}
+
+export function useSyncCategoryTeams() {
+  const invalidate = useInvalidateLinks();
+
+  return useMutation({
+    mutationFn: async ({ id, teamIds }: { id: string; teamIds: string[] }) =>
+      (
+        await unwrap(
+          api.PUT("/admin/ticket-categories/{category}/teams", {
+            params: { path: { category: id } },
+            body: { team_ids: teamIds },
+          }),
+        )
+      ).data,
+    onSuccess: invalidate,
+  });
+}
+
+export function useSyncTeamCategories() {
+  const invalidate = useInvalidateLinks();
+
+  return useMutation({
+    mutationFn: async ({ id, categoryIds }: { id: string; categoryIds: string[] }) =>
+      (
+        await unwrap(
+          api.PUT("/admin/teams/{team}/categories", {
+            params: { path: { team: id } },
+            body: { category_ids: categoryIds },
+          }),
+        )
+      ).data,
+    onSuccess: invalidate,
+  });
+}

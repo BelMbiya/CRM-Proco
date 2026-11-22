@@ -271,6 +271,10 @@ Laravel Boost (demandé par `api/CLAUDE.md`) **non installé** : décision d'out
 - Une notification diffusée avec `BROADCAST_CONNECTION=log` ne part nulle part : seuls reverb/pusher/ably comptent.
 - Raccourcis « une touche » : passer par `useShortcuts` (ignore saisie, modificateurs, fenêtres ouvertes).
 - Brouillons : `useDraftWriter` + `readDraft` (préfixe `crm:draft:`), effacés par `useLogout`.
+- Files d'attente : `retry_after` d'une connexion > délai de ses jobs (`App\Support\QueueTopology`). Job long →
+  connexion `*-long`, file `long`, avec son propre worker (sinon doublons ou faux échecs).
+- Cache des paramètres : se répare seul s'il manque un paramètre (ajout d'un paramètre = aucun vidage manuel).
+- Catégories : visibilité par équipe via `CategoryAvailability` uniquement (même règle écran et validation).
 
 ## 8. Décision MongoDB (évaluée le 2026-11-20)
 

@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\V1\Authorization\RoleController;
 use App\Http\Controllers\Api\V1\Customers\CustomerController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\NotificationController;
+use App\Http\Controllers\Api\V1\Reporting\ActivityController;
 use App\Http\Controllers\Api\V1\Settings\SettingsController;
 use App\Http\Controllers\Api\V1\Tickets\SavedViewController;
 use App\Http\Controllers\Api\V1\Tickets\TicketActivityController;
@@ -124,11 +125,13 @@ Route::middleware(['auth:sanctum', 'account.active', 'two-factor.enrolled'])->gr
         Route::put('ticket-categories/order', [CategoryController::class, 'reorder'])->name('ticket-categories.reorder');
         Route::patch('ticket-categories/{category}', [CategoryController::class, 'update'])->name('ticket-categories.update');
         Route::delete('ticket-categories/{category}', [CategoryController::class, 'destroy'])->name('ticket-categories.destroy');
+        Route::put('ticket-categories/{category}/teams', [CategoryController::class, 'syncTeams'])->name('ticket-categories.teams.sync');
 
         Route::get('teams', [TeamController::class, 'index'])->name('teams.index');
         Route::post('teams', [TeamController::class, 'store'])->name('teams.store');
         Route::patch('teams/{team}', [TeamController::class, 'update'])->name('teams.update');
         Route::put('teams/{team}/members', [TeamController::class, 'syncMembers'])->name('teams.members.sync');
+        Route::put('teams/{team}/categories', [TeamController::class, 'syncCategories'])->name('teams.categories.sync');
     });
 
     // Tableau de bord (US-2.5) : indicateurs sur le périmètre visible.
@@ -145,6 +148,10 @@ Route::middleware(['auth:sanctum', 'account.active', 'two-factor.enrolled'])->gr
     Route::post('notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
     Route::post('notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
     Route::post('tickets/{ticket}/seen', [NotificationController::class, 'markTicketSeen'])->name('tickets.seen');
+
+    // Activité des agents (US-2.8) : la mienne, ou celle des agents de mon périmètre.
+    Route::get('activity', [ActivityController::class, 'show'])->name('activity.show');
+    Route::get('activity/agents', [ActivityController::class, 'agents'])->name('activity.agents');
     Route::patch('auth/notification-preferences', [NotificationController::class, 'updatePreferences'])->name('auth.notification-preferences');
 
     // Exports Excel de la file (US-1.10) : limités en débit, fichiers privés à leur auteur.

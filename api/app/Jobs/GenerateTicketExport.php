@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\TicketExport;
 use App\Services\Tickets\TicketExporter;
+use App\Support\QueueTopology;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
@@ -24,7 +25,9 @@ class GenerateTicketExport implements ShouldQueue
 
     public function __construct(public readonly int $exportId)
     {
-        $this->onQueue('low');
+        // Connexion longue : son `retry_after` dépasse $timeout (sinon un 2e worker le reprendrait en cours).
+        $this->onConnection(QueueTopology::longConnection());
+        $this->onQueue(QueueTopology::LONG_QUEUE);
         $this->afterCommit();
     }
 

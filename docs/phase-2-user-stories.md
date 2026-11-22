@@ -65,6 +65,16 @@
 - ✅ Brouillons automatiques (réponse, description) conservés localement en cas de fermeture ou de coupure.
 - 🛡️ Les brouillons ne contiennent jamais de mot de passe et sont effacés à la déconnexion.
 
+### US-2.8 — Activité des agents (validée le 2026-11-20)
+*En tant qu'agent, je veux voir ce que j'ai résolu et clos aujourd'hui et sur une période ; en tant que
+superviseur, qualité ou administrateur, je veux voir ces compteurs par agent.*
+- ✅ Bandeau « Aujourd'hui : X résolus · Y clos · Z en cours » en tête de « Nouveau ticket » (page par défaut inchangée).
+- ✅ Page « Activité » : résolus, clos, créés, réponses au client, en cours, délai médian, part dans les délais ;
+  périodes Aujourd'hui / Hier / 7 jours / Ce mois / Mois dernier / plage libre ; tendance jour par jour.
+- ✅ Attribution à l'**auteur de l'action** (historique des statuts) ; un ticket rouvert puis re-résolu compte une fois par période.
+- ✅ « Par agent » : superviseur → ses équipes ; qualité et administrateurs → tous ; tri, total, détail par agent.
+- 🛡️ Un agent ne voit que lui-même (404 sur un autre) ; liste refusée (403) ; filtres validés ; aucun identifiant interne.
+
 ---
 
 ## 2. Choix techniques proposés

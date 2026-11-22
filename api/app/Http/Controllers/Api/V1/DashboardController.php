@@ -3,15 +3,14 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Contracts\SettingsRepository;
+use App\Domain\Reporting\ReportingPeriod;
 use App\Enums\Setting;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\DashboardRequest;
 use App\Models\User;
 use App\Queries\Dashboard\DashboardQuery;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Validation\ValidationException;
 
 class DashboardController extends Controller
 {
@@ -29,17 +28,14 @@ class DashboardController extends Controller
         $validated = $request->validated();
 
         $timezone = (string) $settings->get(Setting::Timezone);
-        $today = CarbonImmutable::now($timezone)->startOfDay();
-        $to = isset($validated['to']) ? CarbonImmutable::createFromFormat('!Y-m-d', $validated['to'], $timezone) : $today;
-        $to = $to instanceof CarbonImmutable ? $to : $today;
-        $from = isset($validated['from']) ? CarbonImmutable::createFromFormat('!Y-m-d', $validated['from'], $timezone) : $to->subDays(29);
-
-        if (! $from instanceof CarbonImmutable || $from > $to) {
-            throw ValidationException::withMessages(['from' => 'La période est invalide (début après la fin).']);
-        }
-        if ($from->diffInDays($to) > 366) {
-            throw ValidationException::withMessages(['from' => 'La période ne peut pas dépasser un an.']);
-        }
+        $period = ReportingPeriod::resolve(
+            isset($validated['from']) ? (string) $validated['from'] : null,
+            isset($validated['to']) ? (string) $validated['to'] : null,
+            $timezone,
+            defaultDays: 30,
+        );
+        $from = $period->from;
+        $to = $period->to;
 
         /** @var User $user */
         $user = $request->user();

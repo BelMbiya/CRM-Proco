@@ -70,6 +70,39 @@ class ProductionReadiness
             $violations[] = 'HASH_DRIVER doit être argon2id (recommandé) ou bcrypt.';
         }
 
+        return [...$violations, ...$this->redisViolations()];
+    }
+
+    /**
+     * Redis (cache, sessions, limites de débit, files) : facultatif — sans lui, les pilotes base de
+     * données restent actifs. S'il est utilisé, il doit être authentifié et réellement joignable
+     * par le client choisi (sinon panne à la première requête plutôt qu'au démarrage).
+     *
+     * @return list<string>
+     */
+    private function redisViolations(): array
+    {
+        $users = array_filter([
+            'CACHE_STORE' => config('cache.default') === 'redis',
+            'SESSION_DRIVER' => config('session.driver') === 'redis',
+            'QUEUE_CONNECTION' => config('queue.default') === 'redis',
+        ]);
+
+        if ($users === []) {
+            return [];
+        }
+
+        $violations = [];
+        $services = implode(', ', array_keys($users));
+
+        if (blank(config('database.redis.default.password')) && blank(config('database.redis.default.url'))) {
+            $violations[] = "REDIS_PASSWORD est requis ({$services} sur Redis) : un Redis sans authentification expose sessions et files.";
+        }
+
+        if (config('database.redis.client') === 'phpredis' && ! extension_loaded('redis')) {
+            $violations[] = "L'extension PHP phpredis est absente alors que {$services} utilise(nt) Redis : installer l'extension phpredis.";
+        }
+
         return $violations;
     }
 

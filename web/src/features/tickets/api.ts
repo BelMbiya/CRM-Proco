@@ -9,6 +9,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 
+import { activityKeys } from "@/features/activity/api";
 import { api, unwrap } from "@/lib/api/client";
 import { isApiError } from "@/lib/api/errors";
 import type { components } from "@/lib/api/schema";
@@ -83,6 +84,8 @@ function applyTicket(queryClient: QueryClient, ticket: TicketDetail) {
   queryClient.setQueryData(ticketKeys.detail(ticket.id), ticket);
   void queryClient.invalidateQueries({ queryKey: ticketKeys.timeline(ticket.id) });
   void queryClient.invalidateQueries({ queryKey: ticketKeys.lists() });
+  // Créer, prendre, résoudre ou clore change mes compteurs d'activité.
+  void queryClient.invalidateQueries({ queryKey: activityKeys.all });
 }
 
 /**

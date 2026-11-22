@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Api\V1\Administration;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Administration\ReorderCategoriesRequest;
 use App\Http\Requests\Administration\StoreCategoryRequest;
+use App\Http\Requests\Administration\SyncCategoryTeamsRequest;
 use App\Http\Requests\Administration\UpdateCategoryRequest;
 use App\Http\Resources\Administration\AdminCategoryResource;
 use App\Models\TicketCategory;
 use App\Models\User;
 use App\Services\Tickets\CategoryManager;
+use App\Services\Tickets\CategoryTeamLinker;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -28,7 +30,7 @@ class CategoryController extends Controller
         $tree = TicketCategory::query()
             ->whereNull('parent_id')
             ->withCount('tickets')
-            ->with(['children' => fn (HasMany $children) => $children->withCount('tickets')->with('parent')])
+            ->with(['teams', 'children' => fn (HasMany $children) => $children->withCount('tickets')->with(['parent', 'teams'])])
             ->orderBy('position')
             ->orderBy('name')
             ->get();
@@ -43,7 +45,7 @@ class CategoryController extends Controller
     {
         $category = $manager->create($this->actor($request), $request->string('name')->toString(), $request->parent());
 
-        return new AdminCategoryResource($category->load('parent'));
+        return new AdminCategoryResource($category->load(['parent', 'teams']));
     }
 
     /**
@@ -53,7 +55,7 @@ class CategoryController extends Controller
     {
         $category = $manager->update($this->actor($request), $request->category(), $request->changes());
 
-        return new AdminCategoryResource($category->load('parent')->loadCount('tickets'));
+        return new AdminCategoryResource($category->load(['parent', 'teams'])->loadCount('tickets'));
     }
 
     /**
@@ -64,8 +66,18 @@ class CategoryController extends Controller
         $manager->reorder($this->actor($request), $request->parentId(), $request->ids());
 
         return AdminCategoryResource::collection(
-            $request->siblingQuery()->with('parent')->withCount('tickets')->orderBy('position')->get(),
+            $request->siblingQuery()->with(['parent', 'teams'])->withCount('tickets')->orderBy('position')->get(),
         );
+    }
+
+    /**
+     * Remplacer la liste des équipes rattachées (US-3.1 ; vide = héritée du parent ou ouverte à toutes).
+     */
+    public function syncTeams(SyncCategoryTeamsRequest $request, TicketCategory $category, CategoryTeamLinker $linker): AdminCategoryResource
+    {
+        $linked = $linker->syncTeamsOfCategory($this->actor($request), $category, $request->teamIds());
+
+        return new AdminCategoryResource($linked->load(['parent', 'teams'])->loadCount('tickets'));
     }
 
     /**

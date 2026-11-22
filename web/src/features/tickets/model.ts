@@ -1,8 +1,10 @@
-import type { components } from "@/lib/api/schema";
+import type { components, operations } from "@/lib/api/schema";
 
 export type TicketSummary = components["schemas"]["TicketResource"];
 export type TicketDetail = components["schemas"]["TicketDetailResource"];
-export type TicketCategory = components["schemas"]["TicketCategoryResource"];
+/** Nœud de l'arbre filtré par équipe (US-3.1) : `selectable`, `teams` (vide = toutes). */
+export type TicketCategory =
+  operations["ticket-categories.index"]["responses"][200]["content"]["application/json"]["data"][number];
 export type Team = components["schemas"]["TeamResource"];
 export type UserSummary = components["schemas"]["UserSummaryResource"];
 export type AllowedTransition = components["schemas"]["AllowedTransitionResource"];

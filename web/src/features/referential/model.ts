@@ -37,3 +37,26 @@ export function toggleInSet(selection: ReadonlySet<string>, id: string): Set<str
 
   return next;
 }
+
+export type CategoryScope = { kind: "own" | "inherited" | "all"; label: string };
+
+/**
+ * Portée d'une catégorie (US-3.1), même règle que l'API : rattachement propre, sinon celui du
+ * parent, sinon ouverte à toutes les équipes.
+ */
+export function categoryScope(
+  category: { teams: { name: string }[] },
+  parent: { teams: { name: string }[] } | null,
+): CategoryScope {
+  const summarize = (teams: { name: string }[]) =>
+    teams.length <= 2
+      ? teams.map((team) => team.name).join(", ")
+      : `${teams
+          .slice(0, 2)
+          .map((team) => team.name)
+          .join(", ")} +${teams.length - 2}`;
+
+  if (category.teams.length > 0) return { kind: "own", label: summarize(category.teams) };
+  if (parent && parent.teams.length > 0) return { kind: "inherited", label: summarize(parent.teams) };
+  return { kind: "all", label: "Toutes les équipes" };
+}

@@ -12,6 +12,7 @@ import {
   PencilIcon,
   PlusIcon,
   Trash2Icon,
+  UsersIcon,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -34,13 +35,16 @@ import { cn } from "@/lib/utils";
 
 import {
   adminCategoriesQuery,
+  adminTeamsQuery,
   useCreateCategory,
   useDeleteCategory,
   useReorderCategories,
+  useSyncCategoryTeams,
   useUpdateCategory,
 } from "../api";
-import { type AdminCategory, isDeletable, moveItem, totalTickets } from "../model";
+import { type AdminCategory, categoryScope, isDeletable, moveItem, totalTickets } from "../model";
 
+import { ChecklistDialog } from "./checklist-dialog";
 import { NameDialog } from "./name-dialog";
 
 type DialogState =
@@ -56,12 +60,14 @@ function errorMessage(error: unknown): string {
  */
 function CategoryRow({
   category,
+  parent,
   siblings,
   index,
   isRoot,
   onDialog,
 }: {
   category: AdminCategory;
+  parent: AdminCategory | null;
   siblings: AdminCategory[];
   index: number;
   isRoot: boolean;
@@ -70,6 +76,10 @@ function CategoryRow({
   const update = useUpdateCategory();
   const reorder = useReorderCategories();
   const remove = useDeleteCategory();
+  const syncTeams = useSyncCategoryTeams();
+  const [linking, setLinking] = useState(false);
+  const teams = useQuery({ ...adminTeamsQuery, enabled: linking });
+  const scope = categoryScope(category, parent);
 
   const move = async (delta: -1 | 1) => {
     const ids = moveItem(
@@ -137,6 +147,18 @@ function CategoryRow({
 
       <span className={cn("min-w-0 flex-1 truncate", isRoot && "font-medium")}>{category.name}</span>
       {!category.is_active && <Badge variant="outline">Désactivée</Badge>}
+      <button
+        type="button"
+        onClick={() => setLinking(true)}
+        title="Équipes qui voient cette catégorie à la saisie d'un ticket"
+        className={cn(
+          "hidden max-w-56 items-center gap-1 truncate rounded-md px-1.5 py-0.5 text-xs outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring sm:inline-flex",
+          scope.kind === "own" ? "text-foreground" : "text-muted-foreground",
+        )}
+      >
+        <UsersIcon className="size-3.5 shrink-0" aria-hidden />
+        <span className="truncate">{scope.kind === "inherited" ? `Hérite : ${scope.label}` : scope.label}</span>
+      </button>
       <span className="w-24 text-right text-xs text-muted-foreground tabular-nums">
         {count} ticket{count > 1 ? "s" : ""}
       </span>
@@ -158,6 +180,10 @@ function CategoryRow({
             <PencilIcon />
             Renommer
           </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setLinking(true)}>
+            <UsersIcon />
+            Équipes…
+          </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void toggle()}>
             {category.is_active ? <EyeOffIcon /> : <EyeIcon />}
             {category.is_active ? "Désactiver" : "Réactiver"}
@@ -173,6 +199,38 @@ function CategoryRow({
           )}
         </DropdownMenuContent>
       </DropdownMenu>
+
+      <ChecklistDialog
+        open={linking}
+        onOpenChange={setLinking}
+        title={`Équipes de « ${category.name} »`}
+        description={
+          isRoot
+            ? "Seuls les agents des équipes cochées verront cette catégorie et ses sous-catégories (sauf rattachement propre)."
+            : `Sans équipe cochée, la sous-catégorie suit sa catégorie « ${parent?.name ?? ""} ».`
+        }
+        items={(teams.data ?? []).map((team) => ({
+          id: team.id,
+          label: team.name,
+          hint: team.is_active ? undefined : "Équipe désactivée",
+        }))}
+        loading={teams.isPending}
+        initial={category.teams.map((team) => team.id)}
+        emptySelectionHint={isRoot ? "Ouverte à toutes les équipes" : "Suit sa catégorie parente"}
+        saving={syncTeams.isPending}
+        onSave={(ids) => {
+          syncTeams.mutate(
+            { id: category.id, teamIds: ids },
+            {
+              onSuccess: () => {
+                toast.success(`Équipes de « ${category.name} » mises à jour.`);
+                setLinking(false);
+              },
+              onError: (error) => toast.error(errorMessage(error)),
+            },
+          );
+        }}
+      />
     </div>
   );
 }
@@ -229,11 +287,12 @@ export function CategoriesPage() {
         <div className="grid gap-3">
           {roots.map((root, index) => (
             <section key={root.id} className="overflow-hidden rounded-lg border bg-card" aria-label={root.name}>
-              <CategoryRow category={root} siblings={roots} index={index} isRoot onDialog={setDialog} />
+              <CategoryRow category={root} parent={null} siblings={roots} index={index} isRoot onDialog={setDialog} />
               {(root.children ?? []).map((child, childIndex) => (
                 <CategoryRow
                   key={child.id}
                   category={child}
+                  parent={root}
                   siblings={root.children ?? []}
                   index={childIndex}
                   isRoot={false}

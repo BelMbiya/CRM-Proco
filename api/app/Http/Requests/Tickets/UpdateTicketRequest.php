@@ -5,6 +5,7 @@ namespace App\Http\Requests\Tickets;
 use App\Domain\Ticket\TicketPriority;
 use App\Models\TicketCategory;
 use App\Rules\ActiveCategory;
+use App\Services\Tickets\CategoryAvailability;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -47,6 +48,16 @@ class UpdateTicketRequest extends TicketActionRequest
 
             if (array_intersect(array_keys($this->all()), self::FIELDS) === []) {
                 $validator->errors()->add('priority', 'Indiquez au moins une modification.');
+            }
+
+            // 🛡️ US-3.1 : la nouvelle catégorie doit être proposée à l'équipe du ticket.
+            if ($this->has('category_id') && ! $validator->errors()->has('category_id')) {
+                $category = TicketCategory::query()->with('parent')->where('ulid', strtolower($this->string('category_id')->toString()))->first();
+                $team = $this->ticket()->team;
+
+                if ($category !== null && ! app(CategoryAvailability::class)->allows($category, $team)) {
+                    $validator->errors()->add('category_id', "Cette catégorie n'est pas proposée à l'équipe {$team->name}.");
+                }
             }
         }];
     }

@@ -13,6 +13,7 @@ use App\Models\TicketComment;
 use App\Models\User;
 use App\Services\Auth\TwoFactorChallenge;
 use App\Support\ProductionReadiness;
+use App\Support\QueueTopology;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Validation\UncompromisedVerifier;
 use Illuminate\Database\Eloquent\Model;
@@ -65,6 +66,8 @@ class AppServiceProvider extends ServiceProvider
         }
 
         DevCommands::artisan('queue:listen --queue=high,default,low --tries=3 --timeout=0', 'queue');
+        // Traitements longs (exports, imports) : connexion dédiée, voir App\Support\QueueTopology.
+        DevCommands::artisan('queue:listen '.QueueTopology::longConnection().' --queue='.QueueTopology::LONG_QUEUE.' --timeout=0', 'queue-long');
         DevCommands::artisan('schedule:work', 'scheduler');
         // Serveur WebSocket (US-2.4), seulement si la diffusion temps réel est configurée.
         if (config('broadcasting.default') === 'reverb') {

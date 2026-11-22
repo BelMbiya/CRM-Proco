@@ -11,6 +11,7 @@ use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\TicketCategory;
 use App\Models\User;
+use App\Services\Tickets\CategoryAvailability;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -65,6 +66,16 @@ class StoreTicketRequest extends FormRequest
 
                 if ($this->team === null) {
                     $validator->errors()->add('team_id', __('tickets.team_required'));
+
+                    return;
+                }
+
+                // 🛡️ US-3.1 : la catégorie doit être proposée à l'équipe qui recevra le ticket.
+                $category = $validator->errors()->has('category_id') ? null
+                    : TicketCategory::query()->with('parent')->where('ulid', strtolower($this->string('category_id')->toString()))->first();
+
+                if ($category !== null && ! app(CategoryAvailability::class)->allows($category, $this->team)) {
+                    $validator->errors()->add('category_id', "Cette catégorie n'est pas proposée à l'équipe {$this->team->name}.");
                 }
             },
         ];

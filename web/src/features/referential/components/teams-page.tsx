@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertCircleIcon,
+  FolderTreeIcon,
   PencilIcon,
   PlusIcon,
   PowerIcon,
@@ -49,8 +50,18 @@ import { isApiError } from "@/lib/api/errors";
 import { ROLE_LABELS } from "@/lib/auth/permissions";
 import { initials } from "@/lib/format/initials";
 
-import { activeUsersQuery, adminTeamsQuery, useCreateTeam, useSyncTeamMembers, useUpdateTeam } from "../api";
+import {
+  activeUsersQuery,
+  adminCategoriesQuery,
+  adminTeamsQuery,
+  useCreateTeam,
+  useSyncTeamCategories,
+  useSyncTeamMembers,
+  useUpdateTeam,
+} from "../api";
 import { type AdminTeam, toggleInSet } from "../model";
+
+import { ChecklistDialog } from "./checklist-dialog";
 
 const NONE = "none";
 /** Rôles qui peuvent assigner des tickets, donc superviser une équipe (l'API revérifie). */
@@ -291,7 +302,21 @@ function TeamCard({ team }: { team: AdminTeam }) {
   const update = useUpdateTeam();
   const [editing, setEditing] = useState(false);
   const [members, setMembers] = useState(false);
+  const [linking, setLinking] = useState(false);
+  const categories = useQuery({ ...adminCategoriesQuery, enabled: linking });
+  const syncCategories = useSyncTeamCategories();
   const memberList = team.members ?? [];
+
+  // Arbre aplati : catégories puis leurs sous-catégories en retrait.
+  const categoryItems = (categories.data ?? []).flatMap((root) => [
+    { id: root.id, label: root.name, hint: root.is_active ? undefined : "Désactivée" },
+    ...(root.children ?? []).map((child) => ({
+      id: child.id,
+      label: child.name,
+      indent: true,
+      hint: child.is_active ? undefined : "Désactivée",
+    })),
+  ]);
 
   return (
     <Card className={team.is_active ? undefined : "opacity-70"}>
@@ -322,6 +347,14 @@ function TeamCard({ team }: { team: AdminTeam }) {
             {team.open_tickets_count > 1 ? "s" : ""}
           </span>
         </div>
+        <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
+          <FolderTreeIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+          {team.categories.length === 0 ? (
+            "Catégories ouvertes à toutes les équipes uniquement"
+          ) : (
+            <span className="line-clamp-2">{team.categories.map((category) => category.name).join(" · ")}</span>
+          )}
+        </p>
         {memberList.length > 0 && (
           <div className="flex -space-x-2" aria-label="Membres">
             {memberList.slice(0, 8).map((member) => (
@@ -341,6 +374,10 @@ function TeamCard({ team }: { team: AdminTeam }) {
         <Button variant="outline" size="sm" onClick={() => setMembers(true)}>
           <UsersIcon data-icon="inline-start" />
           Gérer les membres
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => setLinking(true)}>
+          <FolderTreeIcon data-icon="inline-start" />
+          Catégories
         </Button>
         <ConfirmDialog
           trigger={
@@ -374,6 +411,29 @@ function TeamCard({ team }: { team: AdminTeam }) {
 
       <TeamDialog team={team} open={editing} onOpenChange={setEditing} />
       <MembersDialog team={team} open={members} onOpenChange={setMembers} />
+      <ChecklistDialog
+        open={linking}
+        onOpenChange={setLinking}
+        title={`Catégories de « ${team.name} »`}
+        description="Les agents de l'équipe ne verront que ces catégories (et celles ouvertes à toutes les équipes). Une sous-catégorie non cochée suit sa catégorie."
+        items={categoryItems}
+        loading={categories.isPending}
+        initial={team.categories.map((category) => category.id)}
+        emptySelectionHint="Aucune catégorie propre"
+        saving={syncCategories.isPending}
+        onSave={(ids) => {
+          syncCategories.mutate(
+            { id: team.id, categoryIds: ids },
+            {
+              onSuccess: () => {
+                toast.success(`Catégories de « ${team.name} » mises à jour.`);
+                setLinking(false);
+              },
+              onError: (error) => toast.error(errorMessage(error)),
+            },
+          );
+        }}
+      />
     </Card>
   );
 }

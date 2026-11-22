@@ -132,3 +132,36 @@ Puis, depuis `api/` : `composer dev` (serveur, worker, planificateur, Reverb).
 | Messages | Notification distincte « a répondu » / « a ajouté une note interne » | — |
 
 Tests : **665 Pest** (2 165 assertions), **209 Vitest**.
+
+---
+
+## 8. US-2.8 — Activité des agents (2026-11-20)
+
+**Endpoints** : `GET /v1/activity` (moi, ou `agent=` dans mon périmètre) et `GET /v1/activity/agents`
+(`from`, `to`, `team`). « Aujourd'hui » est évalué par le serveur dans le fuseau de l'entreprise.
+
+| Indicateur | Définition |
+|---|---|
+| Résolus / Clos | Tickets **distincts** passés à ce statut par l'agent pendant la période (auteur de la transition) |
+| Créés | Tickets saisis par l'agent |
+| Réponses | Commentaires publics (notes internes exclues) |
+| En cours | Tickets ouverts qui lui sont assignés maintenant (indépendant de la période) |
+| Délai médian | Création → dernière résolution par l'agent dans la période |
+| Dans les délais | Part de ces résolutions avant l'échéance SLA de résolution |
+
+| Pattern | Rôle | Fichiers |
+|---|---|---|
+| **Value Object** | Période en jours locaux → bornes UTC ; partagé avec le tableau de bord | `api/app/Domain/Reporting/ReportingPeriod.php` |
+| **Policy / Specification** | Qui voit l'activité de qui (liste et détail, même règle) | `api/app/Services/Reporting/AgentScope.php` |
+| **Query Object** | Quatre requêtes groupées, sans N+1 | `api/app/Queries/Reporting/AgentActivityQuery.php` |
+| **Composant générique (front)** | Graphique à deux séries et tuile partagés | `web/src/components/charts/daily-bars-chart.tsx`, `web/src/components/data/stat-tile.tsx` |
+
+SOLID : SRP (période, périmètre et calcul séparés) ; OCP (nouvel indicateur = une requête groupée de plus) ;
+DIP (contrôleur injecté avec `AgentScope` et `SettingsRepository`).
+
+Performance : index partiel `ticket_status_histories_actor_activity` (acteur, statut cible, date),
+`ticket_comments_author_public_activity`, `tickets_creator_activity` ; aucun cache côté API (compteurs
+du jour toujours exacts) ; invalidation côté front après chaque création, prise en charge, transition
+ou événement temps réel.
+
+Tests : **18 Pest** (dont 6 🛡️ et 1 ⚡), **13 Vitest** ; suite complète **683 Pest**, **222 Vitest**.

@@ -1,4 +1,5 @@
 import {
+  ActivityIcon,
   ChartColumnIcon,
   FolderTreeIcon,
   HomeIcon,
@@ -47,6 +48,14 @@ export const NAVIGATION: NavGroup[] = [
         permission: "tickets.view",
         available: true,
         keywords: ["indicateurs", "statistiques", "sla", "pilotage"],
+      },
+      {
+        label: "Activité",
+        href: "/activite",
+        icon: ActivityIcon,
+        permission: "tickets.view",
+        available: true,
+        keywords: ["résolus", "clos", "compteurs", "performance", "agents", "mon activité"],
       },
     ],
   },

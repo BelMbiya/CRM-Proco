@@ -2,10 +2,11 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { AlertCircleIcon, InboxIcon, SirenIcon, TimerIcon, UserXIcon } from "lucide-react";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
 
+import { DailyBarsChart } from "@/components/charts/daily-bars-chart";
+import { StatTile } from "@/components/data/stat-tile";
 import { PageHeader } from "@/components/layout/page-header";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,7 +23,6 @@ import { dashboardQuery } from "../api";
 import { type DashboardFilters, PERIODS, formatRate, parseDashboardFilters, toDashboardSearchParams } from "../model";
 
 import { BarList } from "./bar-list";
-import { DailyChart } from "./daily-chart";
 
 const ALL = "all";
 
@@ -41,46 +41,6 @@ function useDashboardFilters(): [DashboardFilters, (patch: Partial<DashboardFilt
   );
 
   return [filters, update];
-}
-
-/** Indicateur clé (hero number) : un nombre, son libellé, éventuellement un lien vers le détail. */
-function Tile({
-  label,
-  value,
-  hint,
-  icon: Icon,
-  tone = "default",
-  href,
-}: {
-  label: string;
-  value: string | number;
-  hint?: string;
-  icon?: typeof InboxIcon;
-  tone?: "default" | "danger";
-  href?: string;
-}) {
-  const body = (
-    <Card size="sm" className={cn("h-full transition-colors", href && "hover:bg-accent/50")}>
-      <CardHeader>
-        <CardDescription className="flex items-center gap-1.5">
-          {Icon && <Icon className={cn("size-3.5", tone === "danger" && "text-destructive")} aria-hidden />}
-          {label}
-        </CardDescription>
-        <CardTitle className={cn("text-3xl font-semibold tabular-nums", tone === "danger" && "text-destructive")}>
-          {value}
-        </CardTitle>
-        {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-      </CardHeader>
-    </Card>
-  );
-
-  return href ? (
-    <Link href={href} className="rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
-      {body}
-    </Link>
-  ) : (
-    body
-  );
 }
 
 /**
@@ -177,16 +137,21 @@ export function DashboardPage() {
       ) : (
         <div className={cn("grid gap-6 transition-opacity", dashboard.isFetching && "opacity-70")}>
           <section aria-label="File ouverte" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Tile label="Tickets ouverts" value={data.open.total} icon={InboxIcon} href="/tickets" />
-            <Tile label="Non assignés" value={data.open.unassigned} icon={UserXIcon} href="/tickets?assignee=none" />
-            <Tile
+            <StatTile label="Tickets ouverts" value={data.open.total} icon={InboxIcon} href="/tickets" />
+            <StatTile
+              label="Non assignés"
+              value={data.open.unassigned}
+              icon={UserXIcon}
+              href="/tickets?assignee=none"
+            />
+            <StatTile
               label="Hors délai"
               value={data.open.breached}
               icon={SirenIcon}
               tone={data.open.breached > 0 ? "danger" : "default"}
               hint="Échéance SLA dépassée"
             />
-            <Tile
+            <StatTile
               label="Délai médian de résolution"
               value={
                 data.sla.median_resolution_minutes === null
@@ -199,9 +164,9 @@ export function DashboardPage() {
           </section>
 
           <section aria-label="Activité de la période" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Tile label="Entrés sur la période" value={data.period.created} />
-            <Tile label="Résolus sur la période" value={data.period.resolved} />
-            <Tile
+            <StatTile label="Entrés sur la période" value={data.period.created} />
+            <StatTile label="Résolus sur la période" value={data.period.resolved} />
+            <StatTile
               label="Première réponse dans les délais"
               value={formatRate(data.sla.first_response_rate)}
               hint={
@@ -210,7 +175,7 @@ export function DashboardPage() {
                   : `Moyenne : ${formatDuration(data.sla.avg_first_response_minutes * 60)}`
               }
             />
-            <Tile label="Résolution dans les délais" value={formatRate(data.sla.resolution_rate)} />
+            <StatTile label="Résolution dans les délais" value={formatRate(data.sla.resolution_rate)} />
           </section>
 
           <Card>
@@ -219,7 +184,14 @@ export function DashboardPage() {
               <CardDescription>Tickets entrés et résolus chaque jour (jours de l&apos;entreprise).</CardDescription>
             </CardHeader>
             <CardContent>
-              <DailyChart daily={data.daily} />
+              <DailyBarsChart
+                daily={data.daily}
+                label="Tickets entrés et résolus par jour"
+                series={[
+                  { key: "created", label: "Tickets entrés", unit: ["entré", "entrés"] },
+                  { key: "resolved", label: "Tickets résolus", unit: ["résolu", "résolus"] },
+                ]}
+              />
             </CardContent>
           </Card>
 

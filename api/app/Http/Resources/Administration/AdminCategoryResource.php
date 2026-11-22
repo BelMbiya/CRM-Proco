@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Administration;
 
+use App\Http\Resources\Ticket\TeamResource;
 use App\Models\TicketCategory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -26,6 +27,8 @@ class AdminCategoryResource extends JsonResource
             'position' => $this->position,
             'is_active' => $this->is_active,
             'tickets_count' => (int) ($this->tickets_count ?? 0),
+            // Équipes rattachées en propre (vide = héritées du parent, ou ouverte à toutes).
+            'teams' => TeamResource::collection($this->teams),
             'children' => self::collection($this->whenLoaded('children')),
         ];
     }

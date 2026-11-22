@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
+import { activityKeys } from "@/features/activity/api";
 import { notificationKeys } from "@/features/notifications/api";
 import { ticketKeys } from "@/features/tickets/api";
 import { type CurrentUser, can } from "@/lib/auth/permissions";
@@ -39,6 +40,8 @@ export function RealtimeBridge({ user }: { user: CurrentUser }) {
       void queryClient.invalidateQueries({ queryKey: ticketKeys.lists() });
       void queryClient.invalidateQueries({ queryKey: ticketKeys.detail(payload.ticket) });
       void queryClient.invalidateQueries({ queryKey: ticketKeys.timeline(payload.ticket) });
+      // Compteurs d'activité (les miens ou ceux de mon équipe) : un collègue a pu résoudre ou clore.
+      void queryClient.invalidateQueries({ queryKey: activityKeys.all });
 
       if (payload.actor) {
         remoteChanges.record(payload.ticket, { actor: payload.actor.name, action: payload.action, at: Date.now() });

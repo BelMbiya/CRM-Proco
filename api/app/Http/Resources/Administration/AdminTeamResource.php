@@ -24,6 +24,8 @@ class AdminTeamResource extends JsonResource
             'supervisor' => $this->supervisor_id === null ? null : new UserSummaryResource($this->whenLoaded('supervisor')),
             'members' => UserSummaryResource::collection($this->whenLoaded('members')),
             'open_tickets_count' => (int) ($this->open_tickets_count ?? 0),
+            // Catégories proposées aux agents de l'équipe (rattachement propre, US-3.1).
+            'categories' => CategorySummaryResource::collection($this->categories),
         ];
     }
 }
