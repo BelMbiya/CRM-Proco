@@ -20,7 +20,11 @@ use App\Http\Controllers\Api\V1\Auth\SessionController;
 use App\Http\Controllers\Api\V1\Auth\TwoFactorController;
 use App\Http\Controllers\Api\V1\Authorization\PermissionController;
 use App\Http\Controllers\Api\V1\Authorization\RoleController;
+use App\Http\Controllers\Api\V1\Campaigns\CallDeskController;
+use App\Http\Controllers\Api\V1\Campaigns\CampaignContactController;
 use App\Http\Controllers\Api\V1\Campaigns\CampaignController;
+use App\Http\Controllers\Api\V1\Campaigns\CampaignExportController;
+use App\Http\Controllers\Api\V1\Campaigns\CampaignResultsController;
 use App\Http\Controllers\Api\V1\Campaigns\QuestionnaireController;
 use App\Http\Controllers\Api\V1\Customers\CustomerController;
 use App\Http\Controllers\Api\V1\DashboardController;
@@ -32,6 +36,7 @@ use App\Http\Controllers\Api\V1\Tickets\TicketActivityController;
 use App\Http\Controllers\Api\V1\Tickets\TicketAttachmentController;
 use App\Http\Controllers\Api\V1\Tickets\TicketController;
 use App\Http\Controllers\Api\V1\Tickets\TicketExportController;
+use App\Http\Controllers\Api\V1\Tickets\TicketPvController;
 use App\Http\Controllers\Api\V1\Tickets\TicketReferenceDataController;
 use App\Http\Controllers\Api\V1\Tickets\TicketWorkflowController;
 use App\Http\Controllers\Api\V1\Users\UserActivityController;
@@ -166,6 +171,31 @@ Route::middleware(['auth:sanctum', 'account.active', 'two-factor.enrolled'])->gr
         Route::delete('{campaign}', 'destroy')->name('destroy');
         Route::post('{campaign}/transitions', 'transition')->name('transitions.store');
     });
+
+    // Liste d'appels (US-3.4) et poste d'appel (US-3.5). scopeBindings : un contact ou un
+    // import d'une autre campagne répond 404.
+    Route::prefix('campaigns/{campaign}')->name('campaigns.')->scopeBindings()->group(function () {
+        Route::post('contact-imports', [CampaignContactController::class, 'import'])->middleware('throttle:10,1')->name('contact-imports.store');
+        Route::get('contact-imports/{import}', [CampaignContactController::class, 'showImport'])->name('contact-imports.show');
+        Route::post('contacts', [CampaignContactController::class, 'store'])->name('contacts.store');
+        Route::get('progress', [CampaignContactController::class, 'progress'])->name('progress');
+
+        Route::post('calls/next', [CallDeskController::class, 'next'])->name('calls.next');
+        Route::get('calls/callbacks', [CallDeskController::class, 'callbacks'])->name('calls.callbacks');
+        Route::post('calls/{contact}/outcome', [CallDeskController::class, 'finish'])->name('calls.outcome');
+        Route::post('calls/{contact}/release', [CallDeskController::class, 'release'])->name('calls.release');
+
+        // Résultats (US-3.6 à US-3.8) : appels passés, PV, rapport, exports Excel.
+        Route::get('calls', [CampaignResultsController::class, 'index'])->name('calls.index');
+        Route::get('calls/{attempt}', [CampaignResultsController::class, 'show'])->name('calls.show');
+        Route::post('calls/{attempt}/pv', [CampaignResultsController::class, 'pv'])->name('calls.pv');
+        Route::get('report', [CampaignResultsController::class, 'report'])->name('report');
+        Route::post('exports', [CampaignExportController::class, 'store'])->middleware('throttle:10,1')->name('exports.store');
+        Route::get('exports/{export}', [CampaignExportController::class, 'show'])->name('exports.show');
+        Route::get('exports/{export}/download', [CampaignExportController::class, 'download'])->name('exports.download');
+    });
+
+    Route::post('tickets/{ticket}/pv', TicketPvController::class)->name('tickets.pv');
 
     // Centre de notifications (US-2.3) : uniquement celles de l'utilisateur connecté.
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');

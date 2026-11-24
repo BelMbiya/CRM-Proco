@@ -2,6 +2,7 @@
 
 namespace App\Enums;
 
+use App\Domain\Customer\CustomerLanguages;
 use App\Rules\ContrastsWithWhiteText;
 use App\Rules\SlaSettingRules;
 
@@ -19,6 +20,7 @@ enum Setting: string
     case BusinessHours = 'business_hours';
     case Holidays = 'holidays';
     case SlaTargets = 'sla_targets';
+    case CustomerLanguages = 'customer_languages';
 
     public function default(): mixed
     {
@@ -42,6 +44,7 @@ enum Setting: string
                 'normal' => ['first_response' => 240, 'resolution' => 1440],
                 'low' => ['first_response' => 480, 'resolution' => 4320],
             ],
+            self::CustomerLanguages => CustomerLanguages::defaults(),
         };
     }
 
@@ -67,6 +70,21 @@ enum Setting: string
             self::BusinessHours => ['array', SlaSettingRules::businessHours()],
             self::Holidays => ['array', SlaSettingRules::holidays()],
             self::SlaTargets => ['array', SlaSettingRules::targets()],
+            self::CustomerLanguages => ['array', CustomerLanguages::settingRule()],
+        };
+    }
+
+    /**
+     * Règles des éléments d'une liste structurée (clé relative => règles). Elles décrivent la forme
+     * exacte du corps dans le contrat OpenAPI ; la règle qui fait foi reste celle de `rules()`.
+     *
+     * @return array<string, list<string>>
+     */
+    public function itemRules(): array
+    {
+        return match ($this) {
+            self::CustomerLanguages => ['*' => ['array'], '*.code' => ['required', 'string'], '*.label' => ['required', 'string']],
+            default => [],
         };
     }
 
@@ -76,6 +94,7 @@ enum Setting: string
             self::CompanyName => trim((string) $value),
             self::PrimaryColor => strtoupper((string) $value),
             self::Holidays => array_values(array_unique(array_map('strval', (array) $value))),
+            self::CustomerLanguages => CustomerLanguages::normalize($value),
             default => $value,
         };
     }

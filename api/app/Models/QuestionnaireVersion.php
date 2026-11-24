@@ -74,11 +74,11 @@ class QuestionnaireVersion extends Model
     /**
      * Définition stockée (validée à l'écriture), typée pour le contrat OpenAPI.
      *
-     * @return array{intro: string|null, closing: string|null, questions: list<array{key: string, type: 'single_choice'|'multiple_choice'|'short_text'|'long_text'|'number'|'date'|'nps', label: string, help: string|null, required: bool, options: list<array{key: string, label: string, action: 'end_call'|'callback'|'create_ticket'|'out_of_target'|null}>, min: float|null, max: float|null, visible_if: array{question: string, equals: list<string>}|null}>}
+     * @return array{intro: string|null, closing: string|null, questions: list<array{key: string, type: 'single_choice'|'multiple_choice'|'short_text'|'long_text'|'number'|'date'|'nps', label: string, help: string|null, required: bool, options: list<array{key: string, label: string, action: 'end_call'|'callback'|'create_ticket'|'out_of_target'|null, profile_value?: string|null}>, min: float|null, max: float|null, visible_if: array{question: string, equals: list<string>}|null, profile_field?: 'preferred_language'|null}>}
      */
     public function definitionData(): array
     {
-        /** @var array{intro: string|null, closing: string|null, questions: list<array{key: string, type: 'single_choice'|'multiple_choice'|'short_text'|'long_text'|'number'|'date'|'nps', label: string, help: string|null, required: bool, options: list<array{key: string, label: string, action: 'end_call'|'callback'|'create_ticket'|'out_of_target'|null}>, min: float|null, max: float|null, visible_if: array{question: string, equals: list<string>}|null}>} */
+        /** @var array{intro: string|null, closing: string|null, questions: list<array{key: string, type: 'single_choice'|'multiple_choice'|'short_text'|'long_text'|'number'|'date'|'nps', label: string, help: string|null, required: bool, options: list<array{key: string, label: string, action: 'end_call'|'callback'|'create_ticket'|'out_of_target'|null, profile_value?: string|null}>, min: float|null, max: float|null, visible_if: array{question: string, equals: list<string>}|null, profile_field?: 'preferred_language'|null}>} */
         return $this->definition;
     }
 

@@ -3,6 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
   type Definition,
   addOption,
+  addTemplate,
+  duplicateQuestion,
+  parseOptionLines,
+  quickAdd,
+  setOptionsFromLines,
+  summarize,
   addQuestion,
   dependentsOf,
   errorsByQuestion,
@@ -14,6 +20,9 @@ import {
   unknownVariables,
   updateQuestion,
   visibleQuestions,
+  linkToProfile,
+  profileLinkIncomplete,
+  setOptionProfileValue,
 } from "./definition";
 
 const base: Definition = {
@@ -157,5 +166,164 @@ describe("clé qui suit le libellé (nouvelles questions seulement)", () => {
   it("garde une clé saisie à la main (qui ne dérive pas du libellé)", () => {
     const custom = updateQuestion(base, 1, { key: "precisions_client" });
     expect(relabelQuestion(custom, 1, "Détails", new Set()).questions[1]?.key).toBe("precisions_client");
+  });
+});
+
+describe("composition rapide", () => {
+  const empty: Definition = { intro: null, closing: null, questions: [] };
+
+  it("un modèle ajoute une question complète, choix et effets compris", () => {
+    const next = addTemplate(empty, "consent");
+
+    expect(next.questions[0]).toMatchObject({
+      type: "single_choice",
+      required: true,
+      options: [
+        { label: "Oui", action: null },
+        { label: "Non", action: "end_call" },
+        { label: "Me rappeler", action: "callback" },
+      ],
+    });
+  });
+
+  it("le modèle « autre préoccupation » ajoute la précision conditionnelle liée", () => {
+    const next = addTemplate(empty, "other_concern");
+
+    expect(next.questions.map((q) => q.type)).toEqual(["single_choice", "long_text"]);
+    expect(next.questions[0]?.options.find((o) => o.label === "Oui")?.action).toBe("create_ticket");
+    expect(next.questions[1]?.visible_if).toEqual({ question: next.questions[0]?.key, equals: ["oui"] });
+  });
+
+  it("deux fois le même modèle : clés distinctes, condition toujours valide", () => {
+    const twice = addTemplate(addTemplate(empty, "other_concern"), "other_concern");
+    const keys = twice.questions.map((q) => q.key);
+
+    expect(new Set(keys).size).toBe(4);
+    expect(twice.questions[3]?.visible_if?.question).toBe(twice.questions[2]?.key);
+  });
+
+  it("ajout express : la question tapée, du type choisi, à la fin", () => {
+    const next = quickAdd(empty, "  Quelle est votre ville ?  ", "short_text");
+
+    expect(next.questions[0]).toMatchObject({
+      label: "Quelle est votre ville ?",
+      type: "short_text",
+      key: "quelle_est_votre_ville",
+    });
+    expect(quickAdd(empty, "   ", "short_text")).toBe(empty);
+  });
+
+  it("colle une liste de choix depuis Forms ou Excel (puces, numéros, doublons, lignes vides)", () => {
+    expect(
+      parseOptionLines(
+        "○ Je n'avais pas le temps\n\n- Le sondage était trop long\n3. Je n'étais pas intéressé(e)\nJe n'avais pas le temps\n• a) Autre",
+      ),
+    ).toEqual(["Je n'avais pas le temps", "Le sondage était trop long", "Je n'étais pas intéressé(e)", "Autre"]);
+  });
+
+  it("remplacer les choix par une liste collée garde clés et effets des choix conservés", () => {
+    const next = setOptionsFromLines(base, 0, ["Oui", "Non", "Plus tard"]);
+
+    expect(next.questions[0]?.options).toEqual([
+      { key: "yes", label: "Oui", action: null },
+      { key: "no", label: "Non", action: "end_call" },
+      { key: "plus_tard", label: "Plus tard", action: null },
+    ]);
+  });
+
+  it("duplique une question juste en dessous, avec une nouvelle clé", () => {
+    const next = duplicateQuestion(base, 0);
+
+    expect(next.questions).toHaveLength(3);
+    expect(next.questions[1]).toMatchObject({ label: base.questions[0]?.label, options: base.questions[0]?.options });
+    expect(next.questions[1]?.key).not.toBe("consent");
+  });
+
+  it("résume une question repliée en une ligne", () => {
+    expect(summarize(base.questions[0]!)).toBe("Choix unique · 2 choix · 1 effet · obligatoire");
+    expect(summarize(base.questions[1]!)).toBe("Texte long · conditionnelle");
+  });
+});
+
+describe("choix ajouté au clavier", () => {
+  it("un choix vide reçoit une clé stable lisible", () => {
+    const next = addOption(base, 0, "");
+    expect(next.questions[0]?.options.at(-1)).toEqual({ key: "choix_3", label: "", action: null });
+  });
+});
+
+describe("question liée à la fiche client (US-3.9)", () => {
+  const LANGUAGES = [
+    { code: "fr", label: "Français" },
+    { code: "ln", label: "Lingala" },
+    { code: "sw", label: "Swahili" },
+  ];
+  const blankDefinition: Definition = { intro: null, closing: null, questions: [] };
+  const withLanguage = () => quickAdd(blankDefinition, "Quelle langue ?", "single_choice");
+  const asLanguages = (definition: Definition) =>
+    setOptionsFromLines(definition, 0, ["Français", "Lingala", "Swahili", "Autre"]);
+
+  it("le modèle « Langue » arrive déjà lié : chaque langue porte son code, rien à régler", () => {
+    const next = addTemplate(blankDefinition, "language");
+
+    expect(next.questions[0]?.profile_field).toBe("preferred_language");
+    expect(next.questions[0]?.options.map((o) => o.profile_value)).toEqual(["fr", "ln", "sw"]);
+    expect(summarize(next.questions[0]!)).toBe("Choix unique · 3 choix · → fiche : langue préférée · obligatoire");
+  });
+
+  it("lier une question existante reconnaît les langues d'après les libellés (« Autre » n'enregistre rien)", () => {
+    const linked = linkToProfile(asLanguages(withLanguage()), 0, "preferred_language", LANGUAGES);
+
+    expect(linked.questions[0]?.options.map((o) => o.profile_value)).toEqual(["fr", "ln", "sw", null]);
+    expect(profileLinkIncomplete(linked.questions[0]!)).toBe(false);
+  });
+
+  it("délier efface toutes les valeurs", () => {
+    const linked = linkToProfile(asLanguages(withLanguage()), 0, "preferred_language", LANGUAGES);
+    const unlinked = linkToProfile(linked, 0, null, LANGUAGES);
+
+    expect(unlinked.questions[0]?.profile_field).toBeNull();
+    expect(unlinked.questions[0]?.options.every((o) => o.profile_value === null)).toBe(true);
+  });
+
+  it("une seule question par champ : un second modèle « Langue » ou une copie arrive sans liaison", () => {
+    const once = addTemplate(blankDefinition, "language");
+    const twice = addTemplate(once, "language");
+    const copied = duplicateQuestion(once, 0);
+
+    expect(twice.questions.map((q) => q.profile_field ?? null)).toEqual(["preferred_language", null]);
+    expect(copied.questions.map((q) => q.profile_field ?? null)).toEqual(["preferred_language", null]);
+    expect(linkToProfile(twice, 1, "preferred_language", LANGUAGES)).toBe(twice);
+  });
+
+  it("seul un choix unique peut être lié ; changer de type retire la liaison", () => {
+    const multiple = quickAdd(blankDefinition, "Langues parlées ?", "multiple_choice");
+    expect(linkToProfile(multiple, 0, "preferred_language", LANGUAGES)).toBe(multiple);
+
+    const linked = addTemplate(blankDefinition, "language");
+    const retyped = updateQuestion(linked, 0, { type: "multiple_choice" });
+    expect(retyped.questions[0]?.profile_field).toBeNull();
+    expect(retyped.questions[0]?.options.every((o) => o.profile_value === null)).toBe(true);
+  });
+
+  it("valeur d'un choix réglée à la main ; une liaison sans aucune valeur est signalée", () => {
+    const linked = linkToProfile(
+      setOptionsFromLines(withLanguage(), 0, ["Tshiluba", "Kikongo"]),
+      0,
+      "preferred_language",
+      LANGUAGES,
+    );
+    expect(profileLinkIncomplete(linked.questions[0]!)).toBe(true);
+
+    const fixed = setOptionProfileValue(linked, 0, 1, "kg");
+    expect(fixed.questions[0]?.options.map((o) => o.profile_value)).toEqual([null, "kg"]);
+    expect(profileLinkIncomplete(fixed.questions[0]!)).toBe(false);
+  });
+
+  it("recoller la liste des choix garde la valeur des choix conservés", () => {
+    const linked = addTemplate(blankDefinition, "language");
+    const pasted = setOptionsFromLines(linked, 0, ["Français", "Lingala", "Kikongo"]);
+
+    expect(pasted.questions[0]?.options.map((o) => o.profile_value)).toEqual(["fr", "ln", null]);
   });
 });

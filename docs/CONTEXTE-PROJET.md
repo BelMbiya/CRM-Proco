@@ -243,6 +243,7 @@ Phase 2 : user stories rédigées dans `docs/phase-2-user-stories.md`, **en atte
 | 1 — Front | Écrans Clients et Tickets | ✅ `feat/phase-1-tickets` (vérification visuelle connectée à faire) |
 | 1 — Reste | Pièces jointes, admin catégories/équipes + seed, export Excel | ✅ `feat/phase-1-tickets` (voir `docs/rapport-phase-1.md`) |
 | 2 | SLA, escalade, notifications, temps réel (Reverb), tableau de bord, vues sauvegardées, raccourcis et brouillons ; correctif e-mails d'invitation | ✅ `feat/phase-1-tickets`, non commité (voir `docs/rapport-phase-2.md`) |
+| 3 | Catégories par équipe, questionnaires versionnés, campagnes, poste d'appel, PV PDF (navigateur), exports, pilotage, langue préférée | ✅ étapes 1-2 commitées, 3 à 5 + US-3.9 non commitées (voir `docs/rapport-phase-3.md`) |
 | Plus tard | Vérification visuelle connectée phase 2, clés Reverb + SMTP réels, fusion des branches dans `main` | ⏳ |
 
 Dettes et points ouverts : voir `docs/rapport-phase-0-api.md` §4 et `docs/architecture.md` §12.
@@ -279,6 +280,23 @@ Laravel Boost (demandé par `api/CLAUDE.md`) **non installé** : décision d'out
 - Scramble : une FormRequest par opération (Store/Update) ; un corps imbriqué (jsonb) se documente par des règles
   littérales `definition.*`, alignées sur la règle métier par un test.
 - Version publiée de questionnaire : immuable (déclencheur). Toute évolution = nouveau brouillon.
+- Téléchargements (exports, pièces jointes, futurs PDF) : jamais par un lien direct vers l'API. Le front est en
+  `Referrer-Policy: no-referrer` → la navigation arrive sans Referer/Origin → Sanctum ne voit pas la session.
+  Utiliser `downloadFile()` (`web/src/lib/api/download.ts`, fetch avec cookies). Côté API, un invité reçoit 401
+  (`redirectGuestsTo(null)`), jamais « Route [login] not defined ».
+- Pest : le code au niveau d'un `describe` s'exécute AVANT le démarrage de l'application (pas de façade) → construire
+  les objets dans une fonction appelée par le test.
+- Files : avec `QUEUE_CONNECTION=sync` (tests), `QueueTopology::longConnection()` renvoie `sync` : les jobs longs
+  s'exécutent aussi immédiatement.
+- Routes imbriquées (`campaigns/{campaign}/calls/{contact}`) : `scopeBindings()` → un enfant d'un autre parent = 404.
+- PDF : jamais généré par le serveur. `renderPdf()` (`web/src/lib/pdf/render.ts`, Web Worker) + `saveBlob()` ;
+  la CSP autorise déjà `worker-src 'self' blob:`. Journaliser par l'API (`POST …/pv`) avant le rendu.
+- Scramble évalue `Rule::in(...)` au moment de l'export : une liste issue d'un PARAMÈTRE se fige alors dans
+  le contrat (type `"fr" | "ln"`). Pour une liste paramétrable, utiliser une règle évaluée à la requête.
+- Paramètre structuré (liste d'objets) : déclarer `Setting::itemRules()` pour que le contrat type le corps exact.
+- Scripts Python d'édition sous Windows : ils écrivent en CRLF → relancer Pint / Prettier ensuite.
+- Effets de bord déclenchés par une donnée (téléchargement quand un export est prêt) : `useEffect` + garde `useRef`
+  (un seul déclenchement même en mode strict), jamais pendant le rendu.
 
 ## 8. Décision MongoDB (évaluée le 2026-11-20)
 

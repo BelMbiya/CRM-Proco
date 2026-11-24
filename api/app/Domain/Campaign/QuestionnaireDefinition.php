@@ -15,8 +15,11 @@ use Illuminate\Validation\Validator as ValidatorInstance;
  * plus, conditions « afficher si » uniquement sur une question à choix PRÉCÉDENTE, actions et
  * variables de script en liste blanche.
  *
- * @phpstan-type Option array{key: string, label: string, action: string|null}
- * @phpstan-type Question array{key: string, type: string, label: string, help: string|null, required: bool, options: list<Option>, min: int|float|null, max: int|float|null, visible_if: array{question: string, equals: list<string>}|null}
+ * Une question à choix unique peut être LIÉE à un champ de la fiche client (`profile_field`, US-3.9) :
+ * chaque choix porte alors la valeur à enregistrer (`profile_value`, null = « n'enregistre rien »).
+ *
+ * @phpstan-type Option array{key: string, label: string, action: string|null, profile_value: string|null}
+ * @phpstan-type Question array{key: string, type: string, label: string, help: string|null, required: bool, options: list<Option>, min: int|float|null, max: int|float|null, visible_if: array{question: string, equals: list<string>}|null, profile_field: string|null}
  */
 final class QuestionnaireDefinition
 {
@@ -79,12 +82,14 @@ final class QuestionnaireDefinition
             'questions.*.options.*.key' => ['required', 'string', self::KEY],
             'questions.*.options.*.label' => ['required', 'string', 'max:200'],
             'questions.*.options.*.action' => ['nullable', 'string', Rule::enum(OptionAction::class)],
+            'questions.*.options.*.profile_value' => ['nullable', 'string', 'max:20'],
             'questions.*.min' => ['nullable', 'numeric'],
             'questions.*.max' => ['nullable', 'numeric'],
             'questions.*.visible_if' => ['nullable', 'array'],
             'questions.*.visible_if.question' => ['required_with:questions.*.visible_if', 'string'],
             'questions.*.visible_if.equals' => ['required_with:questions.*.visible_if', 'array', 'list', 'min:1'],
             'questions.*.visible_if.equals.*' => ['string'],
+            'questions.*.profile_field' => ['nullable', 'string', Rule::enum(ProfileField::class)],
         ];
     }
 
@@ -113,6 +118,58 @@ final class QuestionnaireDefinition
     }
 
     /**
+     * Valeurs à reporter sur la fiche client d'après les réponses d'un appel (US-3.9).
+     * Une question sans réponse, ou un choix sans valeur (« Autre »), n'écrit rien.
+     *
+     * @param  array<string, mixed>  $answers  réponses validées (clé de question => clé de choix)
+     * @return array<string, string> champ de la fiche => valeur
+     */
+    public function profileValues(array $answers): array
+    {
+        $values = [];
+
+        foreach ($this->questions as $question) {
+            $answer = $answers[$question['key']] ?? null;
+            if ($question['profile_field'] === null || ! is_string($answer)) {
+                continue;
+            }
+            foreach ($question['options'] as $option) {
+                if ($option['key'] === $answer && $option['profile_value'] !== null) {
+                    $values[$question['profile_field']] = $option['profile_value'];
+                }
+            }
+        }
+
+        return $values;
+    }
+
+    /**
+     * Valeurs de liaison citées par les choix, avec leur chemin (contrôle contre un paramètre).
+     *
+     * @return array<string, array{field: ProfileField, value: string}> chemin => liaison
+     */
+    public function profileValuePaths(): array
+    {
+        $paths = [];
+
+        foreach ($this->questions as $index => $question) {
+            if ($question['profile_field'] === null) {
+                continue;
+            }
+            foreach ($question['options'] as $optionIndex => $option) {
+                if ($option['profile_value'] !== null) {
+                    $paths["questions.{$index}.options.{$optionIndex}.profile_value"] = [
+                        'field' => ProfileField::from($question['profile_field']),
+                        'value' => $option['profile_value'],
+                    ];
+                }
+            }
+        }
+
+        return $paths;
+    }
+
+    /**
      * Contrôles qui dépassent une règle par champ : unicité, références, variables, bornes.
      *
      * @param  array<mixed>  $data
@@ -131,6 +188,8 @@ final class QuestionnaireDefinition
 
         /** @var array<string, array{index: int, type: QuestionType, options: list<string>}> $seen */
         $seen = [];
+        /** @var array<string, true> $linked champs de la fiche déjà alimentés par une question */
+        $linked = [];
 
         foreach ($data['questions'] as $index => $question) {
             /** @var array<string, mixed> $question */
@@ -178,7 +237,59 @@ final class QuestionnaireDefinition
                 }
             }
 
+            self::checkProfileLink($validator, $path, $type, $question, $options, $linked);
+
             $seen[$key] ??= ['index' => $index, 'type' => $type, 'options' => $optionKeys];
+        }
+    }
+
+    /**
+     * Liaison à la fiche client : champ en liste blanche, question à choix unique, une seule
+     * question par champ, au moins un choix porteur de valeur, valeurs bien formées.
+     *
+     * @param  array<string, mixed>  $question
+     * @param  list<array<string, mixed>>  $options
+     * @param  array<string, true>  $linked
+     */
+    private static function checkProfileLink(ValidatorInstance $validator, string $path, QuestionType $type, array $question, array $options, array &$linked): void
+    {
+        $field = is_string($question['profile_field'] ?? null) ? ProfileField::from($question['profile_field']) : null;
+
+        if ($field === null) {
+            foreach ($options as $optionIndex => $option) {
+                if (($option['profile_value'] ?? null) !== null) {
+                    $validator->errors()->add("{$path}.options.{$optionIndex}.profile_value", 'Une valeur de fiche suppose une question liée à la fiche client.');
+                }
+            }
+
+            return;
+        }
+
+        if (! $field->acceptsType($type)) {
+            $validator->errors()->add("{$path}.profile_field", 'Seule une question à choix unique peut alimenter la fiche client.');
+
+            return;
+        }
+
+        if (isset($linked[$field->value])) {
+            $validator->errors()->add("{$path}.profile_field", 'Une autre question alimente déjà ce champ de la fiche.');
+        }
+        $linked[$field->value] = true;
+
+        $carriers = 0;
+        foreach ($options as $optionIndex => $option) {
+            $value = $option['profile_value'] ?? null;
+            if ($value === null) {
+                continue;
+            }
+            $carriers++;
+            if (! is_string($value) || preg_match($field->valuePattern(), $value) !== 1) {
+                $validator->errors()->add("{$path}.options.{$optionIndex}.profile_value", 'Valeur invalide pour ce champ de la fiche.');
+            }
+        }
+
+        if ($carriers === 0) {
+            $validator->errors()->add("{$path}.options", 'Indiquez la valeur à enregistrer pour au moins un choix.');
         }
     }
 
@@ -189,10 +300,11 @@ final class QuestionnaireDefinition
     private static function normalize(array $question): array
     {
         $type = QuestionType::from((string) $question['type']);
-        /** @var list<array{key: string, label: string, action?: string|null}> $options */
+        /** @var list<array{key: string, label: string, action?: string|null, profile_value?: string|null}> $options */
         $options = $type->hasOptions() ? ($question['options'] ?? []) : [];
         /** @var array{question: string, equals: list<string>}|null $condition */
         $condition = $question['visible_if'] ?? null;
+        $field = is_string($question['profile_field'] ?? null) ? $question['profile_field'] : null;
 
         return [
             'key' => (string) $question['key'],
@@ -204,6 +316,7 @@ final class QuestionnaireDefinition
                 'key' => $option['key'],
                 'label' => trim($option['label']),
                 'action' => $option['action'] ?? null,
+                'profile_value' => $field === null ? null : ($option['profile_value'] ?? null),
             ], $options),
             'min' => $type === QuestionType::Number && is_numeric($question['min'] ?? null) ? $question['min'] + 0 : null,
             'max' => $type === QuestionType::Number && is_numeric($question['max'] ?? null) ? $question['max'] + 0 : null,
@@ -211,6 +324,7 @@ final class QuestionnaireDefinition
                 'question' => $condition['question'],
                 'equals' => array_map('strval', $condition['equals']),
             ],
+            'profile_field' => $field,
         ];
     }
 

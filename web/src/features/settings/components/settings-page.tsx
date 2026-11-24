@@ -21,6 +21,7 @@ import { can } from "@/lib/auth/permissions";
 import { AA_NORMAL_TEXT, contrastRatio, isHexColor } from "@/lib/color";
 import { cn } from "@/lib/utils";
 
+import { LanguagesCard } from "./languages-card";
 import { SlaSettingsCard } from "./sla-settings-card";
 import { settingsQuery, useRemoveLogo, useUpdateSettings, useUploadLogo } from "../api";
 
@@ -330,6 +331,11 @@ export function SettingsPage() {
           <SlaSettingsCard
             key={`sla-${JSON.stringify([settings.data.business_hours, settings.data.holidays, settings.data.sla_targets])}`}
             settings={settings.data}
+            editable={editable}
+          />
+          <LanguagesCard
+            key={`languages-${JSON.stringify(settings.data.customer_languages)}`}
+            languages={settings.data.customer_languages}
             editable={editable}
           />
         </>

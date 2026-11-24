@@ -5,6 +5,8 @@ import {
   AlertCircleIcon,
   ArrowLeftIcon,
   ClipboardListIcon,
+  ClockIcon,
+  InfoIcon,
   PencilIcon,
   PhoneOutgoingIcon,
   Trash2Icon,
@@ -16,17 +18,22 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/data/confirm-dialog";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { meQuery } from "@/features/auth/api";
 import { isApiError } from "@/lib/api/errors";
+import { can } from "@/lib/auth/permissions";
 
 import { type Campaign, campaignQuery, useCampaignTransition, useDeleteCampaign } from "../api";
-import { formatRetryDelay } from "../model";
+import { callNotice, formatRetryDelay } from "../model";
 
+import { CallListCard } from "./call-list-card";
+import { CampaignResults } from "./campaign-results";
 import { CampaignFormDialog } from "./campaign-form-dialog";
 import { CampaignStatusBadge } from "./campaign-status-badge";
+import { TestFormDialog } from "./test-form-dialog";
 
 const dateFormat = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 const formatDay = (day: string | null) => (day ? dateFormat.format(new Date(`${day}T12:00:00`)) : "—");
@@ -104,6 +111,7 @@ function TransitionButtons({ campaign }: { campaign: Campaign }) {
 export function CampaignDetail({ id }: { id: string }) {
   const router = useRouter();
   const campaign = useQuery(campaignQuery(id));
+  const { data: user } = useQuery(meQuery);
   const remove = useDeleteCampaign();
   const [editing, setEditing] = useState(false);
 
@@ -130,6 +138,8 @@ export function CampaignDetail({ id }: { id: string }) {
   }
 
   const data = campaign.data;
+  const manages = can(user, "campaigns.manage");
+  const notice = callNotice(data, manages);
 
   return (
     <div className="mx-auto grid max-w-5xl gap-6">
@@ -177,10 +187,28 @@ export function CampaignDetail({ id }: { id: string }) {
             />
           )}
           <TransitionButtons campaign={data} />
+          {data.can_call && (
+            <Button asChild>
+              <Link href={`/campagnes/${data.id}/appels`}>
+                <PhoneOutgoingIcon data-icon="inline-start" />
+                Passer les appels
+              </Link>
+            </Button>
+          )}
         </div>
       </header>
 
       {data.description && <p className="max-w-3xl text-sm whitespace-pre-line">{data.description}</p>}
+
+      {notice && (
+        <Alert>
+          {notice.tone === "warning" ? <ClockIcon /> : <InfoIcon />}
+          <AlertTitle>{notice.title}</AlertTitle>
+          <AlertDescription>{notice.description}</AlertDescription>
+        </Alert>
+      )}
+
+      {manages && <CallListCard campaignId={data.id} editable={data.can_edit} />}
 
       <div className="grid gap-4 md:grid-cols-3">
         <Card className="md:col-span-2">
@@ -214,7 +242,7 @@ export function CampaignDetail({ id }: { id: string }) {
                 Questionnaire
               </CardTitle>
             </CardHeader>
-            <CardContent className="text-sm">
+            <CardContent className="grid gap-3 text-sm">
               {data.questionnaire ? (
                 data.can_edit ? (
                   <Link
@@ -230,6 +258,13 @@ export function CampaignDetail({ id }: { id: string }) {
                 )
               ) : (
                 <span className="text-muted-foreground">À choisir avant le lancement</span>
+              )}
+              {data.questionnaire && manages && (
+                <TestFormDialog
+                  questionnaireId={data.questionnaire.id}
+                  number={data.questionnaire.number}
+                  name={data.questionnaire.name}
+                />
               )}
             </CardContent>
           </Card>
@@ -254,6 +289,8 @@ export function CampaignDetail({ id }: { id: string }) {
           </Card>
         </div>
       </div>
+
+      {manages && <CampaignResults campaignId={data.id} />}
 
       {data.can_edit && <CampaignFormDialog campaign={data} open={editing} onOpenChange={setEditing} />}
     </div>

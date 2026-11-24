@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { meQuery } from "@/features/auth/api";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { needsTwoFactorEnrollment } from "@/lib/auth/permissions";
+import { BrandingProvider } from "@/components/brand/branding-context";
 import type { Branding } from "@/lib/branding";
 
 import { AppSidebar } from "./app-sidebar";
@@ -49,22 +50,24 @@ export function AppShell({
   }
 
   return (
-    <SidebarProvider defaultOpen={defaultSidebarOpen}>
-      <AppSidebar user={user} branding={branding} />
-      <SidebarInset>
-        <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-background/85 px-4 backdrop-blur-sm">
-          <SidebarTrigger className="-ml-1" />
-          <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-4" />
-          <div className="ml-auto flex items-center gap-2">
-            <CommandPalette user={user} />
-            <NotificationBell />
-          </div>
-          <RealtimeBridge user={user} />
-          <KeyboardShortcuts user={user} />
-        </header>
-        <div className="flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</div>
-      </SidebarInset>
-    </SidebarProvider>
+    <BrandingProvider branding={branding}>
+      <SidebarProvider defaultOpen={defaultSidebarOpen}>
+        <AppSidebar user={user} branding={branding} />
+        <SidebarInset>
+          <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-background/85 px-4 backdrop-blur-sm">
+            <SidebarTrigger className="-ml-1" />
+            <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-4" />
+            <div className="ml-auto flex items-center gap-2">
+              <CommandPalette user={user} />
+              <NotificationBell />
+            </div>
+            <RealtimeBridge user={user} />
+            <KeyboardShortcuts user={user} />
+          </header>
+          <div className="flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</div>
+        </SidebarInset>
+      </SidebarProvider>
+    </BrandingProvider>
   );
 }
 

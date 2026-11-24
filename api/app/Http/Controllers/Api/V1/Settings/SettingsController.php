@@ -22,9 +22,12 @@ class SettingsController extends Controller
     /**
      * Marque de l'instance (publique).
      *
-     * Nom, couleur primaire et logo, pour la page de connexion. Servie depuis le cache.
+     * Nom, couleur primaire et logo, pour la page de connexion ; langues proposées aux clients.
+     * Servie depuis le cache.
      *
      * @unauthenticated
+     *
+     * @response array{data: array{company_name: string, primary_color: string, logo_url: string|null, customer_languages: list<array{code: string, label: string}>}}
      */
     public function branding(): JsonResponse
     {
@@ -34,7 +37,7 @@ class SettingsController extends Controller
     /**
      * Paramètres de l'instance.
      *
-     * @response array{data: array{company_name: string, primary_color: string, timezone: string, ticket_reference_prefix: string, business_hours: array<string, list<list<string>>>, holidays: list<string>, sla_targets: array<string, array{first_response: int, resolution: int}>, logo_url: string|null}}
+     * @response array{data: array{company_name: string, primary_color: string, timezone: string, ticket_reference_prefix: string, business_hours: array<string, list<list<string>>>, holidays: list<string>, sla_targets: array<string, array{first_response: int, resolution: int}>, customer_languages: list<array{code: string, label: string}>, logo_url: string|null}}
      */
     public function show(): JsonResponse
     {
@@ -48,7 +51,7 @@ class SettingsController extends Controller
      *
      * La couleur primaire doit offrir un contraste ≥ 4,5:1 avec du texte blanc (WCAG AA).
      *
-     * @response array{data: array{company_name: string, primary_color: string, timezone: string, ticket_reference_prefix: string, business_hours: array<string, list<list<string>>>, holidays: list<string>, sla_targets: array<string, array{first_response: int, resolution: int}>, logo_url: string|null}}
+     * @response array{data: array{company_name: string, primary_color: string, timezone: string, ticket_reference_prefix: string, business_hours: array<string, list<list<string>>>, holidays: list<string>, sla_targets: array<string, array{first_response: int, resolution: int}>, customer_languages: list<array{code: string, label: string}>, logo_url: string|null}}
      */
     public function update(UpdateSettingsRequest $request, UpdateSettings $action): JsonResponse
     {

@@ -14,6 +14,7 @@ import { ACTION_LABELS, type Answers, type Definition, renderScript, visibleQues
 const SAMPLE = {
   "client.nom": "M. Kabeya",
   "client.telephone": "+243 81 569 8378",
+  "client.langue": "Lingala",
   "agent.nom": "Esther Lemande",
   "agent.prenom": "Esther",
   "campagne.nom": "RNPS Détracteurs",

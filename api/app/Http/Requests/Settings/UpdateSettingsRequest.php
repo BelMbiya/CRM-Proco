@@ -23,6 +23,10 @@ class UpdateSettingsRequest extends FormRequest
 
         foreach (Setting::editable() as $setting) {
             $rules[$setting->value] = ['sometimes', $setting->allowsEmpty() ? 'present' : 'required', ...$setting->rules()];
+
+            foreach ($setting->itemRules() as $path => $itemRules) {
+                $rules["{$setting->value}.{$path}"] = $itemRules;
+            }
         }
 
         foreach (array_keys($this->all()) as $key) {

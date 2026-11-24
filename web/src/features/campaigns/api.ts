@@ -1,6 +1,6 @@
 "use client";
 
-import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api, unwrap } from "@/lib/api/client";
 import type { components, operations } from "@/lib/api/schema";
@@ -33,6 +33,21 @@ export const questionnaireQuery = (id: string) =>
     queryKey: campaignKeys.questionnaire(id),
     queryFn: async () =>
       (await unwrap(api.GET("/questionnaires/{questionnaire}", { params: { path: { questionnaire: id } } }))).data,
+  });
+
+/** Une version précise (celle, figée, d'une campagne) : immuable une fois publiée → jamais périmée. */
+export const questionnaireVersionQuery = (id: string, number: number) =>
+  queryOptions({
+    queryKey: [...campaignKeys.questionnaire(id), "version", number] as const,
+    queryFn: async () =>
+      (
+        await unwrap(
+          api.GET("/questionnaires/{questionnaire}/versions/{number}", {
+            params: { path: { questionnaire: id, number } },
+          }),
+        )
+      ).data,
+    staleTime: Number.POSITIVE_INFINITY,
   });
 
 /** Toute écriture renvoie le questionnaire à jour : on remplace le cache sans relecture. */
@@ -193,3 +208,185 @@ export function useDeleteCampaign() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: campaignKeys.campaigns }),
   });
 }
+
+// --- Liste d'appels (US-3.4) -----------------------------------------------------------------
+
+export type ContactImport = components["schemas"]["ContactImportResource"];
+export type CampaignContact = components["schemas"]["CampaignContactResource"];
+export type CampaignProgress =
+  operations["campaigns.progress"]["responses"][200]["content"]["application/json"]["data"];
+
+export const campaignProgressQuery = (id: string) =>
+  queryOptions({
+    queryKey: [...campaignKeys.campaign(id), "progress"] as const,
+    queryFn: async () =>
+      (await unwrap(api.GET("/campaigns/{campaign}/progress", { params: { path: { campaign: id } } }))).data,
+    refetchInterval: 30_000,
+  });
+
+/** Suivi d'un import : relu toutes les 2 s tant qu'il n'est pas terminé. */
+export const contactImportQuery = (campaignId: string, importId: string) =>
+  queryOptions({
+    queryKey: [...campaignKeys.campaign(campaignId), "imports", importId] as const,
+    queryFn: async () =>
+      (
+        await unwrap(
+          api.GET("/campaigns/{campaign}/contact-imports/{import}", {
+            params: { path: { campaign: campaignId, import: importId } },
+          }),
+        )
+      ).data,
+    refetchInterval: (query) =>
+      query.state.data?.status === "done" || query.state.data?.status === "failed" ? false : 2_000,
+  });
+
+export function useImportContacts(campaignId: string) {
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const form = new FormData();
+      form.append("file", file);
+
+      return (
+        await unwrap(
+          api.POST("/campaigns/{campaign}/contact-imports", {
+            params: { path: { campaign: campaignId } },
+            // Envoi multipart : le corps typé du contrat est remplacé par le FormData.
+            body: form as unknown as components["schemas"]["ImportContactsRequest"],
+            bodySerializer: (body) => body as unknown as FormData,
+          }),
+        )
+      ).data;
+    },
+  });
+}
+
+export function useAddContact(campaignId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload: { phone: string; name: string | null }) =>
+      (
+        await unwrap(
+          api.POST("/campaigns/{campaign}/contacts", { params: { path: { campaign: campaignId } }, body: payload }),
+        )
+      ).data,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [...campaignKeys.campaign(campaignId), "progress"] }),
+  });
+}
+
+// --- Poste d'appel (US-3.5) ------------------------------------------------------------------
+
+export type CallSession = NonNullable<
+  operations["campaigns.calls.next"]["responses"][200]["content"]["application/json"]["data"]
+>;
+export type CallOutcome = components["schemas"]["CallOutcome"];
+export type OutcomeBody = components["schemas"]["RecordCallOutcomeRequest"];
+
+export const callbacksQuery = (campaignId: string) =>
+  queryOptions({
+    queryKey: [...campaignKeys.campaign(campaignId), "callbacks"] as const,
+    queryFn: async () =>
+      (await unwrap(api.GET("/campaigns/{campaign}/calls/callbacks", { params: { path: { campaign: campaignId } } })))
+        .data,
+  });
+
+export function useNextCall(campaignId: string) {
+  return useMutation({
+    mutationFn: async () =>
+      unwrap(api.POST("/campaigns/{campaign}/calls/next", { params: { path: { campaign: campaignId } } })),
+  });
+}
+
+export function useFinishCall(campaignId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ contactId, body }: { contactId: string; body: OutcomeBody }) =>
+      (
+        await unwrap(
+          api.POST("/campaigns/{campaign}/calls/{contact}/outcome", {
+            params: { path: { campaign: campaignId, contact: contactId } },
+            body,
+          }),
+        )
+      ).data,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [...campaignKeys.campaign(campaignId), "callbacks"] });
+      void queryClient.invalidateQueries({ queryKey: [...campaignKeys.campaign(campaignId), "progress"] });
+      void queryClient.invalidateQueries({ queryKey: [...campaignKeys.campaign(campaignId), "calls"] });
+      void queryClient.invalidateQueries({ queryKey: [...campaignKeys.campaign(campaignId), "report"] });
+    },
+  });
+}
+
+export function useReleaseCall(campaignId: string) {
+  return useMutation({
+    mutationFn: (contactId: string) =>
+      unwrap(
+        api.POST("/campaigns/{campaign}/calls/{contact}/release", {
+          params: { path: { campaign: campaignId, contact: contactId } },
+        }),
+      ),
+  });
+}
+
+// --- Résultats (US-3.6 à US-3.8) -------------------------------------------------------------
+
+export type CallRow = components["schemas"]["CallAttemptResource"];
+export type CallRecord = components["schemas"]["CallRecordResource"];
+export type CampaignReportData =
+  operations["campaigns.report"]["responses"][200]["content"]["application/json"]["data"];
+export type CampaignExportStatus = components["schemas"]["CampaignExportResource"];
+
+export type ResultFilters = { from?: string; to?: string; agent?: string; outcome?: CallOutcome };
+
+export const campaignCallsQuery = (campaignId: string, filters: ResultFilters) =>
+  infiniteQueryOptions({
+    queryKey: [...campaignKeys.campaign(campaignId), "calls", filters] as const,
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET("/campaigns/{campaign}/calls", {
+          params: { path: { campaign: campaignId }, query: { ...filters, ...(pageParam && { cursor: pageParam }) } },
+        }),
+      ),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page) => page.meta.next_cursor ?? null,
+  });
+
+export const campaignReportQuery = (campaignId: string, filters: ResultFilters) =>
+  queryOptions({
+    queryKey: [...campaignKeys.campaign(campaignId), "report", filters] as const,
+    queryFn: async () =>
+      (
+        await unwrap(
+          api.GET("/campaigns/{campaign}/report", { params: { path: { campaign: campaignId }, query: filters } }),
+        )
+      ).data,
+  });
+
+export function useRequestCampaignExport(campaignId: string) {
+  return useMutation({
+    mutationFn: async (filters: ResultFilters) =>
+      (
+        await unwrap(
+          api.POST("/campaigns/{campaign}/exports", { params: { path: { campaign: campaignId } }, body: filters }),
+        )
+      ).data,
+  });
+}
+
+/** Suivi d'un export : relu toutes les 2 s jusqu'à « prêt » ou « échec ». */
+export const campaignExportQuery = (campaignId: string, exportId: string) =>
+  queryOptions({
+    queryKey: [...campaignKeys.campaign(campaignId), "exports", exportId] as const,
+    queryFn: async () =>
+      (
+        await unwrap(
+          api.GET("/campaigns/{campaign}/exports/{export}", {
+            params: { path: { campaign: campaignId, export: exportId } },
+          }),
+        )
+      ).data,
+    refetchInterval: (query) =>
+      query.state.data?.status === "ready" || query.state.data?.status === "failed" ? false : 2_000,
+  });

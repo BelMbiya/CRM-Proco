@@ -15,6 +15,7 @@ final class ScriptVariables
     public const ALLOWED = [
         'client.nom' => 'Mr/Mme',
         'client.telephone' => '',
+        'client.langue' => '',
         'agent.nom' => '',
         'agent.prenom' => '',
         'campagne.nom' => '',

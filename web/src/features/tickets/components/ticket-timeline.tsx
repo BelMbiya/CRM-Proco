@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
 import {
   AlarmClockIcon,
   ArrowRightLeftIcon,
@@ -17,6 +18,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { downloadFile } from "@/lib/api/download";
+import { isApiError } from "@/lib/api/errors";
 import { formatDateTime, formatDuration, formatRelative } from "@/lib/format/date";
 import { cn } from "@/lib/utils";
 
@@ -80,9 +83,15 @@ function EventBody({ event, ticketId }: { event: TimelineEvent; ticketId: string
       return null;
     case "attachment":
       return (
-        <a
-          href={attachmentDownloadUrl(ticketId, event.data.id)}
-          className="group/file inline-flex w-fit max-w-full items-center gap-2.5 rounded-md border bg-card px-3 py-2 text-sm transition-colors hover:bg-accent"
+        // Bouton + fetch avec cookies (et non un lien) : voir downloadFile.
+        <button
+          type="button"
+          onClick={() =>
+            downloadFile(attachmentDownloadUrl(ticketId, event.data.id), event.data.name).catch((cause: unknown) =>
+              toast.error(isApiError(cause) ? (cause.detail ?? cause.message) : "Téléchargement impossible."),
+            )
+          }
+          className="group/file inline-flex w-fit max-w-full items-center gap-2.5 rounded-md border bg-card px-3 py-2 text-sm transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
         >
           <FileIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
           <span className="truncate font-medium">{event.data.name}</span>
@@ -92,7 +101,7 @@ function EventBody({ event, ticketId }: { event: TimelineEvent; ticketId: string
             aria-hidden
           />
           <span className="sr-only">Télécharger</span>
-        </a>
+        </button>
       );
     case "comment":
       return (

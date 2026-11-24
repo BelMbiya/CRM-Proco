@@ -169,3 +169,72 @@ Tests : 709 Pest, 230 Vitest ; Larastan niveau 8, Pint, TypeScript, ESLint, Pret
 superviseur : tout ; qualité : voir, concevoir, exporter (sans appeler) ; administrateurs : tout.
 
 Tests : 751 Pest (2 420 assertions), 249 Vitest ; Larastan niveau 8, Pint, TypeScript, ESLint, Prettier propres.
+
+### Concepteur rapide — livré le 2026-11-23 (non commité)
+- **Modèles en un clic** issus de la campagne RNPS : consentement (Non → fin, Me rappeler → rappel), langue,
+  nom du client, raison de non-participation (« J'ai participé » → hors cible), autre préoccupation (Oui → ticket,
+  précision conditionnelle), note 0-10, commentaire.
+- **Ajout express** : taper la question puis Entrée ; types courants en un clic (Oui / Non, Choix, Texte, Note).
+- **Choix au clavier** (Entrée = choix suivant, Retour arrière sur un choix vide = suppression) et **collage d'une liste**
+  (Forms, Excel, Word : puces et numéros retirés, effets conservés).
+- **Cartes repliées** (une ligne : libellé + résumé), une seule question ouverte, **duplication**.
+- **Enregistrement automatique** 1,2 s après la dernière frappe (Ctrl+S pour forcer), sans jamais écraser la saisie en
+  cours ; état visible (« Enregistré à 14:32 », « À corriger »…).
+
+### Étape 3 — livrée le 2026-11-23 (non commitée)
+
+**US-3.4 Liste d'appels**
+- Import CSV (« ; », « , » ou tabulation) ou Excel .xlsx, 5 Mo / 20 000 lignes, **en file d'attente** (connexion
+  longue) ; en-tête détecté (« Téléphone », « Numéro », « Nom »…) ou première colonne ; numéros normalisés (+243) ;
+  doublons comptés (fichier et base, `ON CONFLICT DO NOTHING`) ; lignes invalides listées avec leur numéro ; clients
+  existants **reconnus** en une requête ; fichier source supprimé après traitement.
+- Ajout manuel d'un numéro ; avancement par statut (barre SVG, compatible CSP) et appels du jour.
+
+**US-3.5 Poste d'appel**
+- « Appel suivant » : `FOR UPDATE SKIP LOCKED` (jamais deux agents sur le même numéro ⚡), bail de 30 min libéré d'office,
+  reprise de l'appel en cours, rappels échus de l'agent en priorité (rendus à l'équipe après 2 h de retard).
+- Contrôles : campagne active, dates et plage horaire (fuseau de l'entreprise), agent d'une équipe affectée (404 sinon).
+- Écran : numéro (lien `tel:`, copie), chronomètre, client reconnu et ses dernières plaintes, création de fiche et de
+  ticket sans quitter l'appel, script aux variables remplies, questions (touches 1 à 9), **issue proposée** selon les
+  réponses, rappel daté, notes, « rendre sans appeler », **enchaînement automatique**, brouillon local.
+- Fin d'appel : réponses validées contre la version figée (`AnswerValidator`), tentative et réponses en **ajout seul**,
+  devenir du contact par `ContactLifecycle` (relance, épuisement, rappel, statuts finaux).
+
+Tests : 797 Pest (2 546 assertions), 269 Vitest ; Larastan niveau 8, Pint, TypeScript, ESLint, Prettier propres.
+
+### Étapes 4 et 5 — livrées le 2026-11-23 (non commitées)
+
+**US-3.6 PV d'un échange (PDF)**
+- PDF généré **dans le navigateur**, dans un Web Worker (pdfmake 0.3.14, polices Roboto embarquées) : l'interface ne
+  se fige pas, le serveur ne rend rien. `web/src/features/pv/documents.ts` (documents purs, testés avec un vrai rendu),
+  `web/src/lib/pdf/{pdf.worker,render}.ts` (un seul worker, demandes appariées par identifiant).
+- PV d'un appel : bouton par ligne dans les résultats et action « PV (PDF) » dans la notification de fin d'appel.
+- PV d'un ticket : bouton sur la fiche ; **notes internes exclues** ; en-tête aux couleurs de l'entreprise (paramétrable).
+- Chaque génération est **journalisée** (`POST …/pv`, audit) avant le rendu ; accès : gestionnaire de campagne ou
+  agent auteur de l'appel (404 sinon 🛡️).
+
+**US-3.7 Exports**
+- Excel des résultats en file (connexion longue) : une colonne par question, cellules neutralisées contre l'injection
+  de formules 🛡️, filtres identiques à l'écran ; propriétaire seul (404 sinon), lien valable 24 h, purge horaire.
+- Recueil PDF des appels filtrés (200 au plus par document).
+
+**US-3.8 Pilotage**
+- Section « Résultats » de la campagne : filtres dans l'URL (`du`, `au`, `agent`, `issue`, validés par zod),
+  indicateurs (appels, aboutis, refus, non joints), répartition des réponses par question (choix, moyenne des notes),
+  tableau par agent (appels, taux d'aboutissement, durée moyenne), liste des appels paginée par curseur.
+- Agrégations en SQL (`App\Queries\Campaigns\CampaignReport`), `jsonb_array_elements_text` protégé par `CASE`.
+
+Tests : 809 Pest (2 612 assertions), 278 Vitest ; Larastan niveau 8, Pint, TypeScript, ESLint, Prettier propres.
+
+### US-3.9 Langue préférée — livrée le 2026-11-24 (non commitée)
+
+- Question à choix unique **liée** à la fiche client (`profile_field: preferred_language`, valeur par choix
+  `profile_value`) ; liste blanche `ProfileField` ; une seule question par champ ; « Autre » n'enregistre rien.
+- Langues = paramètre `customer_languages` (Français / Lingala / Swahili par défaut), éditable dans les
+  paramètres, servi par `/v1/branding`.
+- Fiche client : champ « Langue préférée » (`CHECK` en base) ; poste d'appel : langue affichée et variable
+  `{client.langue}` ; fin d'appel : écriture dans la transaction de l'appel, auditée, dernier appel l'emporte.
+
+Tests : 838 Pest (2 691 assertions), 290 Vitest ; Larastan niveau 8, Pint, TypeScript, ESLint, Prettier propres.
+
+**Phase 3 terminée** — rapport : `docs/rapport-phase-3.md`. Reste : vérification visuelle connectée.

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -76,5 +77,33 @@ class Campaign extends Model
     public function teams(): BelongsToMany
     {
         return $this->belongsToMany(Team::class);
+    }
+
+    /** @return HasMany<CampaignContact, $this> */
+    public function contacts(): HasMany
+    {
+        return $this->hasMany(CampaignContact::class);
+    }
+
+    /** @return HasMany<ContactImport, $this> */
+    public function imports(): HasMany
+    {
+        return $this->hasMany(ContactImport::class);
+    }
+
+    /**
+     * Tentatives d'appel (route `{attempt}`, liaison limitée à la campagne).
+     *
+     * @return HasMany<CallAttempt, $this>
+     */
+    public function attempts(): HasMany
+    {
+        return $this->hasMany(CallAttempt::class);
+    }
+
+    /** @return HasMany<CampaignExport, $this> */
+    public function exports(): HasMany
+    {
+        return $this->hasMany(CampaignExport::class);
     }
 }

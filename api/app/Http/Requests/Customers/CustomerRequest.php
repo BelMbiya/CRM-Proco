@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Customers;
 
 use App\Data\Customers\CustomerData;
+use App\Domain\Customer\CustomerLanguages;
 use App\Domain\Shared\PhoneNumber;
 use App\Rules\PhoneNumberRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -14,7 +15,7 @@ use Illuminate\Validation\Validator;
  */
 abstract class CustomerRequest extends FormRequest
 {
-    private const FIELDS = ['name', 'email', 'notes'];
+    private const FIELDS = ['name', 'email', 'notes', 'preferred_language'];
 
     /** « required » en création, « sometimes » en modification partielle. */
     abstract protected function presence(): string;
@@ -30,6 +31,13 @@ abstract class CustomerRequest extends FormRequest
             'name' => [$this->presence(), 'string', 'min:2', 'max:160'],
             'email' => ['sometimes', 'nullable', 'string', 'email:rfc', 'max:254'],
             'notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
+            // Liste blanche : uniquement une langue proposée par l'entreprise. Règle évaluée à la
+            // requête (pas Rule::in) : la liste est un paramètre, le contrat OpenAPI reste « string ».
+            'preferred_language' => ['sometimes', 'nullable', 'string', 'max:3', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (is_string($value) && ! CustomerLanguages::current()->has($value)) {
+                    $fail("Cette langue ne fait pas partie des langues de l'entreprise.");
+                }
+            }],
             'phones' => [$this->presence(), 'array', 'list', 'min:1', 'max:'.$max],
             'phones.*' => ['bail', 'required', 'string', new PhoneNumberRule],
         ];

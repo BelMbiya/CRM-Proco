@@ -32,6 +32,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'account.active' => EnsureAccountIsActive::class,
             'two-factor.enrolled' => EnsureTwoFactorEnrolled::class,
         ]);
+        // API pure, sans page de connexion : un invité reçoit un 401 problem+json, jamais une
+        // redirection (sinon « Route [login] not defined » → 500 sur une navigation directe).
+        $middleware->redirectGuestsTo(fn () => null);
         // Proxys de confiance : configurés dans AppServiceProvider (la config n'est pas encore chargée ici).
     })
     ->withExceptions(function (Exceptions $exceptions): void {

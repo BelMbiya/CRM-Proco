@@ -22,6 +22,11 @@ final class QueueTopology
 
     public static function longConnection(): string
     {
-        return config('queue.default') === 'redis' ? 'redis-long' : 'database-long';
+        return match (config('queue.default')) {
+            'redis' => 'redis-long',
+            // Sans worker (tests, dépannage) : exécution immédiate, comme le reste de l'application.
+            'sync' => 'sync',
+            default => 'database-long',
+        };
     }
 }

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { downloadFile } from "@/lib/api/download";
 import { isApiError } from "@/lib/api/errors";
 
 import { ticketExportQuery, useRequestTicketExport } from "../api";
@@ -17,14 +18,14 @@ const POLL_INTERVAL_MS = 3_000;
 /** Au-delà (15 min), on cesse d'attendre : l'export reste listé côté serveur jusqu'à expiration. */
 const MAX_POLLS = 300;
 
-/** Déclenche le téléchargement sans quitter la page (le serveur répond en pièce jointe). */
+/**
+ * Télécharge l'export sans quitter la page. Passe par `downloadFile` (fetch avec cookies) :
+ * un simple lien arriverait à l'API sans session (front en `no-referrer`).
+ */
 function download(exportId: string) {
-  const link = document.createElement("a");
-  link.href = exportDownloadUrl(exportId);
-  link.rel = "noopener";
-  document.body.append(link);
-  link.click();
-  link.remove();
+  downloadFile(exportDownloadUrl(exportId), "tickets.xlsx").catch((cause: unknown) =>
+    toast.error(isApiError(cause) ? (cause.detail ?? cause.message) : "Téléchargement impossible."),
+  );
 }
 
 function wait(ms: number, signal: AbortSignal): Promise<void> {

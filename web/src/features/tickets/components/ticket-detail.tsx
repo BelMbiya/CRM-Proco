@@ -25,6 +25,7 @@ import { CommentComposer } from "./comment-composer";
 import { SlaIndicator } from "./sla-indicator";
 import { TicketActions } from "./ticket-actions";
 import { TicketPriority, TicketStatusBadge } from "./ticket-badges";
+import { TicketPvButton } from "./ticket-pv-button";
 import { TicketTimeline } from "./ticket-timeline";
 
 /**
@@ -265,6 +266,7 @@ export function TicketDetail({ id }: { id: string }) {
               <CopyIcon className="size-3.5" aria-hidden />
             </button>
             <TicketStatusBadge status={data.status.value} />
+            <TicketPvButton ticketId={data.id} reference={data.reference} />
           </div>
           <h1 className="text-2xl font-semibold tracking-tight text-balance">{data.subject}</h1>
         </div>

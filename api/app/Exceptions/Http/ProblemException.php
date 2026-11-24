@@ -122,6 +122,37 @@ class ProblemException extends HttpException
         return new self(409, 'campaign-already-launched', 'Campagne déjà lancée.', 'Seul un brouillon peut être supprimé : terminez puis archivez la campagne.');
     }
 
+    public static function campaignNotRunning(): self
+    {
+        return new self(409, 'campaign-not-running', 'Campagne à l\'arrêt.', 'Cette campagne n\'est pas active : aucun appel n\'est proposé.');
+    }
+
+    public static function outsideCallWindow(string $start, string $end): self
+    {
+        return new self(
+            409,
+            'outside-call-window',
+            'Hors de la plage d\'appel.',
+            "Les appels de cette campagne se passent de {$start} à {$end}, pendant ses dates.",
+            ['window' => ['start' => $start, 'end' => $end]],
+        );
+    }
+
+    public static function callNotReserved(): self
+    {
+        return new self(
+            409,
+            'call-not-reserved',
+            'Appel non réservé.',
+            'Cet appel n\'est plus à votre nom (déjà enregistré, rendu ou repris après expiration). Passez à l\'appel suivant.',
+        );
+    }
+
+    public static function contactExists(): self
+    {
+        return new self(409, 'contact-exists', 'Numéro déjà dans la liste.', 'Ce numéro figure déjà dans la liste de cette campagne.');
+    }
+
     public static function ticketAlreadyAssigned(): self
     {
         return new self(

@@ -10,6 +10,7 @@ Artisan::command('inspire', function () {
 
 // Exports de tickets expirés : fichiers supprimés au-delà de 24 h.
 Schedule::command('crm:purge-ticket-exports')->hourly()->withoutOverlapping()->onOneServer();
+Schedule::command('crm:purge-campaign-exports')->hourly()->withoutOverlapping()->onOneServer();
 
 // Escalade SLA (US-2.2) : alertes d'approche et de dépassement.
 Schedule::command('crm:sla-escalate')->everyMinute()->withoutOverlapping()->onOneServer();

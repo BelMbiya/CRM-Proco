@@ -26,7 +26,8 @@ final class SettingsPresenter
      * Sous-ensemble public (page de connexion, sans authentification).
      *
      * @param  array<string, mixed>  $settings
-     * @return array{company_name: mixed, primary_color: mixed, logo_url: string|null}
+     *                                          La liste des langues y figure : non sensible, utile partout (fiche client, concepteur, poste d'appel).
+     * @return array{company_name: mixed, primary_color: mixed, logo_url: string|null, customer_languages: mixed}
      */
     public static function branding(array $settings): array
     {
@@ -34,6 +35,7 @@ final class SettingsPresenter
             'company_name' => $settings[Setting::CompanyName->value],
             'primary_color' => $settings[Setting::PrimaryColor->value],
             'logo_url' => self::logoUrl($settings),
+            'customer_languages' => $settings[Setting::CustomerLanguages->value],
         ];
     }
 

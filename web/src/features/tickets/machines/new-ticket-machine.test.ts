@@ -9,6 +9,7 @@ const customer: Customer = {
   name: "Mamie Kabongo",
   email: null,
   notes: null,
+  preferred_language: null,
   phones: [{ number: "+243812345678", display: "+243 812 345 678", is_primary: true }],
   created_at: null,
   updated_at: null,

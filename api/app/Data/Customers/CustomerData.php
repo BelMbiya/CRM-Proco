@@ -12,7 +12,7 @@ use App\Domain\Shared\PhoneNumber;
 final readonly class CustomerData
 {
     /**
-     * @param  array<string, string|null>  $attributes  sous-ensemble de name, email, notes
+     * @param  array<string, string|null>  $attributes  sous-ensemble de name, email, notes, preferred_language
      * @param  list<PhoneNumber>|null  $phones
      */
     public function __construct(

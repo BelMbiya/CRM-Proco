@@ -66,4 +66,7 @@ export const SHORTCUTS = [
   { keys: ["Entrée"], label: "Ouvrir le ticket sélectionné", scope: "File des tickets" },
   { keys: ["R"], label: "Répondre", scope: "Fiche ticket" },
   { keys: ["Ctrl", "Entrée"], label: "Envoyer la réponse", scope: "Fiche ticket" },
+  { keys: ["1…9"], label: "Répondre à la question en cours", scope: "Poste d'appel" },
+  { keys: ["Ctrl", "Entrée"], label: "Terminer l'appel", scope: "Poste d'appel" },
+  { keys: ["Ctrl", "S"], label: "Enregistrer tout de suite", scope: "Concepteur de questionnaire" },
 ] as const;

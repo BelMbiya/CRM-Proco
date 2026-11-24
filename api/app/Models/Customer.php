@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property string $name
  * @property string|null $email
  * @property string|null $notes
+ * @property string|null $preferred_language code ISO 639 (liste : paramètre `customer_languages`)
  * @property int|null $created_by
  */
 class Customer extends Model
@@ -28,7 +29,7 @@ class Customer extends Model
 
     protected $guarded = ['id', 'ulid'];
 
-    protected $attributes = ['email' => null, 'notes' => null];
+    protected $attributes = ['email' => null, 'notes' => null, 'preferred_language' => null];
 
     /** @return list<string> */
     public function uniqueIds(): array

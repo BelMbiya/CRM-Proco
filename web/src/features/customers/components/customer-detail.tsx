@@ -2,6 +2,7 @@
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import {
+  LanguagesIcon,
   ArrowLeftIcon,
   MailIcon,
   PhoneIncomingIcon,
@@ -16,6 +17,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
+import { useCustomerLanguages } from "@/components/brand/branding-context";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -34,6 +36,7 @@ import { formatDateTime } from "@/lib/format/date";
 import { initials } from "@/lib/format/initials";
 
 import { customerQuery } from "../api";
+import { languageLabel } from "../languages";
 
 import { CustomerFormDialog } from "./customer-form-dialog";
 
@@ -58,6 +61,7 @@ function BackLink() {
  */
 export function CustomerDetail({ id }: { id: string }) {
   const { data: actor } = useQuery(meQuery);
+  const languages = useCustomerLanguages();
   const customer = useQuery(customerQuery(id));
   const [editing, setEditing] = useState(false);
 
@@ -201,6 +205,16 @@ export function CustomerDetail({ id }: { id: string }) {
                 </a>
               ) : (
                 <span className="text-muted-foreground">Aucune adresse e-mail</span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2.5 text-sm">
+              <LanguagesIcon className="size-4 text-muted-foreground" aria-hidden />
+              <span className="sr-only">Langue préférée :</span>
+              {data.preferred_language ? (
+                <span>{languageLabel(languages, data.preferred_language)}</span>
+              ) : (
+                <span className="text-muted-foreground">Langue préférée non renseignée</span>
               )}
             </div>
 

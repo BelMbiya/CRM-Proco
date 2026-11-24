@@ -26,7 +26,7 @@ it('l\'export de tickets part sur la connexion longue du pilote choisi', functio
     $job = new GenerateTicketExport(1);
 
     expect($job->connection)->toBe($expected)->and($job->queue)->toBe(QueueTopology::LONG_QUEUE);
-})->with([['database', 'database-long'], ['redis', 'redis-long']]);
+})->with([['database', 'database-long'], ['redis', 'redis-long'], ['sync', 'sync']]);
 
 it('Redis bloque en attente de jobs au lieu d\'interroger en boucle', function () {
     expect(config('queue.connections.redis.block_for'))->toBeGreaterThan(0);

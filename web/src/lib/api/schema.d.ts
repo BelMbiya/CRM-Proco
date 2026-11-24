@@ -163,6 +163,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/campaigns/{campaign}/calls/next": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Appel suivant : reprend l'appel en cours de l'agent, sinon réserve le prochain contact
+         *     (ses rappels échus d'abord). `data` vaut null quand rien n'est à appeler pour l'instant
+         *     (`meta.next_due_at` : prochaine échéance connue)
+         */
+        post: operations["campaigns.calls.next"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{campaign}/calls/callbacks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mes rappels prévus sur cette campagne */
+        get: operations["campaigns.calls.callbacks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{campaign}/calls/{contact}/outcome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Conclure l'appel : issue, réponses, rappel éventuel, ticket créé pendant l'appel */
+        post: operations["campaigns.calls.outcome"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{campaign}/calls/{contact}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rendre le contact sans l'appeler (aucune tentative comptée) */
+        post: operations["campaigns.calls.release"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/campaigns": {
         parameters: {
             query?: never;
@@ -214,6 +286,196 @@ export interface paths {
         put?: never;
         /** Lancer, mettre en pause, reprendre, terminer ou archiver */
         post: operations["campaigns.transitions.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{campaign}/contact-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Importer une liste (CSV ou Excel) : traitée en file d'attente, suivre l'état avec GET */
+        post: operations["campaigns.contact-imports.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{campaign}/contact-imports/{import}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** État et rapport d'un import */
+        get: operations["campaigns.contact-imports.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{campaign}/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ajouter un numéro à la main (409 s'il figure déjà dans la liste) */
+        post: operations["campaigns.contacts.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{campaign}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Avancement de la liste : contacts par statut et appels passés aujourd'hui */
+        get: operations["campaigns.progress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{campaign}/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Demander un export (mêmes filtres que la liste des appels) : suivre l'état avec GET */
+        post: operations["campaigns.exports.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{campaign}/exports/{export}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** État d'un export (le sien uniquement ; sinon 404) */
+        get: operations["campaigns.exports.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{campaign}/exports/{export}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Télécharger le fichier : 409 s'il n'est pas prêt, 410 s'il a expiré */
+        get: operations["campaigns.exports.download"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{campaign}/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Appels passés, les plus récents d'abord (curseur). Filtres : période, agent, issue */
+        get: operations["campaigns.calls.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{campaign}/calls/{attempt}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Un appel et tout le contenu de son PV (version exacte du questionnaire posée).
+         *     Pilotage, ou l'agent qui l'a passé ; sinon 404
+         */
+        get: operations["campaigns.calls.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{campaign}/calls/{attempt}/pv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tracer la génération du PV d'un appel (le PDF est produit dans le navigateur) */
+        post: operations["campaigns.calls.pv"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{campaign}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rapport : issues, répartition des réponses par question, note moyenne, productivité par agent */
+        get: operations["campaigns.report"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -745,7 +1007,8 @@ export interface paths {
         };
         /**
          * Marque de l'instance (publique)
-         * @description Nom, couleur primaire et logo, pour la page de connexion. Servie depuis le cache.
+         * @description Nom, couleur primaire et logo, pour la page de connexion ; langues proposées aux clients.
+         *     Servie depuis le cache.
          */
         get: operations["branding"];
         put?: never;
@@ -1033,6 +1296,23 @@ export interface paths {
         get: operations["ticket-exports.download"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tickets/{ticket}/pv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tracer la génération du PV d'un ticket (le PDF est produit dans le navigateur). 404 hors périmètre */
+        post: operations["tickets.pv"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1443,6 +1723,148 @@ export interface components {
             user_agent: string | null;
             created_at: string;
         };
+        /** CallAttemptResource */
+        CallAttemptResource: {
+            id: string;
+            started_at: string;
+            ended_at: string;
+            duration_seconds: number;
+            outcome: {
+                /** @enum {string} */
+                value: "completed" | "refused" | "callback" | "no_answer" | "busy" | "voicemail" | "wrong_number" | "out_of_target";
+                /** @enum {string} */
+                label: "Entretien abouti" | "Refus" | "Rappel demandé" | "Pas de réponse" | "Occupé" | "Messagerie" | "Faux numéro" | "Hors cible";
+            };
+            agent: {
+                id: string;
+                name: string;
+            };
+            contact: {
+                id: string;
+                phone: string;
+                phone_display: string;
+                name: string | null;
+            };
+            customer: {
+                id: string;
+                name: string;
+            } | null;
+            /** @description Réponses « clé de question → valeur » (texte, nombre ou liste de clés de choix). */
+            answers: {
+                [key: string]: string | number | string[];
+            };
+            notes: string | null;
+            callback_at: string | null;
+            ticket: {
+                id: string;
+                reference: string;
+            } | null;
+        };
+        /**
+         * CallOutcome
+         * @description Issue d'un appel, choisie par l'agent en fin d'appel. Chaque tentative est tracée — y compris « pas de réponse », « occupé », « messagerie », invisibles dans l'ancien fichier Excel.
+         * @enum {string}
+         */
+        CallOutcome: "completed" | "refused" | "callback" | "no_answer" | "busy" | "voicemail" | "wrong_number" | "out_of_target";
+        /** CallRecordResource */
+        CallRecordResource: {
+            id: string;
+            started_at: string;
+            ended_at: string;
+            duration_seconds: number;
+            outcome: {
+                /** @enum {string} */
+                value: "completed" | "refused" | "callback" | "no_answer" | "busy" | "voicemail" | "wrong_number" | "out_of_target";
+                /** @enum {string} */
+                label: "Entretien abouti" | "Refus" | "Rappel demandé" | "Pas de réponse" | "Occupé" | "Messagerie" | "Faux numéro" | "Hors cible";
+            };
+            agent: {
+                id: string;
+                name: string;
+            };
+            contact: {
+                id: string;
+                phone: string;
+                phone_display: string;
+                name: string | null;
+            };
+            customer: {
+                id: string;
+                name: string;
+            } | null;
+            /** @description Réponses « clé de question → valeur » (texte, nombre ou liste de clés de choix). */
+            answers: {
+                [key: string]: string | number | string[];
+            };
+            notes: string | null;
+            callback_at: string | null;
+            ticket: {
+                id: string;
+                reference: string;
+            } | null;
+            campaign: {
+                id: string;
+                name: string;
+                sponsor: string | null;
+                period_label: string | null;
+            };
+            questionnaire: {
+                version_id: string;
+                number: number;
+                name: string;
+                definition: {
+                    intro: string | null;
+                    closing: string | null;
+                    questions: {
+                        key: string;
+                        /** @enum {string} */
+                        type: "single_choice" | "multiple_choice" | "short_text" | "long_text" | "number" | "date" | "nps";
+                        label: string;
+                        help: string | null;
+                        required: boolean;
+                        options: {
+                            key: string;
+                            label: string;
+                            /** @enum {string|null} */
+                            action: "end_call" | "callback" | "create_ticket" | "out_of_target" | null;
+                            profile_value?: string | null;
+                        }[];
+                        min: number | null;
+                        max: number | null;
+                        visible_if: {
+                            question: string;
+                            equals: string[];
+                        } | null;
+                        /** @enum {string|null} */
+                        profile_field?: "preferred_language" | null;
+                    }[];
+                };
+            };
+        };
+        /** CampaignContactResource */
+        CampaignContactResource: {
+            id: string;
+            phone: string;
+            phone_display: string;
+            name: string | null;
+            /** @enum {string} */
+            status: "pending" | "in_progress" | "callback" | "completed" | "refused" | "invalid" | "out_of_target" | "exhausted";
+            /** @enum {string} */
+            status_label: "À appeler" | "En cours d'appel" | "Rappel prévu" | "Entretien abouti" | "Refus" | "Faux numéro" | "Hors cible" | "Injoignable";
+            attempts: number;
+            callback_at: string | null;
+            last_outcome: string | null;
+        };
+        /** CampaignExportResource */
+        CampaignExportResource: {
+            id: string;
+            /** @enum {string} */
+            status: "pending" | "processing" | "ready" | "failed";
+            row_count: number | null;
+            error: string | null;
+            expires_at: string;
+            created_at: string;
+        };
         /** CampaignResource */
         CampaignResource: {
             id: string;
@@ -1475,6 +1897,19 @@ export interface components {
             allowed_transitions: components["schemas"]["CampaignTransitionResource"][];
             can_edit: boolean;
             can_change_questionnaire: boolean;
+            /** @description Poste d'appel : campagne active ET droit d'appeler pour l'une de ses équipes. */
+            can_call: boolean;
+            /**
+             * @description Poste d'appel expliqué : `access` dit pourquoi l'utilisateur ne l'a pas (null = il l'a),
+             *     `window` si les appels sont ouverts maintenant et `opens_at` quand ils ouvriront.
+             */
+            calling: {
+                /** @enum {string|null} */
+                access: "not_active" | "no_permission" | "not_in_team" | null;
+                /** @enum {string} */
+                window: "open" | "not_started" | "outside_hours" | "ended";
+                opens_at: string | null;
+            };
             activated_at: string | null;
             completed_at: string | null;
             created_at: string;
@@ -1508,6 +1943,24 @@ export interface components {
         /** ConfirmTwoFactorRequest */
         ConfirmTwoFactorRequest: {
             code: string;
+        };
+        /** ContactImportResource */
+        ContactImportResource: {
+            id: string;
+            file_name: string;
+            /** @enum {string} */
+            status: "pending" | "processing" | "done" | "failed";
+            total_rows: number;
+            created_count: number;
+            duplicate_count: number;
+            invalid_count: number;
+            recognized_count: number;
+            errors: {
+                line: number;
+                reason: string;
+            }[];
+            created_at: string;
+            finished_at: string | null;
         };
         /** CurrentUserResource */
         CurrentUserResource: {
@@ -1545,11 +1998,25 @@ export interface components {
             name: string;
             email: string | null;
             notes: string | null;
+            /** @description Code ISO 639 ; libellé dans la liste `customer_languages` de /v1/branding. */
+            preferred_language: string | null;
             phones?: components["schemas"]["CustomerPhoneResource"][];
             /** Format: date-time */
             created_at: string | null;
             /** Format: date-time */
             updated_at: string | null;
+        };
+        /**
+         * ImportContactsRequest
+         * @description Importer une liste d'appels : CSV (séparateur « ; », « , » ou tabulation) ou Excel .xlsx, 5 Mo au plus.
+         *     🛡️ Extension ET type réel contrôlés (un exécutable renommé est refusé).
+         */
+        ImportContactsRequest: {
+            /**
+             * Format: binary
+             * @description Maximum file size: 5120 kilobytes.
+             */
+            file: string;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -1591,6 +2058,12 @@ export interface components {
          */
         Permission: "users.view" | "users.create" | "users.update" | "users.deactivate" | "users.sessions-revoke" | "roles.view" | "roles.manage" | "audit.view" | "settings.view" | "settings.manage" | "customers.view" | "customers.create" | "customers.update" | "tickets.view" | "tickets.view-all" | "tickets.create" | "tickets.comment" | "tickets.transition" | "tickets.assign" | "tickets.export" | "categories.manage" | "teams.manage" | "campaigns.view" | "campaigns.manage" | "campaigns.call" | "campaigns.export";
         /**
+         * ProfileField
+         * @description Champs de la fiche client qu'une question peut alimenter (US-3.9). 🛡️ Liste blanche : un questionnaire ne peut écrire QUE ces champs (jamais le nom, l'e-mail…). Ouvert à l'extension (OCP) : un nouveau champ = un cas ici + sa règle de valeur.
+         * @enum {string}
+         */
+        ProfileField: "preferred_language";
+        /**
          * QuestionType
          * @description Types de question d'un questionnaire d'appel (US-3.2). « Oui / Non » est un choix unique pré-rempli par le concepteur (ses options portent des actions).
          * @enum {string}
@@ -1627,6 +2100,7 @@ export interface components {
                         label: string;
                         /** @enum {string|null} */
                         action: "end_call" | "callback" | "create_ticket" | "out_of_target" | null;
+                        profile_value?: string | null;
                     }[];
                     min: number | null;
                     max: number | null;
@@ -1634,12 +2108,32 @@ export interface components {
                         question: string;
                         equals: string[];
                     } | null;
+                    /** @enum {string|null} */
+                    profile_field?: "preferred_language" | null;
                 }[];
             };
             lock_version: number;
             published_at: string | null;
             published_by?: string | null;
             updated_at: string;
+        };
+        /**
+         * RecordCallOutcomeRequest
+         * @description Conclure un appel. Les réponses sont validées plus loin contre la version figée du questionnaire
+         *     (AnswerValidator) ; l'agent, la durée et le statut sont calculés par le serveur (jamais lus ici).
+         */
+        RecordCallOutcomeRequest: {
+            outcome: components["schemas"]["CallOutcome"];
+            answers: string[];
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            callback_at?: string | null;
+            notes?: string | null;
+            ticket_id?: string | null;
+            agent_id?: string;
+            duration_seconds?: string;
+            status?: string;
         };
         /**
          * RegenerateRecoveryCodesRequest
@@ -1694,6 +2188,7 @@ export interface components {
                         key: string;
                         label: string;
                         action?: components["schemas"]["OptionAction"] | null;
+                        profile_value?: string | null;
                     }[];
                     min?: number | null;
                     max?: number | null;
@@ -1701,9 +2196,30 @@ export interface components {
                         question?: string;
                         equals?: string[];
                     } | null;
+                    profile_field?: components["schemas"]["ProfileField"] | null;
                 }[];
             };
             lock_version: number;
+        };
+        /**
+         * StoreCampaignContactRequest
+         * @description Ajouter un numéro à la main dans la liste d'appels.
+         */
+        StoreCampaignContactRequest: {
+            phone: string;
+            name?: string | null;
+        };
+        /**
+         * StoreCampaignExportRequest
+         * @description Demander l'export Excel des résultats (mêmes filtres que la liste). Réservé à `campaigns.export`.
+         */
+        StoreCampaignExportRequest: {
+            /** Format: date */
+            from?: string | null;
+            /** Format: date */
+            to?: string | null;
+            agent?: string | null;
+            outcome?: components["schemas"]["CallOutcome"] | null;
         };
         /**
          * StoreCampaignRequest
@@ -1741,6 +2257,11 @@ export interface components {
             /** Format: email */
             email?: string | null;
             notes?: string | null;
+            /**
+             * @description Liste blanche : uniquement une langue proposée par l'entreprise. Règle évaluée à la
+             *     requête (pas Rule::in) : la liste est un paramètre, le contrat OpenAPI reste « string ».
+             */
+            preferred_language?: string | null;
             phones: string[];
         };
         /**
@@ -2086,6 +2607,11 @@ export interface components {
             /** Format: email */
             email?: string | null;
             notes?: string | null;
+            /**
+             * @description Liste blanche : uniquement une langue proposée par l'entreprise. Règle évaluée à la
+             *     requête (pas Rule::in) : la liste est un paramètre, le contrat OpenAPI reste « string ».
+             */
+            preferred_language?: string | null;
             phones?: string[];
         };
         /** UpdatePasswordRequest */
@@ -2116,6 +2642,10 @@ export interface components {
             business_hours?: string[];
             holidays?: string[];
             sla_targets?: string[];
+            customer_languages?: {
+                code: string;
+                label: string;
+            }[];
         };
         /** UpdateTeamRequest */
         UpdateTeamRequest: {
@@ -2578,6 +3108,203 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "campaigns.calls.next": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The campaign ulid */
+                campaign: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            contact: {
+                                id: string;
+                                phone: string;
+                                phone_display: string;
+                                name: string | null;
+                                attempt: number;
+                                max_attempts: number;
+                                is_callback: boolean;
+                                last_outcome: string | null;
+                                reserved_until: string | null;
+                            };
+                            customer: {
+                                id: string;
+                                name: string;
+                                preferred_language: string | null;
+                                tickets: {
+                                    id: string;
+                                    reference: string;
+                                    subject: string;
+                                    status: {
+                                        value: string;
+                                        label: string;
+                                    };
+                                    created_at: string;
+                                }[];
+                            } | null;
+                            questionnaire: {
+                                version_id: string;
+                                definition: {
+                                    intro: string | null;
+                                    closing: string | null;
+                                    questions: {
+                                        key: string;
+                                        /** @enum {string} */
+                                        type: "single_choice" | "multiple_choice" | "short_text" | "long_text" | "number" | "date" | "nps";
+                                        label: string;
+                                        help: string | null;
+                                        required: boolean;
+                                        options: {
+                                            key: string;
+                                            label: string;
+                                            /** @enum {string|null} */
+                                            action: "end_call" | "callback" | "create_ticket" | "out_of_target" | null;
+                                            profile_value?: string | null;
+                                        }[];
+                                        min: number | null;
+                                        max: number | null;
+                                        visible_if: {
+                                            question: string;
+                                            equals: string[];
+                                        } | null;
+                                        /** @enum {string|null} */
+                                        profile_field?: "preferred_language" | null;
+                                    }[];
+                                };
+                            } | null;
+                            variables: {
+                                client: {
+                                    nom: string | null;
+                                    telephone: string;
+                                    langue: string | null;
+                                };
+                                agent: {
+                                    nom: string;
+                                    prenom: string;
+                                };
+                                campagne: {
+                                    nom: string;
+                                    periode: string | null;
+                                };
+                                commanditaire: string | null;
+                            };
+                        } | null;
+                        meta?: {
+                            /** @constant */
+                            reason: "nothing_due";
+                            next_due_at: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "campaigns.calls.callbacks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The campaign ulid */
+                campaign: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `CampaignContactResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CampaignContactResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "campaigns.calls.outcome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The campaign ulid */
+                campaign: string;
+                /** @description The contact ulid */
+                contact: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordCallOutcomeRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            contact: components["schemas"]["CampaignContactResource"];
+                            call: {
+                                id: string;
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "campaigns.calls.release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The campaign ulid */
+                campaign: string;
+                /** @description The contact ulid */
+                contact: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     "campaigns.index": {
         parameters: {
             query?: {
@@ -2746,6 +3473,459 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["CampaignResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "campaigns.contact-imports.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The campaign ulid */
+                campaign: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ImportContactsRequest"];
+            };
+        };
+        responses: {
+            /** @description `ContactImportResource` */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ContactImportResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+            /** @description An error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example
+                         */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "campaigns.contact-imports.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The campaign ulid */
+                campaign: string;
+                /** @description The import ulid */
+                import: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `ContactImportResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ContactImportResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "campaigns.contacts.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The campaign ulid */
+                campaign: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreCampaignContactRequest"];
+            };
+        };
+        responses: {
+            /** @description `CampaignContactResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CampaignContactResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "campaigns.progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The campaign ulid */
+                campaign: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            total: number;
+                            by_status: {
+                                [key: string]: number;
+                            };
+                            calls_today: number;
+                            completed_today: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "campaigns.exports.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The campaign ulid */
+                campaign: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["StoreCampaignExportRequest"];
+            };
+        };
+        responses: {
+            /** @description `CampaignExportResource` */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CampaignExportResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "campaigns.exports.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The campaign ulid */
+                campaign: string;
+                /** @description The export ulid */
+                export: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CampaignExportResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CampaignExportResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "campaigns.exports.download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The campaign ulid */
+                campaign: string;
+                /** @description The export ulid */
+                export: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Transfer-Encoding": "chunked";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description An error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example
+                         */
+                        message: string;
+                    };
+                };
+            };
+            /** @description An error */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example
+                         */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "campaigns.calls.index": {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                agent?: string | null;
+                outcome?: components["schemas"]["CallOutcome"] | null;
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The campaign ulid */
+                campaign: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `CallAttemptResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CallAttemptResource"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description The "cursor" that points to the next set of items. */
+                            next_cursor: string | null;
+                            /** @description The "cursor" that points to the previous set of items. */
+                            prev_cursor: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "campaigns.calls.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The campaign ulid */
+                campaign: string;
+                /** @description The attempt ulid */
+                attempt: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CallRecordResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CallRecordResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "campaigns.calls.pv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The campaign ulid */
+                campaign: string;
+                /** @description The attempt ulid */
+                attempt: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "campaigns.report": {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                agent?: string | null;
+                outcome?: components["schemas"]["CallOutcome"] | null;
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The campaign ulid */
+                campaign: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            calls: number;
+                            outcomes: {
+                                [key: string]: number;
+                            };
+                            questions: {
+                                key: string;
+                                label: string;
+                                type: string;
+                                answered: number;
+                                options: {
+                                    key: string;
+                                    label: string;
+                                    count: number;
+                                }[];
+                                average: number | null;
+                            }[];
+                            agents: {
+                                id: string;
+                                name: string;
+                                calls: number;
+                                completed: number;
+                                average_duration_seconds: number;
+                            }[];
+                        };
                     };
                 };
             };
@@ -3943,9 +5123,13 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
-                            company_name: unknown;
-                            primary_color: unknown;
-                            logo_url: null;
+                            company_name: string;
+                            primary_color: string;
+                            logo_url: string | null;
+                            customer_languages: {
+                                code: string;
+                                label: string;
+                            }[];
                         };
                     };
                 };
@@ -3994,6 +5178,10 @@ export interface operations {
                                     resolution: number;
                                 };
                             };
+                            customer_languages: {
+                                code: string;
+                                label: string;
+                            }[];
                             logo_url: string | null;
                         };
                     };
@@ -4037,6 +5225,10 @@ export interface operations {
                                     resolution: number;
                                 };
                             };
+                            customer_languages: {
+                                code: string;
+                                label: string;
+                            }[];
                             logo_url: string | null;
                         };
                     };
@@ -4817,6 +6009,30 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "tickets.pv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ticket ulid */
+                ticket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "ticket-categories.index": {

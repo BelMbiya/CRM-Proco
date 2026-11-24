@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { PlusIcon, StarIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useFieldArray, useForm } from "react-hook-form";
+import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -28,8 +28,10 @@ import {
   FieldLegend,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
+import { useCustomerLanguages } from "@/components/brand/branding-context";
 import { type ApiError, isApiError } from "@/lib/api/errors";
 
 import { useCreateCustomer, useUpdateCustomer } from "../api";
@@ -44,6 +46,8 @@ const schema = z.object({
     .max(254)
     .refine((value) => value === "" || z.email().safeParse(value).success, "Adresse e-mail invalide."),
   notes: z.string().max(5000),
+  /** Code ISO 639, « » = non renseignée (la liste est un paramètre : l'API revalide). */
+  preferred_language: z.string().max(3),
   phones: z
     .array(z.object({ value: z.string().trim().refine(looksLikePhone, "Numéro de téléphone invalide.") }))
     .min(1, "Au moins un numéro est requis.")
@@ -51,6 +55,9 @@ const schema = z.object({
 });
 
 type Values = z.infer<typeof schema>;
+
+/** Valeur sentinelle du sélecteur (Radix interdit une valeur vide). */
+const NO_LANGUAGE = "none";
 
 /**
  * Création ou modification d'une fiche client. Le premier numéro est le principal (celui affiché
@@ -71,6 +78,7 @@ export function CustomerFormDialog({
   onSaved?: (customer: Customer) => void;
 }) {
   const create = useCreateCustomer();
+  const languages = useCustomerLanguages();
   const update = useUpdateCustomer(customer?.id ?? "");
   const [conflict, setConflict] = useState<string | null>(null);
 
@@ -78,6 +86,7 @@ export function CustomerFormDialog({
     name: customer?.name ?? "",
     email: customer?.email ?? "",
     notes: customer?.notes ?? "",
+    preferred_language: customer?.preferred_language ?? "",
     phones: customer?.phones?.length
       ? customer.phones.map((phone) => ({ value: phone.display }))
       : [{ value: initialPhone }],
@@ -102,7 +111,11 @@ export function CustomerFormDialog({
     let mapped = false;
     for (const [field, messages] of Object.entries(error.fieldErrors)) {
       const path = field.startsWith("phones.") ? `${field}.value` : field;
-      if (path === "phones" || ["name", "email", "notes"].includes(path) || /^phones\.\d+\.value$/.test(path)) {
+      if (
+        path === "phones" ||
+        ["name", "email", "notes", "preferred_language"].includes(path) ||
+        /^phones\.\d+\.value$/.test(path)
+      ) {
         form.setError(path as keyof Values, { message: messages[0] }, { shouldFocus: !mapped });
         mapped = true;
       }
@@ -117,6 +130,7 @@ export function CustomerFormDialog({
       name: values.name,
       email: values.email === "" ? null : values.email,
       notes: values.notes.trim() === "" ? null : values.notes,
+      preferred_language: values.preferred_language === "" ? null : values.preferred_language,
       phones: values.phones.map((phone) => phone.value),
     };
 
@@ -248,6 +262,42 @@ export function CustomerFormDialog({
               />
               <FieldDescription>Facultative.</FieldDescription>
               <FieldError errors={[errors.email]} />
+            </Field>
+
+            <Field data-invalid={errors.preferred_language ? true : undefined}>
+              <FieldLabel htmlFor={`${formId}-language`}>Langue préférée</FieldLabel>
+              <Controller
+                control={form.control}
+                name="preferred_language"
+                render={({ field }) => (
+                  <Select
+                    value={field.value || NO_LANGUAGE}
+                    onValueChange={(value) => field.onChange(value === NO_LANGUAGE ? "" : value)}
+                  >
+                    <SelectTrigger
+                      id={`${formId}-language`}
+                      className="w-full sm:w-56"
+                      aria-invalid={errors.preferred_language ? true : undefined}
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NO_LANGUAGE}>Non renseignée</SelectItem>
+                      {languages.map((language) => (
+                        <SelectItem key={language.code} value={language.code}>
+                          {language.label}
+                        </SelectItem>
+                      ))}
+                      {/* Langue retirée de la liste depuis : reste affichée, jamais effacée en silence. */}
+                      {field.value && !languages.some((language) => language.code === field.value) && (
+                        <SelectItem value={field.value}>{field.value}</SelectItem>
+                      )}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              <FieldDescription>Enregistrée aussi pendant les appels de campagne.</FieldDescription>
+              <FieldError errors={[errors.preferred_language]} />
             </Field>
 
             <Field data-invalid={errors.notes ? true : undefined}>
