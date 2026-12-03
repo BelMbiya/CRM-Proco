@@ -25,10 +25,24 @@ class CachedSettingsRepository implements SettingsRepository
         private readonly Cache $cache,
     ) {}
 
+    /**
+     * Auto-réparation : un cache écrit par une version qui ne connaissait pas tous les paramètres
+     * (ex. délais SLA ajoutés en phase 2) ou corrompu est ignoré puis réécrit. Sans cela, le
+     * cache permanent masquerait les nouveaux paramètres jusqu'à un vidage manuel.
+     */
     public function all(): array
     {
-        /** @var array<string, mixed> */
-        return $this->cache->rememberForever(self::CACHE_KEY, fn () => $this->inner->all());
+        $cached = $this->cache->get(self::CACHE_KEY);
+
+        if (is_array($cached) && self::isComplete($cached)) {
+            /** @var array<string, mixed> $cached */
+            return $cached;
+        }
+
+        $fresh = $this->inner->all();
+        $this->cache->forever(self::CACHE_KEY, $fresh);
+
+        return $fresh;
     }
 
     public function get(Setting $setting): mixed
@@ -42,6 +56,20 @@ class CachedSettingsRepository implements SettingsRepository
 
         $this->forget();
         DB::afterCommit(fn () => $this->forget());
+    }
+
+    /**
+     * @param  array<mixed>  $values
+     */
+    private static function isComplete(array $values): bool
+    {
+        foreach (Setting::cases() as $setting) {
+            if (! array_key_exists($setting->value, $values)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function forget(): void

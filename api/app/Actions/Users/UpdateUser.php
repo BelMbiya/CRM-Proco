@@ -57,7 +57,7 @@ class UpdateUser
                 $this->audit->record('user.updated', target: $locked, changes: ['before' => $before, 'after' => $after], actor: $actor);
             }
 
-            return $locked->load('roles');
+            return $locked->load(['roles', 'pendingInvitation']);
         }, attempts: 3);
     }
 }

@@ -25,8 +25,8 @@ class RoleResource extends JsonResource
             'rank' => $definition?->rank() ?? 0,
             'requires_two_factor' => $definition?->requiresTwoFactor() ?? false,
             'editable' => $definition !== RoleEnum::SuperAdmin,
-            'users_count' => $this->whenHas('users_count'),
-            'permissions' => $this->permissions->pluck('name')->sort()->values()->all(),
+            'users_count' => $this->whenHas('users_count', fn () => (int) $this->users_count),
+            'permissions' => $this->permissionNames(),
         ];
     }
 }

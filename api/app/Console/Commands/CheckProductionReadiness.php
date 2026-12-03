@@ -19,6 +19,10 @@ class CheckProductionReadiness extends Command
     {
         $violations = $readiness->violations();
 
+        foreach ($readiness->warnings() as $warning) {
+            $this->components->warn($warning);
+        }
+
         if ($violations === []) {
             $this->components->info('Configuration conforme pour la production.');
 

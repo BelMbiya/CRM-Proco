@@ -40,7 +40,18 @@ return [
             'connection' => env('DB_QUEUE_CONNECTION'),
             'table' => env('DB_QUEUE_TABLE', 'jobs'),
             'queue' => env('DB_QUEUE', 'default'),
-            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 90),
+            // > délai des workers (120 s, App\Support\QueueTopology) : un job en cours n'est jamais repris.
+            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 150),
+            'after_commit' => false,
+        ],
+
+        // Traitements longs (exports, imports) : voir App\Support\QueueTopology.
+        'database-long' => [
+            'driver' => 'database',
+            'connection' => env('DB_QUEUE_CONNECTION'),
+            'table' => env('DB_QUEUE_TABLE', 'jobs'),
+            'queue' => 'long',
+            'retry_after' => (int) env('QUEUE_LONG_RETRY_AFTER', 960),
             'after_commit' => false,
         ],
 
@@ -68,8 +79,18 @@ return [
             'driver' => 'redis',
             'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
             'queue' => env('REDIS_QUEUE', 'default'),
-            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 90),
-            'block_for' => null,
+            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 150),
+            // Attente bloquante (BLPOP) : aucun sondage en boucle quand la file est vide.
+            'block_for' => (int) env('REDIS_QUEUE_BLOCK_FOR', 5),
+            'after_commit' => false,
+        ],
+
+        'redis-long' => [
+            'driver' => 'redis',
+            'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
+            'queue' => 'long',
+            'retry_after' => (int) env('QUEUE_LONG_RETRY_AFTER', 960),
+            'block_for' => (int) env('REDIS_QUEUE_BLOCK_FOR', 5),
             'after_commit' => false,
         ],
 

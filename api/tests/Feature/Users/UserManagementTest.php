@@ -68,7 +68,7 @@ describe('liste', function () {
     ]);
 
     it('trie selon les colonnes autorisées', function () {
-        signedInAdmin();
+        signedInAdmin()->update(['name' => 'Mariam Kone']); // nom fixe : un nom aléatoire pouvait passer avant « Aïcha »
         userWithRole('agent', ['name' => 'Zoé Zan']);
         userWithRole('agent', ['name' => 'Aïcha Ba']);
 

@@ -14,6 +14,8 @@ use Illuminate\Support\Carbon;
  * @property string $token_hash
  * @property Carbon $expires_at
  * @property Carbon|null $accepted_at
+ * @property string $mail_status queued | sent | failed
+ * @property Carbon|null $mailed_at
  */
 class UserInvitation extends Model
 {
@@ -31,6 +33,7 @@ class UserInvitation extends Model
         return [
             'expires_at' => 'datetime',
             'accepted_at' => 'datetime',
+            'mailed_at' => 'datetime',
         ];
     }
 

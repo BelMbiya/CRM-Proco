@@ -44,7 +44,7 @@ class InviteUser
                 actor: $actor,
             );
 
-            $user->notify(new UserInvitationNotification($invitation['token'], $invitation['expires_at']));
+            $user->notify(new UserInvitationNotification($invitation['token'], $invitation['expires_at'], $invitation['id']));
 
             return $user;
         }, attempts: 3);

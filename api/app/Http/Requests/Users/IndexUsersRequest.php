@@ -25,7 +25,12 @@ class IndexUsersRequest extends FormRequest
         return [
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:'.self::MAX_PER_PAGE],
+            // Sous-clés déclarées pour la documentation OpenAPI ; leurs valeurs sont contrôlées
+            // (liste blanche, 400) par UserIndexQuery.
             'filter' => ['sometimes', 'array'],
+            'filter.search' => ['sometimes', 'string'],
+            'filter.role' => ['sometimes', 'string'],
+            'filter.status' => ['sometimes', 'string'],
             'sort' => ['sometimes', 'string', 'max:30'],
         ];
     }

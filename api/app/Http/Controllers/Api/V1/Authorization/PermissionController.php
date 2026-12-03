@@ -14,6 +14,8 @@ class PermissionController extends Controller
      * Catalogue des permissions, groupées par module.
      *
      * Source : l'énumération App\Enums\Permission (aucune requête SQL).
+     *
+     * @response array{data: list<array{module: string, label: string, permissions: list<array{name: string, label: string}>}>}
      */
     public function __invoke(): JsonResponse
     {

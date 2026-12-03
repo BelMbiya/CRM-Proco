@@ -19,6 +19,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
         apiPrefix: 'v1',
     )
+    // Temps réel (US-2.4) : POST /v1/broadcasting/auth, avec la session Sanctum du front.
+    ->withBroadcasting(
+        __DIR__.'/../routes/channels.php',
+        ['prefix' => 'v1', 'middleware' => ['api', 'auth:sanctum', 'account.active']],
+    )
     ->withMiddleware(function (Middleware $middleware): void {
         // Sanctum en mode SPA : session + CSRF pour les requêtes venant du front déclaré.
         $middleware->statefulApi();
@@ -27,6 +32,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'account.active' => EnsureAccountIsActive::class,
             'two-factor.enrolled' => EnsureTwoFactorEnrolled::class,
         ]);
+        // API pure, sans page de connexion : un invité reçoit un 401 problem+json, jamais une
+        // redirection (sinon « Route [login] not defined » → 500 sur une navigation directe).
+        $middleware->redirectGuestsTo(fn () => null);
         // Proxys de confiance : configurés dans AppServiceProvider (la config n'est pas encore chargée ici).
     })
     ->withExceptions(function (Exceptions $exceptions): void {

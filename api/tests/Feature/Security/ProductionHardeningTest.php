@@ -22,6 +22,7 @@ function productionReadyConfig(): void
         'session.encrypt' => true,
         'cors.allowed_origins' => ['https://crm.proco.com'],
         'hashing.driver' => 'argon2id',
+        'mail.default' => 'smtp',
     ]);
 }
 
@@ -120,3 +121,23 @@ it('🛡️ n\'expose pas la documentation OpenAPI hors environnement local', fu
     expect($this->get('/docs/api')->status())->toBeIn([403, 404]);
     expect($this->get('/docs/api.json')->status())->toBeIn([403, 404]);
 });
+
+it('signale des limites d\'envoi PHP trop basses pour les pièces jointes de 10 Mo', function (string $upload, string $post, int $expected) {
+    $readiness = new class($upload, $post) extends ProductionReadiness
+    {
+        public function __construct(private string $upload, private string $post) {}
+
+        protected function iniBytes(string $directive): int
+        {
+            $value = $directive === 'upload_max_filesize' ? $this->upload : $this->post;
+
+            return (int) $value * 1024 ** 2;
+        }
+    };
+
+    expect($readiness->warnings())->toHaveCount($expected);
+})->with([
+    'valeurs PHP par défaut (2M / 8M)' => ['2', '8', 2],
+    'suffisantes (12M / 16M)' => ['12', '16', 0],
+    'post trop bas' => ['12', '8', 1],
+]);

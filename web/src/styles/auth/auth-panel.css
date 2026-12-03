@@ -1,0 +1,21 @@
+/*
+ * Panneau de marque des écrans d'authentification : photo d'un poste d'appel sous un voile bleu
+ * nuit tiré de la couleur de l'instance (--brand), plus sombre en bas où se trouve le texte, et
+ * halo d'accent en haut à gauche (même signature que les boutons). Le voile garantit la lisibilité
+ * du texte blanc et du logo du thème sombre, quelle que soit la photo.
+ */
+.auth-panel {
+  background-color: oklch(from var(--brand) 0.22 calc(c * 0.7) h);
+  background-image:
+    radial-gradient(110% 75% at 0% 0%, color-mix(in oklch, var(--brand-accent) 28%, transparent) 0%, transparent 55%),
+    linear-gradient(
+      180deg,
+      oklch(from var(--brand) 0.2 calc(c * 0.7) h / 0.72) 0%,
+      oklch(from var(--brand) 0.18 calc(c * 0.7) h / 0.62) 40%,
+      oklch(from var(--brand) 0.14 calc(c * 0.6) h / 0.94) 100%
+    ),
+    url("/images/auth/connexion.webp");
+  background-size: auto, auto, cover;
+  background-position: center, center, center;
+  background-repeat: no-repeat;
+}

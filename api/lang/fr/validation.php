@@ -48,6 +48,7 @@ return [
     'doesnt_end_with' => 'Le champ :attribute ne doit pas se terminer par l\'une des valeurs suivantes : :values.',
     'doesnt_start_with' => 'Le champ :attribute ne doit pas commencer par l\'une des valeurs suivantes : :values.',
     'email' => 'Le champ :attribute doit être une adresse e-mail valide.',
+    'phone' => 'Le champ :attribute doit être un numéro de téléphone valide.',
     'encoding' => 'Le champ :attribute doit être encodé en :encoding.',
     'ends_with' => 'Le champ :attribute doit se terminer par l\'une des valeurs suivantes : :values.',
     'enum' => 'La valeur du champ :attribute est invalide.',
@@ -195,6 +196,10 @@ return [
         'cursor' => 'curseur',
         'sort' => 'tri',
         'filter' => 'filtres',
+        'phone' => 'numéro de téléphone',
+        'phones' => 'numéros de téléphone',
+        'phones.*' => 'numéro de téléphone',
+        'notes' => 'notes',
     ],
 
 ];

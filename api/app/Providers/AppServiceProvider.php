@@ -4,18 +4,28 @@ namespace App\Providers;
 
 use App\Infrastructure\Database\PostgresSessionSettings;
 use App\Infrastructure\Security\HibpPasswordVerifier;
+use App\Models\Campaign;
+use App\Models\Customer;
+use App\Models\Questionnaire;
 use App\Models\Role;
+use App\Models\Team;
+use App\Models\Ticket;
+use App\Models\TicketCategory;
+use App\Models\TicketComment;
 use App\Models\User;
 use App\Services\Auth\TwoFactorChallenge;
 use App\Support\ProductionReadiness;
+use App\Support\QueueTopology;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Validation\UncompromisedVerifier;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Foundation\DevCommands;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -42,6 +52,31 @@ class AppServiceProvider extends ServiceProvider
         $this->configureTrustedProxies();
         $this->configureModels();
         $this->configureRateLimiting();
+        $this->configureDevProcesses();
+    }
+
+    /**
+     * `composer dev` / `php artisan dev` : le worker par défaut n'écoute que la file « default ».
+     * Celui-ci traite TOUTES les files du CRM (alertes « high », e-mails « default », exports « low »),
+     * et le planificateur tourne aussi (purge des exports, escalades SLA). Sans eux, les e-mails
+     * d'invitation restent en file sans jamais partir.
+     */
+    private function configureDevProcesses(): void
+    {
+        if (! $this->app->runningInConsole() || $this->app->isProduction()) {
+            return;
+        }
+
+        DevCommands::artisan('queue:listen --queue=high,default,low --tries=3 --timeout=0', 'queue');
+        // Traitements longs (exports, imports) : connexion dédiée, voir App\Support\QueueTopology.
+        DevCommands::artisan('queue:listen '.QueueTopology::longConnection().' --queue='.QueueTopology::LONG_QUEUE.' --timeout=0', 'queue-long');
+        DevCommands::artisan('schedule:work', 'scheduler');
+        // Serveur WebSocket (US-2.4), seulement si la diffusion temps réel est configurée.
+        if (config('broadcasting.default') === 'reverb') {
+            DevCommands::artisan('reverb:start', 'reverb');
+        }
+        // API JSON uniquement : aucun asset Vite à servir (l'interface est l'application Next.js).
+        DevCommands::except('vite');
     }
 
     /**
@@ -83,7 +118,23 @@ class AppServiceProvider extends ServiceProvider
         Relation::enforceMorphMap([
             'user' => User::class,
             'role' => Role::class,
+            'customer' => Customer::class,
+            'team' => Team::class,
+            'ticket' => Ticket::class,
+            'ticket_category' => TicketCategory::class,
+            'ticket_comment' => TicketComment::class,
+            'questionnaire' => Questionnaire::class,
+            'campaign' => Campaign::class,
         ]);
+        Route::model('questionnaire', Questionnaire::class);
+        Route::model('campaign', Campaign::class);
+
+        // Liaison explicite par ULID : les FormRequest d'action reçoivent toujours le modèle,
+        // même si le contrôleur ne déclare pas le paramètre (sinon : chaîne brute).
+        Route::model('ticket', Ticket::class);
+        Route::model('customer', Customer::class);
+        Route::model('category', TicketCategory::class);
+        Route::model('team', Team::class);
     }
 
     /**

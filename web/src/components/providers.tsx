@@ -1,0 +1,78 @@
+"use client";
+
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { setNonce } from "get-nonce";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import { ThemeProvider } from "@/components/theme/theme-provider";
+import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { ApiError } from "@/lib/api/errors";
+import type { Theme } from "@/lib/theme";
+
+const ENROLLMENT_PATH = "/securite/double-authentification";
+
+/**
+ * Fournisseurs globaux. Réactions transverses aux erreurs d'API, en un seul point :
+ *  - 401 → retour à la connexion (session expirée, compte désactivé) ;
+ *  - 403 « two-factor-enrollment-required » → enrôlement 2FA.
+ */
+export function Providers({
+  initialTheme,
+  nonce,
+  children,
+}: {
+  initialTheme: Theme;
+  nonce?: string;
+  children: React.ReactNode;
+}) {
+  const router = useRouter();
+
+  // Les dialogues Radix verrouillent le défilement via un <style> injecté (react-remove-scroll) :
+  // il reçoit le nonce de la requête, sinon la CSP de production le bloquerait.
+  useState(() => {
+    if (nonce && typeof window !== "undefined") setNonce(nonce);
+  });
+
+  const [queryClient] = useState(() => {
+    const onError = (error: unknown) => {
+      if (!(error instanceof ApiError)) return;
+
+      if (error.status === 401 && !window.location.pathname.startsWith("/connexion")) {
+        const redirect = encodeURIComponent(window.location.pathname + window.location.search);
+        router.replace(`/connexion?redirect=${redirect}`);
+      }
+
+      if (error.is("two-factor-enrollment-required") && window.location.pathname !== ENROLLMENT_PATH) {
+        router.replace(ENROLLMENT_PATH);
+      }
+    };
+
+    return new QueryClient({
+      queryCache: new QueryCache({ onError }),
+      mutationCache: new MutationCache({ onError }),
+      defaultOptions: {
+        queries: {
+          staleTime: 30_000,
+          refetchOnWindowFocus: true,
+          // Une erreur client (4xx) ne se corrige pas en réessayant ; une coupure réseau, si.
+          retry: (failureCount, error) =>
+            failureCount < 2 && (!(error instanceof ApiError) || error.status === 0 || error.status >= 500),
+        },
+        mutations: { retry: false },
+      },
+    });
+  });
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider initialTheme={initialTheme}>
+        <TooltipProvider delayDuration={300}>
+          {children}
+          <Toaster />
+        </TooltipProvider>
+      </ThemeProvider>
+    </QueryClientProvider>
+  );
+}

@@ -40,6 +40,7 @@ class UploadLogoRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'variant' => ['sometimes', 'string', 'in:light,dark'],
             'logo' => [
                 'required',
                 'file',
@@ -111,6 +112,12 @@ class UploadLogoRequest extends FormRequest
     /**
      * Extension déduite du type réel (jamais du nom fourni par le client).
      */
+    /** Logo du thème sombre. */
+    public function isDark(): bool
+    {
+        return $this->input('variant') === 'dark';
+    }
+
     public function extension(): string
     {
         return self::MIME_TO_EXTENSION[$this->detectedMime] ?? 'bin';

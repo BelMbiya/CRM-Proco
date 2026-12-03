@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Services\Tickets\AttachmentInspector;
 use RuntimeException;
 
 /**
@@ -61,11 +62,93 @@ class ProductionReadiness
             $violations[] = 'CORS : les origines autorisées doivent être explicites et en https:// (jamais « * »).';
         }
 
+        if (in_array(config('mail.default'), ['log', 'array'], true)) {
+            $violations[] = 'MAIL_MAILER ne doit pas valoir log ou array : aucun e-mail (invitations, alertes) ne partirait.';
+        }
+
         if (! in_array(config('hashing.driver'), self::STRONG_HASH_DRIVERS, true)) {
             $violations[] = 'HASH_DRIVER doit être argon2id (recommandé) ou bcrypt.';
         }
 
+        return [...$violations, ...$this->redisViolations()];
+    }
+
+    /**
+     * Redis (cache, sessions, limites de débit, files) : facultatif — sans lui, les pilotes base de
+     * données restent actifs. S'il est utilisé, il doit être authentifié et réellement joignable
+     * par le client choisi (sinon panne à la première requête plutôt qu'au démarrage).
+     *
+     * @return list<string>
+     */
+    private function redisViolations(): array
+    {
+        $users = array_filter([
+            'CACHE_STORE' => config('cache.default') === 'redis',
+            'SESSION_DRIVER' => config('session.driver') === 'redis',
+            'QUEUE_CONNECTION' => config('queue.default') === 'redis',
+        ]);
+
+        if ($users === []) {
+            return [];
+        }
+
+        $violations = [];
+        $services = implode(', ', array_keys($users));
+
+        if (blank(config('database.redis.default.password')) && blank(config('database.redis.default.url'))) {
+            $violations[] = "REDIS_PASSWORD est requis ({$services} sur Redis) : un Redis sans authentification expose sessions et files.";
+        }
+
+        if (config('database.redis.client') === 'phpredis' && ! extension_loaded('redis')) {
+            $violations[] = "L'extension PHP phpredis est absente alors que {$services} utilise(nt) Redis : installer l'extension phpredis.";
+        }
+
         return $violations;
+    }
+
+    /**
+     * Points non bloquants mais à corriger avant ouverture (fonctionnalités dégradées).
+     *
+     * @return list<string>
+     */
+    public function warnings(): array
+    {
+        $warnings = [];
+        // Pièces jointes jusqu'à 10 Mo : le corps multipart dépasse légèrement la taille du fichier.
+        $required = (AttachmentInspector::MAX_KILOBYTES + 512) * 1024;
+
+        foreach (['upload_max_filesize', 'post_max_size'] as $directive) {
+            if ($this->iniBytes($directive) < $required) {
+                $warnings[] = sprintf(
+                    'PHP %s = %s : trop bas pour des pièces jointes de 10 Mo (minimum conseillé : 11M ; penser aussi à client_max_body_size côté Nginx).',
+                    $directive,
+                    (string) ini_get($directive),
+                );
+            }
+        }
+
+        return $warnings;
+    }
+
+    /**
+     * Valeur d'une directive PHP de taille (« 2M », « 1G », « 0 » = illimité) en octets.
+     */
+    protected function iniBytes(string $directive): int
+    {
+        $value = trim((string) ini_get($directive));
+
+        if ($value === '' || $value === '0' || $value === '-1') {
+            return PHP_INT_MAX;
+        }
+
+        $number = (int) $value;
+
+        return match (strtolower(substr($value, -1))) {
+            'g' => $number * 1024 ** 3,
+            'm' => $number * 1024 ** 2,
+            'k' => $number * 1024,
+            default => $number,
+        };
     }
 
     /**

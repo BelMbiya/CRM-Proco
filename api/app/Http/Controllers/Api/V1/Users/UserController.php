@@ -42,7 +42,7 @@ class UserController extends Controller
         /** @var User $actor */
         $actor = $request->user();
 
-        return new UserResource($inviteUser->handle($actor, $data)->load('roles'));
+        return new UserResource($inviteUser->handle($actor, $data)->load(['roles', 'pendingInvitation']));
     }
 
     /**
@@ -52,7 +52,7 @@ class UserController extends Controller
     {
         Gate::authorize('view', $user);
 
-        return new UserResource($user->load('roles'));
+        return new UserResource($user->load(['roles', 'pendingInvitation']));
     }
 
     /**

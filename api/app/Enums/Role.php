@@ -54,12 +54,67 @@ enum Role: string
                 Permission::cases(),
                 fn (Permission $p) => $p !== Permission::RolesManage,
             )),
+            // Pilotage (décision du 2026-11-20) : ni rôles ni audit, mais équipes et catégories.
             self::Supervisor => [
                 Permission::UsersView,
-                Permission::AuditView,
+                ...self::agentPermissions(),
+                Permission::TicketsAssign,
+                Permission::TicketsExport,
+                ...self::referentialPermissions(),
+                ...self::campaignDesignPermissions(),
             ],
-            self::Quality => Permission::readOnly(),
-            self::Agent => [],
+            // La qualité conçoit les questionnaires et analyse les résultats, sans passer d'appels.
+            self::Quality => [
+                ...array_values(array_filter(
+                    Permission::readOnly(),
+                    fn (Permission $p) => ! in_array($p, [Permission::RolesView, Permission::AuditView], true),
+                )),
+                Permission::TicketsExport,
+                ...self::referentialPermissions(),
+                ...self::campaignDesignPermissions(),
+            ],
+            self::Agent => self::agentPermissions(),
         };
+    }
+
+    /**
+     * Référentiels métier : équipes et catégories de plaintes.
+     *
+     * @return list<Permission>
+     */
+    private static function referentialPermissions(): array
+    {
+        return [Permission::TeamsManage, Permission::CategoriesManage];
+    }
+
+    /**
+     * Conception des questionnaires, pilotage des campagnes, exports : jamais pour l'agent.
+     *
+     * @return list<Permission>
+     */
+    private static function campaignDesignPermissions(): array
+    {
+        return [Permission::CampaignsManage, Permission::CampaignsExport];
+    }
+
+    /**
+     * Socle du travail d'agent : clients et tickets de son équipe.
+     *
+     * @return list<Permission>
+     */
+    private static function agentPermissions(): array
+    {
+        return [
+            Permission::CustomersView,
+            Permission::CustomersCreate,
+            Permission::CustomersUpdate,
+            Permission::TicketsView,
+            Permission::TicketsCreate,
+            Permission::TicketsComment,
+            Permission::TicketsTransition,
+            // Campagnes : voir celles de son équipe et dérouler les appels (jamais modifier les questions).
+            Permission::CampaignsView,
+            Permission::CampaignsCall,
+        ];
     }
 }

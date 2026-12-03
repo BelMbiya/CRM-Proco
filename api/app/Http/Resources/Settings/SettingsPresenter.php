@@ -17,32 +17,36 @@ final class SettingsPresenter
     public static function full(array $settings): array
     {
         $public = $settings;
-        unset($public[Setting::LogoPath->value]);
+        unset($public[Setting::LogoPath->value], $public[Setting::LogoDarkPath->value]);
 
-        return $public + ['logo_url' => self::logoUrl($settings)];
+        return $public + ['logo_url' => self::url($settings, Setting::LogoPath), 'logo_dark_url' => self::url($settings, Setting::LogoDarkPath)];
     }
 
     /**
      * Sous-ensemble public (page de connexion, sans authentification).
      *
      * @param  array<string, mixed>  $settings
-     * @return array{company_name: mixed, primary_color: mixed, logo_url: string|null}
+     *                                          La liste des langues y figure : non sensible, utile partout (fiche client, concepteur, poste d'appel).
+     * @return array{company_name: mixed, primary_color: mixed, accent_color: mixed, logo_url: string|null, logo_dark_url: string|null, customer_languages: mixed}
      */
     public static function branding(array $settings): array
     {
         return [
             'company_name' => $settings[Setting::CompanyName->value],
             'primary_color' => $settings[Setting::PrimaryColor->value],
-            'logo_url' => self::logoUrl($settings),
+            'accent_color' => $settings[Setting::AccentColor->value] ?? null,
+            'logo_url' => self::url($settings, Setting::LogoPath),
+            'logo_dark_url' => self::url($settings, Setting::LogoDarkPath),
+            'customer_languages' => $settings[Setting::CustomerLanguages->value],
         ];
     }
 
     /**
      * @param  array<string, mixed>  $settings
      */
-    private static function logoUrl(array $settings): ?string
+    private static function url(array $settings, Setting $setting): ?string
     {
-        $path = $settings[Setting::LogoPath->value] ?? null;
+        $path = $settings[$setting->value] ?? null;
 
         return is_string($path) ? Storage::disk('public_images')->url($path) : null;
     }

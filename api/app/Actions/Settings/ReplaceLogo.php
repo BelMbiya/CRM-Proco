@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Remplace (ou retire) le logo de l'instance, stocké dans public/images/branding/.
+ * Remplace (ou retire) un logo de l'instance (thème clair, ou sombre), stocké dans public/images/branding/.
  *
  * - Nom de fichier aléatoire : jamais le nom fourni par l'utilisateur (traversée, collisions, XSS).
  * - Le nouveau fichier est écrit avant la transaction ; si elle échoue, il est supprimé.
@@ -31,26 +31,27 @@ class ReplaceLogo
     /**
      * @param  string|null  $contents  contenu déjà validé (et assaini pour un SVG) ; null = retirer le logo
      */
-    public function handle(User $actor, ?string $contents, ?string $extension): ?string
+    public function handle(User $actor, ?string $contents, ?string $extension, bool $dark = false): ?string
     {
         $newPath = null;
+        $setting = $dark ? Setting::LogoDarkPath : Setting::LogoPath;
 
         if ($contents !== null && $extension !== null) {
-            $newPath = self::DIRECTORY.'/logo-'.Str::lower(Str::random(24)).'.'.$extension;
+            $newPath = self::DIRECTORY.($dark ? '/logo-dark-' : '/logo-').Str::lower(Str::random(24)).'.'.$extension;
             $this->disk()->put($newPath, $contents, 'public');
         }
 
         try {
-            $oldPath = DB::transaction(function () use ($actor, $newPath): ?string {
+            $oldPath = DB::transaction(function () use ($actor, $newPath, $setting): ?string {
                 DB::select('SELECT pg_advisory_xact_lock(hashtext(?))', ['crm.settings']);
 
                 /** @var string|null $oldPath */
-                $oldPath = $this->settings->get(Setting::LogoPath);
+                $oldPath = $this->settings->get($setting);
 
-                $this->settings->put([Setting::LogoPath->value => $newPath], $actor);
+                $this->settings->put([$setting->value => $newPath], $actor);
                 $this->audit->record(
                     $newPath === null ? 'settings.logo.removed' : 'settings.logo.updated',
-                    changes: ['before' => ['logo_path' => $oldPath], 'after' => ['logo_path' => $newPath]],
+                    changes: ['before' => [$setting->value => $oldPath], 'after' => [$setting->value => $newPath]],
                     actor: $actor,
                 );
 
