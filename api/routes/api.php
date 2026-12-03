@@ -68,6 +68,10 @@ Route::get('branding', [SettingsController::class, 'branding'])
     ->middleware('throttle:120,1,branding')
     ->name('branding');
 
+Route::get('branding/logo', [SettingsController::class, 'logo'])
+    ->middleware('throttle:120,1,branding-logo')
+    ->name('branding.logo');
+
 Route::post('invitations/accept', [UserInvitationController::class, 'accept'])
     ->middleware('throttle:invitation-accept')
     ->name('invitations.accept');

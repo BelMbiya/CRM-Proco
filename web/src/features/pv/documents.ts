@@ -4,6 +4,7 @@ import type { CallRecord, CallRow } from "@/features/campaigns/api";
 import { clientName } from "@/features/campaigns/call";
 import { type Answers, type Question, renderScript, visibleQuestions } from "@/features/campaigns/definition";
 import { type TicketDetail, type TimelineEvent, describeEvent } from "@/features/tickets/model";
+import type { PdfLogo } from "@/lib/pdf/logo";
 import type { PdfDefinition } from "@/lib/pdf/pdfmake";
 
 /**
@@ -11,7 +12,39 @@ import type { PdfDefinition } from "@/lib/pdf/pdfmake";
  * le rendu se fait dans un Web Worker (`lib/pdf`). Aucun appel réseau ici.
  */
 
-export type PdfContext = { company: string; generatedBy: string; generatedAt: Date };
+export type PdfContext = { company: string; generatedBy: string; generatedAt: Date; logo?: PdfLogo | null };
+
+/** Logo de l'entreprise en tête du document (borné : 140 × 48 pt). */
+function logoBlock(logo: PdfLogo | null | undefined): Content[] {
+  if (!logo) return [];
+
+  return [
+    logo.kind === "svg"
+      ? ({ svg: logo.data, fit: [140, 48], margin: [0, 0, 0, 10] } as Content)
+      : ({ image: logo.data, fit: [140, 48], margin: [0, 0, 0, 10] } as Content),
+  ];
+}
+
+function isCompanyLine(item: Content, company: string): boolean {
+  return (
+    typeof item === "object" &&
+    item !== null &&
+    "style" in item &&
+    item.style === "brand" &&
+    "text" in item &&
+    item.text === company
+  );
+}
+
+/** Motif saisi lors d'une assignation ou d'un changement de statut (note de résolution pour « Résoudre »). */
+export function eventReason(event: TimelineEvent): string | null {
+  if (event.type !== "status" && event.type !== "assignment") return null;
+  const reason = event.data.reason?.trim();
+  if (!reason) return null;
+
+  const resolution = event.type === "status" && event.data.transition?.value === "resolve";
+  return `${resolution ? "Note de résolution" : "Motif"} : ${reason}`;
+}
 
 const dateTime = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short" });
 const formatDate = (iso: string | null | undefined) => (iso ? dateTime.format(new Date(iso)) : "—");
@@ -43,7 +76,11 @@ export function base(ctx: PdfContext, title: string, content: Content[]): PdfDef
     defaultStyle: { font: "Roboto", fontSize: 10, lineHeight: 1.2 },
     styles: STYLES,
     pageFooter: footerText(ctx),
-    content,
+    // Avec un logo, la ligne au nom de l'entreprise ferait doublon : le logo la remplace.
+    content: [
+      ...logoBlock(ctx.logo),
+      ...(ctx.logo ? content.filter((item) => !isCompanyLine(item, ctx.company)) : content),
+    ],
   };
 }
 
@@ -177,10 +214,16 @@ export function ticketPvDocument(
         : event.type === "attachment"
           ? `Pièce jointe : ${event.data.name}`
           : describeEvent(event);
+    const reason = eventReason(event);
     return [
       { text: formatDate(event.at), style: "label" },
-      { text: [{ text: `${who} `, bold: true }, what], style: "value" },
-    ];
+      {
+        stack: [
+          { text: [{ text: `${who} `, bold: true }, what], style: "value" },
+          ...(reason ? [{ text: reason, style: "value", italics: true, color: "#374151", margin: [0, 2, 0, 0] }] : []),
+        ],
+      },
+    ] as TableCell[];
   });
 
   return base(ctx, `PV du ticket ${ticket.reference}`, [

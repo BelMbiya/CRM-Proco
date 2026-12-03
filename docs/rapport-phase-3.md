@@ -3,7 +3,7 @@
 > Périmètre : US-3.1 à US-3.14 (`docs/phase-3-user-stories.md`).
 > Branche `feat/phase-1-tickets` : étapes 1-2 commitées (57cd088, 184468f), étapes 3 à 5, concepteur rapide
 > et US-3.9 **non commités** à la date du rapport.
-> Contrôles au 2026-12-01 : **957 tests Pest** (PostgreSQL 17), **388 tests Vitest**,
+> Contrôles au 2026-12-01 : **959 tests Pest** (PostgreSQL 17), **396 tests Vitest**,
 > Larastan niveau 8 sans erreur, Pint, TypeScript strict, ESLint et Prettier propres,
 > `composer audit` et `npm audit` sans vulnérabilité.
 > Vérification visuelle connectée : **à faire** (connexion dans le navigateur intégré).
@@ -167,6 +167,11 @@ marque, couleur principale éclaircie automatiquement (`oklch(from var(--brand) 
 passe d'abord, 2FA ensuite), `SetInitialPassword` sous verrou de ligne (409 si déjà fait). Défaut corrigé pendant les
 tests : l'utilisateur de la requête est resynchronisé après le changement, sinon Sanctum aurait rejeté la session
 courante (empreinte de l'ancien mot de passe). Invitation par e-mail conservée pour les liens déjà envoyés.
+
+**PV : motifs et logo (2026-12-03)** — les motifs (assignation, démarrage, note de résolution, clôture…) figurent
+dans les PV de ticket PDF et Excel ; le logo de l'entreprise ouvre chaque PDF (PV, recueil, statistiques), servi par
+`GET /v1/branding/logo` et converti en JPEG sur fond blanc dans le navigateur (pdfmake ne lit pas le WebP, et ses PNG
+passent par un sous-worker non garanti partout) ; sans logo, rien ne change.
 
 ## 9. Configuration
 

@@ -70,7 +70,11 @@ sequenceDiagram
     W->>A: POST /tickets/{id}/pv
     A->>DB: Audit ticket.pv-generated
     A-->>W: 204
-    W->>W: ticketPvDocument() : notes internes EXCLUES, marque de l'entreprise
+    opt Logo de l'entreprise
+        W->>A: GET /branding/logo (une fois par page)
+        A-->>W: Image, convertie en JPEG sur fond blanc
+    end
+    W->>W: ticketPvDocument() : notes internes EXCLUES, motifs et note de résolution, logo en tête
     W->>Wk: postMessage {id, document}
     Wk->>Wk: createPdf().getBuffer() (polices Roboto embarquées)
     Wk-->>W: Octets transférés (sans copie)

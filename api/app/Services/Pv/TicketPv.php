@@ -39,7 +39,7 @@ final class TicketPv
         $rows = [];
         foreach ($this->timeline->for($ticket, includeInternal: false) as $event) {
             if ($event['type'] !== 'sla') {
-                $rows[] = [(string) $this->date($event['at']), ($event['actor']['name'] ?? 'Système').' '.$this->describe($event['type'], $event['data'])];
+                $rows[] = [(string) $this->date($event['at']), ($event['actor']['name'] ?? 'Système').' '.$this->describe($event['type'], $event['data']).$this->reason($event['type'], $event['data'])];
             }
         }
 
@@ -78,6 +78,23 @@ final class TicketPv
                 ? 'a créé le ticket'
                 : (self::TRANSITIONS[$text('transition.value')] ?? "a passé le statut à « {$text('to.label')} »"),
         };
+    }
+
+    /**
+     * Motif d'une assignation ou d'un changement de statut (note de résolution pour « Résoudre »).
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function reason(string $type, array $data): string
+    {
+        $reason = is_string($data['reason'] ?? null) ? trim($data['reason']) : '';
+        if ($reason === '' || ! in_array($type, ['status', 'assignment'], true)) {
+            return '';
+        }
+
+        $label = $type === 'status' && data_get($data, 'transition.value') === 'resolve' ? 'Note de résolution' : 'Motif';
+
+        return " — {$label} : {$reason}";
     }
 
     private function date(?CarbonInterface $date): ?string

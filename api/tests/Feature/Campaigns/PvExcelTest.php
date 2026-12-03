@@ -14,7 +14,9 @@ use App\Models\CampaignContact;
 use App\Models\Customer;
 use App\Models\Team;
 use App\Models\Ticket;
+use App\Models\TicketAssignment;
 use App\Models\TicketComment;
+use App\Models\TicketStatusHistory;
 use App\Models\User;
 use App\Services\Campaigns\CallDesk;
 use App\Services\Campaigns\CampaignManager;
@@ -171,6 +173,21 @@ describe('PV d\'un ticket', function () {
             ->and(pvValue($rows, 'Description'))->toBe("'=cmd()")
             ->and($content)->toContain('a noté un échange client : Réponse visible')->not->toContain('Note secrète');
         expect(AuditLog::query()->where('action', 'ticket.pv-generated')->sole()->metadata)->toMatchArray(['format' => 'xlsx']);
+    });
+
+    it('reprend les motifs : assignation, démarrage, note de résolution, clôture', function () {
+        $at = now();
+        TicketAssignment::query()->create(['ticket_id' => $this->ticket->id, 'actor_id' => $this->supervisor->id, 'to_assignee_id' => $this->esther->id, 'to_team_id' => $this->team->id, 'reason' => 'Spécialiste facturation', 'created_at' => $at]);
+        foreach ([['new', 'in_progress', 'start', 'Vérification du compte'], ['in_progress', 'resolved', 'resolve', 'Compteur remplacé'], ['resolved', 'closed', 'close', null]] as $i => [$from, $to, $transition, $reason]) {
+            TicketStatusHistory::query()->create(['ticket_id' => $this->ticket->id, 'from_status' => $from, 'to_status' => $to, 'transition' => $transition, 'reason' => $reason, 'actor_id' => $this->esther->id, 'created_at' => $at->copy()->addMinutes($i + 1)]);
+        }
+
+        $content = json_encode(pvRows($this->getJson("/v1/tickets/{$this->ticket->ulid}/pv/excel")->assertOk()), JSON_UNESCAPED_UNICODE);
+
+        expect($content)->toContain('Motif : Spécialiste facturation')
+            ->toContain('a démarré le traitement — Motif : Vérification du compte')
+            ->toContain('a résolu le ticket — Note de résolution : Compteur remplacé')
+            ->toContain('a clos le ticket"');
     });
 
     it('🛡️ hors périmètre : 404', function () {
