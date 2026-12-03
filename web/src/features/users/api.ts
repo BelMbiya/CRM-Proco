@@ -55,12 +55,36 @@ export const userActivityQuery = (id: string) =>
 type InvitePayload = components["schemas"]["StoreUserRequest"];
 type UpdatePayload = components["schemas"]["UpdateUserRequest"];
 
-export function useInviteUser() {
+/** Mot de passe temporaire rendu une seule fois par l'API (création ou réinitialisation). */
+export type TemporaryPasswordMeta = { temporary_password: string; temporary_password_expires_at: string };
+
+export function useCreateUser() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (payload: InvitePayload) => (await unwrap(api.POST("/users", { body: payload }))).data,
+    mutationFn: async (payload: InvitePayload) => {
+      const { data, meta } = await unwrap(api.POST("/users", { body: payload }));
+      return { user: data, temporary: meta as TemporaryPasswordMeta };
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: userKeys.lists() }),
+  });
+}
+
+/** Réinitialisation par un administrateur : nouveau mot de passe temporaire, sessions fermées. */
+export function useResetUserPassword(id: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async () => {
+      const { data, meta } = await unwrap(
+        api.POST("/users/{user}/temporary-password", { params: { path: { user: id } } }),
+      );
+      return { user: data, temporary: meta as TemporaryPasswordMeta };
+    },
+    onSuccess: ({ user }) => {
+      queryClient.setQueryData(userKeys.detail(id), user);
+      void queryClient.invalidateQueries({ queryKey: userKeys.lists() });
+    },
   });
 }
 

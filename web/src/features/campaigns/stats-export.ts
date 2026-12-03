@@ -36,7 +36,7 @@ export function useStatsPdf() {
       const query = toStatsQuery(filters);
       const { data } = await unwrap(api.GET("/campaigns/statistics", { params: { query } }));
       await unwrap(api.POST("/campaigns/statistics/pdf", { body: query }));
-      const blob = await renderPdf(statsDocument(data, scope, context()));
+      const blob = await renderPdf(statsDocument(data, scope, await context()));
       saveBlob(blob, `statistiques-appels-${data.period.from}-${data.period.to}.pdf`);
     },
   });

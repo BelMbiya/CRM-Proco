@@ -9,7 +9,7 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/s
 import { Skeleton } from "@/components/ui/skeleton";
 import { meQuery } from "@/features/auth/api";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
-import { needsTwoFactorEnrollment } from "@/lib/auth/permissions";
+import { requiredSetupPath } from "@/lib/auth/permissions";
 import { BrandingProvider } from "@/components/brand/branding-context";
 import type { Branding } from "@/lib/branding";
 
@@ -18,12 +18,11 @@ import { CommandPalette } from "./command-palette";
 import { KeyboardShortcuts } from "./keyboard-shortcuts";
 import { RealtimeBridge } from "./realtime-bridge";
 
-const ENROLLMENT_PATH = "/securite/double-authentification";
-
 /**
  * Coquille de l'application authentifiée.
  * - Charge le profil (GET /v1/auth/me) ; un 401 renvoie à la connexion (géré globalement).
- * - Un rôle à privilèges sans 2FA est conduit à l'enrôlement (l'API le bloque de toute façon).
+ * - Un mot de passe temporaire conduit d'abord à son remplacement, puis un rôle à privilèges sans
+ *   2FA est conduit à l'enrôlement (l'API bloque de toute façon le reste).
  * Ce contrôle est un confort d'interface : la sécurité est assurée par l'API.
  */
 export function AppShell({
@@ -39,13 +38,14 @@ export function AppShell({
   const pathname = usePathname();
   const { data: user, isPending, isError } = useQuery(meQuery);
 
-  const mustEnroll = user ? needsTwoFactorEnrollment(user) && pathname !== ENROLLMENT_PATH : false;
+  const setupPath = user ? requiredSetupPath(user) : null;
+  const redirecting = setupPath !== null && pathname !== setupPath;
 
   useEffect(() => {
-    if (mustEnroll) router.replace(ENROLLMENT_PATH);
-  }, [mustEnroll, router]);
+    if (redirecting && setupPath) router.replace(setupPath);
+  }, [redirecting, setupPath, router]);
 
-  if (isPending || isError || !user || mustEnroll) {
+  if (isPending || isError || !user || redirecting) {
     return <ShellSkeleton />;
   }
 

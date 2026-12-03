@@ -6,7 +6,7 @@
 export const PASSWORD_MIN = 12;
 export const PASSWORD_MAX = 128;
 
-export type PasswordCheck = { id: "length" | "identity" | "match"; label: string; ok: boolean };
+export type PasswordCheck = { id: "length" | "identity" | "match" | "different"; label: string; ok: boolean };
 
 function normalize(value: string): string {
   return value.normalize("NFKC").toLowerCase();

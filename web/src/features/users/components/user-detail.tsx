@@ -103,6 +103,7 @@ export function UserDetail({ id }: { id: string }) {
         canDeactivate={can(actor, "users.deactivate") && manageable && !isSelf}
         canResend={can(actor, "users.create") && manageable}
         canRevokeSessions={can(actor, "users.sessions-revoke") && manageable && !isSelf}
+        canResetPassword={can(actor, "users.update") && manageable && !isSelf}
       />
 
       {can(actor, "audit.view") && <UserActivity userId={target.id} />}

@@ -2,12 +2,20 @@
 
 /*
  * US-0.3 — Invitation d'utilisateur (aucune inscription publique).
+ *
+ * Depuis US-0.10, la création d'un compte ne passe plus par l'e-mail (mot de passe temporaire,
+ * voir TemporaryPasswordTest). Les invitations déjà envoyées restent acceptables jusqu'à leur
+ * expiration : ce fichier garde leurs garanties (créées ici par l'action d'invitation).
  */
 
+use App\Actions\Users\InviteUser;
+use App\Data\Users\InviteUserData;
+use App\Enums\Role;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Notifications\UserInvitationNotification;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 
@@ -23,6 +31,14 @@ function invite(array $overrides = []): TestResponse
         'email' => 'awa.diallo@proco.test',
         'role' => 'agent',
     ], $overrides));
+}
+
+/** Invitation « à l'ancienne » (compte sans mot de passe + e-mail), comme avant US-0.10. */
+function legacyInvite(): User
+{
+    $actor = User::query()->role('admin')->firstOrFail();
+
+    return app(InviteUser::class)->handle($actor, new InviteUserData('Awa Diallo', 'awa.diallo', 'awa.diallo@proco.test', Role::Agent));
 }
 
 function invitationTokenFor(User $user): string
@@ -56,24 +72,15 @@ it('n\'expose aucune route d\'inscription publique', function (string $uri) {
 
 // --- Invitation --------------------------------------------------------------
 
-it('permet à un admin d\'inviter un agent', function () {
+it('une invitation à l\'ancienne crée un compte sans mot de passe et envoie le lien', function () {
     $admin = signedInAdmin();
+    $user = legacyInvite();
 
-    $response = invite()->assertCreated();
-
-    $response->assertJsonPath('data.email', 'awa.diallo@proco.test')
-        ->assertJsonPath('data.roles', ['agent'])
-        ->assertJsonPath('data.invitation_pending', true)
-        ->assertJsonPath('data.is_active', true);
-
-    $user = User::query()->where('email', 'awa.diallo@proco.test')->sole();
-    expect($user->password)->toBeNull()
-        ->and($response->json('data.id'))->toBe($user->ulid);
-
+    expect($user->password)->toBeNull();
     Notification::assertSentTo($user, UserInvitationNotification::class);
-
     $log = AuditLog::query()->where('action', 'user.invited')->sole();
     expect($log->actor_id)->toBe($admin->id)->and($log->target_id)->toBe($user->ulid);
+    $this->getJson("/v1/users/{$user->ulid}")->assertJsonPath('data.invitation_pending', true);
 });
 
 it('⚡ envoie l\'invitation par la file, après validation de la transaction', function () {
@@ -96,7 +103,7 @@ it('construit un lien vers le front avec le jeton dans le fragment (jamais envoy
 
 it('🛡️ un utilisateur invité ne peut pas se connecter avant d\'avoir défini son mot de passe', function () {
     signedInAdmin();
-    invite();
+    legacyInvite();
     $this->resetAuthState();
     auth('web')->logout();
 
@@ -116,7 +123,8 @@ it('🛡️ ignore les champs injectés (mass assignment)', function () {
     ])->assertCreated();
 
     $user = User::query()->where('email', 'awa.diallo@proco.test')->sole();
-    expect($user->password)->toBeNull()
+    expect(Hash::check('Mot-De-Passe-Impose-123', (string) $user->password))->toBeFalse()
+        ->and($user->must_change_password)->toBeTrue()
         ->and($user->is_active)->toBeTrue()
         ->and($user->two_factor_confirmed_at)->toBeNull()
         ->and($user->getRoleNames()->all())->toBe(['agent']);
@@ -210,8 +218,7 @@ it('🛡️ refuse l\'invitation sans session (401)', function () {
 describe('acceptation', function () {
     beforeEach(function () {
         signedInAdmin();
-        invite();
-        $this->invited = User::query()->where('email', 'awa.diallo@proco.test')->sole();
+        $this->invited = legacyInvite();
         $this->token = invitationTokenFor($this->invited);
         auth('web')->logout();
         $this->resetAuthState();
@@ -282,8 +289,7 @@ describe('acceptation', function () {
 describe('renvoi', function () {
     it('invalide l\'ancien lien et en émet un nouveau', function () {
         signedInAdmin();
-        invite();
-        $invited = User::query()->where('email', 'awa.diallo@proco.test')->sole();
+        $invited = legacyInvite();
         $oldToken = invitationTokenFor($invited);
 
         Notification::fake();

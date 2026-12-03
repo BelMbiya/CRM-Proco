@@ -33,6 +33,8 @@ class UserResource extends JsonResource
                 'mail_status' => $this->pendingInvitation->mail_status,
                 'mailed_at' => $this->pendingInvitation->mailed_at?->toIso8601String(),
             ] : null,
+            /** Mot de passe temporaire : le compte doit en choisir un à sa prochaine connexion. */
+            'must_change_password' => $this->must_change_password,
             'two_factor_enabled' => $this->hasTwoFactorEnabled(),
             'last_login_at' => $this->last_login_at?->toIso8601String(),
             'created_at' => $this->created_at?->toIso8601String(),

@@ -36,16 +36,19 @@ export function outranksOrEquals(actor: Pick<CurrentUser, "roles">, target: Pick
 }
 
 /** Statut affiché, dérivé d'un seul endroit (cohérent avec le filtre de l'API). */
-export function userStatus(user: Pick<ManagedUser, "is_active" | "invitation_pending">): UserStatusFilter {
+export function userStatus(
+  user: Pick<ManagedUser, "is_active" | "invitation_pending"> & Partial<Pick<ManagedUser, "must_change_password">>,
+): UserStatusFilter {
   if (!user.is_active) return "inactive";
 
-  return user.invitation_pending ? "invited" : "active";
+  // Première connexion en attente : invitation non acceptée, ou mot de passe temporaire à changer.
+  return user.invitation_pending || user.must_change_password ? "invited" : "active";
 }
 
 export const STATUS_LABELS: Record<UserStatusFilter, string> = {
   active: "Actif",
   inactive: "Désactivé",
-  invited: "Invitation en attente",
+  invited: "Première connexion en attente",
 };
 
 export function roleName(role: string | undefined): string {

@@ -26,6 +26,8 @@ class CurrentUserResource extends JsonResource
             'email' => $this->email,
             'roles' => $this->getRoleNames()->values()->all(),
             'permissions' => $this->permissionNames(),
+            /** Mot de passe temporaire : seul le formulaire de changement est accessible. */
+            'must_change_password' => $this->must_change_password,
             'two_factor' => [
                 'enabled' => $this->hasTwoFactorEnabled(),
                 'required' => $this->requiresTwoFactor(),

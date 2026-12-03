@@ -178,6 +178,26 @@ class ProblemException extends HttpException
         );
     }
 
+    public static function passwordChangeRequired(): self
+    {
+        return new self(
+            403,
+            'password-change-required',
+            'Mot de passe à changer.',
+            'Choisissez votre mot de passe personnel avant d\'accéder au CRM.',
+        );
+    }
+
+    public static function passwordChangeNotRequired(): self
+    {
+        return new self(
+            409,
+            'password-change-not-required',
+            'Aucun changement requis.',
+            'Votre compte n\'utilise pas de mot de passe temporaire.',
+        );
+    }
+
     public static function twoFactorEnrollmentRequired(): self
     {
         return new self(

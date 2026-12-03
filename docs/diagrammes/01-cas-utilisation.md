@@ -83,7 +83,7 @@ flowchart LR
         prefs(["Régler ses notifications"])
     end
 
-    guest --- login & accept
+    guest --- login & accept & first
     login -.->|"«extend» si 2FA active"| challenge
     login -.->|"«include»"| throttle
     accept -.->|"«include»"| hibp
@@ -102,7 +102,9 @@ flowchart LR
 
     subgraph S["Administration"]
         listUsers(["Consulter les utilisateurs"])
-        invite(["Inviter un utilisateur<br/>rôle, équipe"])
+        invite(["Créer un utilisateur<br/>mot de passe temporaire"])
+        reset(["Réinitialiser un mot de passe"])
+        first(["Choisir son mot de passe<br/>à la première connexion"])
         resend(["Renvoyer l'invitation"])
         editUser(["Modifier un utilisateur"])
         toggle(["Désactiver / réactiver un compte"])
@@ -118,7 +120,7 @@ flowchart LR
     end
 
     supervisor --- listUsers
-    admin --- listUsers & invite & resend & editUser & toggle & revokeAll & userActivity & roles & settings & logo & audit
+    admin --- listUsers & invite & reset & resend & editUser & toggle & revokeAll & userActivity & roles & settings & logo & audit
     superadmin --- editRoles
     invite -.->|"«include»"| mail
     resend -.->|"«include»"| mail

@@ -202,6 +202,79 @@ describe("PV d'un ticket", () => {
     expect(text).toContain("Regarde ta connexion");
   });
 
+  it("reprend les motifs : assignation, démarrage, note de résolution, clôture", () => {
+    const actor = { id: "u", name: "Awa Diallo", username: "awa" };
+    const withReasons: TimelineEvent[] = [
+      ...events,
+      {
+        type: "assignment",
+        at: "2026-11-20T10:10:00Z",
+        actor,
+        data: {
+          from_assignee: null,
+          to_assignee: actor,
+          from_team: null,
+          to_team: null,
+          reason: "Spécialiste facturation",
+        },
+      },
+      {
+        type: "status",
+        at: "2026-11-20T10:20:00Z",
+        actor,
+        data: {
+          from: { value: "assigned", label: "Assigné" },
+          to: { value: "in_progress", label: "En cours" },
+          transition: { value: "start", label: "Démarrer" },
+          reason: "Vérification du compte",
+          duration_seconds: 60,
+        },
+      },
+      {
+        type: "status",
+        at: "2026-11-20T11:20:00Z",
+        actor,
+        data: {
+          from: { value: "in_progress", label: "En cours" },
+          to: { value: "resolved", label: "Résolu" },
+          transition: { value: "resolve", label: "Résoudre" },
+          reason: "Compteur remplacé",
+          duration_seconds: 3600,
+        },
+      },
+      {
+        type: "status",
+        at: "2026-11-20T12:20:00Z",
+        actor,
+        data: {
+          from: { value: "resolved", label: "Résolu" },
+          to: { value: "closed", label: "Clos" },
+          transition: { value: "close", label: "Clore" },
+          reason: null,
+          duration_seconds: 3600,
+        },
+      },
+    ];
+    const text = textOf(ticketPvDocument(ticket, withReasons, ctx).content);
+
+    expect(text).toContain("Motif : Spécialiste facturation");
+    expect(text).toContain("Motif : Vérification du compte");
+    expect(text).toContain("Note de résolution : Compteur remplacé");
+    expect(text).toContain("a clos le ticket");
+    expect(text).not.toContain("Motif : null");
+  });
+
+  it("le logo remplace la ligne au nom de l'entreprise (pas de doublon), le reste du document est intact", () => {
+    const ticketDoc = ticketPvDocument(ticket, [], {
+      ...ctx,
+      logo: { kind: "image", data: "data:image/jpeg;base64,AAAA" },
+    });
+    const text = textOf(ticketDoc.content);
+    expect(text).not.toContain("Proco&Cie");
+    expect(text).toContain("PRC-2026-000042");
+    expect(textOf(ticketPvDocument(ticket, [], ctx).content)).toContain("Proco&Cie");
+  });
+
   it("🛡️ exclut les notes internes par défaut", () => {
     expect(textOf(ticketPvDocument(ticket, events, ctx).content)).not.toContain("Note confidentielle");
   });
@@ -211,5 +284,30 @@ describe("PV d'un ticket", () => {
     expect(textOf(ticketPvDocument(ticket, events, ctx, { includeInternal: true }).content)).toContain(
       "Note confidentielle",
     );
+  });
+});
+
+describe("logo de l'entreprise dans les PDF", () => {
+  const logo = { kind: "image" as const, data: "data:image/png;base64,iVBORw0KGgo=" };
+
+  it("en tête de chaque document quand l'entreprise a un logo", () => {
+    for (const doc of [
+      callPvDocument(record, { ...ctx, logo }),
+      callsBookDocument([record], record, { ...ctx, logo }),
+    ]) {
+      expect(JSON.stringify((doc.content as unknown[])[0])).toContain("data:image/png;base64");
+    }
+  });
+
+  it("logo SVG accepté tel quel", () => {
+    const doc = callPvDocument(record, {
+      ...ctx,
+      logo: { kind: "svg", data: "<svg xmlns='http://www.w3.org/2000/svg'/>" },
+    });
+    expect(JSON.stringify((doc.content as unknown[])[0])).toContain("<svg");
+  });
+
+  it("sans logo : aucun emplacement vide", () => {
+    expect(JSON.stringify(callPvDocument(record, ctx).content)).not.toContain('"image"');
   });
 });

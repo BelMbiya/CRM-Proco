@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Settings;
 use App\Actions\Settings\ReplaceLogo;
 use App\Actions\Settings\UpdateSettings;
 use App\Contracts\SettingsRepository;
+use App\Enums\Setting;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\RemoveLogoRequest;
 use App\Http\Requests\Settings\UpdateSettingsRequest;
@@ -15,9 +16,15 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class SettingsController extends Controller
 {
+    /** Types servis (le nom de fichier est généré par l'API : jamais celui de l'utilisateur). */
+    private const LOGO_TYPES = ['png' => 'image/png', 'webp' => 'image/webp', 'svg' => 'image/svg+xml'];
+
     public function __construct(private readonly SettingsRepository $settings) {}
 
     /**
@@ -67,6 +74,30 @@ class SettingsController extends Controller
         $url = $action->handle($this->actor($request), $request->contents(), $request->extension(), $request->isDark());
 
         return response()->json(['data' => ['logo_url' => $url]]);
+    }
+
+    /**
+     * Logo de l'instance (public), pour l'insérer dans les PDF générés par le navigateur.
+     *
+     * `variant` : `light` (défaut) ou `dark` ; sans logo sombre, le logo clair. 404 sans logo.
+     *
+     * @unauthenticated
+     */
+    public function logo(Request $request): StreamedResponse
+    {
+        $variant = $request->validate(['variant' => ['sometimes', 'string', 'in:light,dark']])['variant'] ?? 'light';
+        $path = ($variant === 'dark' ? $this->settings->get(Setting::LogoDarkPath) : null) ?? $this->settings->get(Setting::LogoPath);
+        $disk = Storage::disk('public_images');
+
+        if (! is_string($path) || ! $disk->exists($path)) {
+            throw new NotFoundHttpException;
+        }
+
+        return $disk->response($path, null, [
+            'Content-Type' => self::LOGO_TYPES[strtolower(pathinfo($path, PATHINFO_EXTENSION))] ?? 'application/octet-stream',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'public, max-age=300',
+        ]);
     }
 
     /**

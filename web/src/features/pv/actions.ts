@@ -9,6 +9,7 @@ import { ticketQuery, ticketTimelineQuery } from "@/features/tickets/api";
 import { api, unwrap } from "@/lib/api/client";
 import { downloadFile, saveBlob } from "@/lib/api/download";
 import { API_URL } from "@/lib/env";
+import { loadPdfLogo } from "@/lib/pdf/logo";
 import { renderPdf } from "@/lib/pdf/render";
 
 import { type PdfContext, callPvDocument, callsBookDocument, ticketPvDocument } from "./documents";
@@ -25,10 +26,16 @@ const slug = (text: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-export function usePdfContext(): () => PdfContext {
+export /** Contexte d'un PDF : entreprise, auteur, date, et logo de l'entreprise (chargé une fois). */
+function usePdfContext(): () => Promise<PdfContext> {
   const branding = useBranding();
   const { data: user } = useQuery(meQuery);
-  return () => ({ company: branding.companyName, generatedBy: user?.name ?? "", generatedAt: new Date() });
+  return async () => ({
+    company: branding.companyName,
+    generatedBy: user?.name ?? "",
+    generatedAt: new Date(),
+    logo: branding.logoUrl ? await loadPdfLogo() : null,
+  });
 }
 
 async function fetchCall(campaignId: string, callId: string): Promise<CallRecord> {
@@ -54,7 +61,7 @@ export function useCallPv(campaignId: string) {
           params: { path: { campaign: campaignId, attempt: callId } },
         }),
       );
-      const blob = await renderPdf(callPvDocument(record, context()));
+      const blob = await renderPdf(callPvDocument(record, await context()));
       saveBlob(blob, `pv-appel-${slug(record.contact.phone)}-${stamp()}.pdf`);
     },
   });
@@ -114,7 +121,7 @@ export function useCallsBook(campaignId: string) {
         ),
       );
 
-      const blob = await renderPdf(callsBookDocument(selection, meta, context()));
+      const blob = await renderPdf(callsBookDocument(selection, meta, await context()));
       saveBlob(blob, `pv-${slug(meta.campaign.name)}-${stamp()}.pdf`);
       return selection.length;
     },
@@ -133,7 +140,7 @@ export function useTicketPv(ticketId: string) {
         queryClient.fetchQuery(ticketTimelineQuery(ticketId)),
       ]);
       await unwrap(api.POST("/tickets/{ticket}/pv", { params: { path: { ticket: ticketId } } }));
-      const blob = await renderPdf(ticketPvDocument(ticket, timeline, context()));
+      const blob = await renderPdf(ticketPvDocument(ticket, timeline, await context()));
       saveBlob(blob, `pv-${ticket.reference}.pdf`);
     },
   });

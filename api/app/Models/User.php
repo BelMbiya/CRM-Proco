@@ -25,6 +25,8 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string $ulid
  * @property string $username
  * @property int|null $team_id
+ * @property bool $must_change_password mot de passe temporaire : changement exigé à la prochaine connexion
+ * @property Carbon|null $temporary_password_expires_at fin de validité du mot de passe temporaire
  * @property array<string, bool>|null $notification_preferences
  * @property string $name
  * @property string $email
@@ -65,6 +67,8 @@ class User extends Authenticatable
         'last_login_at' => null,
         'last_login_ip' => null,
         'team_id' => null,
+        'must_change_password' => false,
+        'temporary_password_expires_at' => null,
         'notification_preferences' => null,
     ];
 
@@ -91,6 +95,8 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'must_change_password' => 'boolean',
+            'temporary_password_expires_at' => 'datetime',
             'locked_until' => 'datetime',
             'two_factor_secret' => 'encrypted',
             'two_factor_recovery_codes' => 'encrypted:array',

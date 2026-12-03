@@ -76,3 +76,17 @@ export function roleLabel(user: Pick<CurrentUser, "roles">): string {
 export function needsTwoFactorEnrollment(user: Pick<CurrentUser, "two_factor">): boolean {
   return user.two_factor.required && !user.two_factor.enabled;
 }
+
+/** Chemins imposés tant que le compte n'est pas en règle (l'API bloque de toute façon). */
+export const INITIAL_PASSWORD_PATH = "/securite/premier-mot-de-passe";
+export const ENROLLMENT_PATH = "/securite/double-authentification";
+
+/**
+ * Où conduire un utilisateur connecté qui n'est pas en règle : choisir son mot de passe d'abord,
+ * activer la double authentification ensuite. null : rien à faire.
+ */
+export function requiredSetupPath(user: Pick<CurrentUser, "two_factor" | "must_change_password">): string | null {
+  if (user.must_change_password) return INITIAL_PASSWORD_PATH;
+  if (needsTwoFactorEnrollment(user)) return ENROLLMENT_PATH;
+  return null;
+}

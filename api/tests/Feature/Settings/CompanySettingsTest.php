@@ -267,6 +267,27 @@ describe('logo', function () {
         $this->patchJson('/v1/settings', ['logo_dark_path' => 'branding/x.png'])->assertStatus(422);
     });
 
+    it('sert le logo (public, avec CORS pour le front) pour l\'insérer dans les PDF', function () {
+        signedInAdmin();
+        $this->getJson('/v1/branding/logo')->assertNotFound();
+        $file = UploadedFile::fake()->image('logo.png', 120, 40);
+        $this->postJson('/v1/settings/logo', ['logo' => $file])->assertOk();
+        $this->postJson('/v1/settings/logo', ['logo' => UploadedFile::fake()->image('sombre.png', 60, 20), 'variant' => 'dark'])->assertOk();
+        auth('web')->logout();
+        $this->flushSession();
+        app('auth')->forgetGuards();
+
+        $response = $this->get('/v1/branding/logo', ['Origin' => 'http://localhost:3000'])->assertOk()
+            ->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Access-Control-Allow-Origin', 'http://localhost:3000');
+        expect(getimagesizefromstring($response->streamedContent())[0] ?? null)->toBe(120);
+
+        $dark = $this->get('/v1/branding/logo?variant=dark')->assertOk();
+        expect(getimagesizefromstring($dark->streamedContent())[0] ?? null)->toBe(60);
+        $this->get('/v1/branding/logo?variant=../../.env')->assertUnprocessable();
+    });
+
     it('🛡️ réserve l\'envoi du logo aux rôles autorisés', function () {
         $this->actingAs(userWithRole('agent'), 'web');
 

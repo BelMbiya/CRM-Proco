@@ -101,9 +101,11 @@ final class UserIndexQuery
         }
 
         match ($status) {
-            'active' => $query->where('is_active', true)->whereNotNull('password'),
+            'active' => $query->where('is_active', true)->whereNotNull('password')->where('must_change_password', false),
             'inactive' => $query->where('is_active', false),
-            'invited' => $query->where('is_active', true)->whereNull('password'),
+            // Première connexion en attente : invitation non acceptée, ou mot de passe temporaire.
+            'invited' => $query->where('is_active', true)
+                ->where(fn (Builder $pending) => $pending->whereNull('password')->orWhere('must_change_password', true)),
         };
     }
 
