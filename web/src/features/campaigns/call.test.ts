@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { answersForSubmit, flattenVariables, missingRequired, suggestOutcome, ticketSuggested } from "./call";
+import {
+  answersForSubmit,
+  callGuidance,
+  flattenVariables,
+  missingRequired,
+  suggestOutcome,
+  ticketSuggested,
+} from "./call";
 import type { Definition } from "./definition";
 
 const definition: Definition = {
@@ -101,5 +108,55 @@ describe("variables du script", () => {
       "campagne.periode": null,
       commanditaire: "Vodacom",
     });
+  });
+});
+
+describe("guidage de fin d'appel (jamais d'impasse)", () => {
+  it("dès la première réponse, nomme la prochaine question obligatoire manquante et son numéro", () => {
+    const guidance = callGuidance(definition, { consent: "yes", reason: "time" }, null);
+
+    expect(guidance.canFinish).toBe(false);
+    expect(guidance.missing).toEqual({ key: "concern", position: 3, label: "Autre préoccupation ?" });
+    expect(guidance.message).toBe("Reste 1 question obligatoire avant « Entretien abouti ».");
+  });
+
+  it("toutes les réponses données : issue proposée, on peut terminer", () => {
+    const guidance = callGuidance(definition, { consent: "yes", reason: "time", concern: "non" }, null);
+
+    expect(guidance).toMatchObject({ outcome: "completed", canFinish: true, missing: null });
+    expect(guidance.message).toMatch(/Issue proposée/);
+  });
+
+  it("« Entretien abouti » choisi à la main malgré un manque : bloqué, avec la question à compléter", () => {
+    const guidance = callGuidance(definition, { consent: "yes" }, "completed");
+
+    expect(guidance.canFinish).toBe(false);
+    expect(guidance.missing?.key).toBe("reason");
+    expect(guidance.message).toBe("Reste 2 questions obligatoires avant « Entretien abouti ».");
+  });
+
+  it("une issue sans entretien (pas de réponse, occupé…) se termine sans répondre aux questions", () => {
+    expect(callGuidance(definition, {}, "no_answer")).toMatchObject({ canFinish: true, missing: null });
+    expect(callGuidance(definition, { consent: "yes" }, "refused")).toMatchObject({ canFinish: true, missing: null });
+  });
+
+  it("rien de répondu ni choisi : invite à répondre ou à choisir l'issue", () => {
+    expect(callGuidance(definition, {}, null)).toMatchObject({
+      canFinish: false,
+      message: "Répondez aux questions, ou choisissez l'issue si le client n'a pas été joint.",
+    });
+  });
+});
+
+describe("pause entre deux appels enchaînés", () => {
+  it("compte à rebours lisible, jamais négatif", async () => {
+    const { secondsLeft, BETWEEN_CALLS_SECONDS } = await import("./call");
+    const start = 1_000_000;
+    const deadline = start + BETWEEN_CALLS_SECONDS * 1000;
+
+    expect(secondsLeft(deadline, start)).toBe(5);
+    expect(secondsLeft(deadline, start + 4_100)).toBe(1);
+    expect(secondsLeft(deadline, start + 5_000)).toBe(0);
+    expect(secondsLeft(deadline, start + 9_000)).toBe(0);
   });
 });

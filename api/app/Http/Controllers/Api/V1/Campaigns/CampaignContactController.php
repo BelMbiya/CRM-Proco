@@ -84,10 +84,12 @@ class CampaignContactController extends Controller
 
         try {
             // Transaction dédiée (point de sauvegarde) : la violation d'unicité n'annule pas la suite.
+            // Numéro connu : l'identité de la fiche client est reprise (elle fait foi sur la saisie).
+            $customer = $phoneBook->find($phone);
             $contact = DB::transaction(fn () => $campaign->contacts()->create([
                 'phone' => $phone->e164,
-                'name' => $request->contactName(),
-                'customer_id' => $phoneBook->find($phone)?->id,
+                'name' => $customer !== null && ! $customer->name_pending ? $customer->name : $request->contactName(),
+                'customer_id' => $customer?->id,
             ]));
         } catch (UniqueConstraintViolationException) {
             throw ProblemException::contactExists();

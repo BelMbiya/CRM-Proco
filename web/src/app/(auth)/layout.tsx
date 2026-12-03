@@ -14,8 +14,8 @@ export default async function AuthLayout({ children }: Readonly<{ children: Reac
 
   return (
     <div className="grid min-h-svh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <aside className="auth-panel relative hidden overflow-hidden text-primary-foreground lg:flex lg:flex-col lg:justify-between lg:p-12">
-        <BrandMark branding={branding} inverted />
+      <aside className="auth-panel relative hidden overflow-hidden text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
+        <BrandMark branding={branding} surface="dark" size="lg" />
 
         <div className="relative max-w-md space-y-8">
           <h1 className="text-3xl leading-tight font-semibold tracking-tight text-balance">
@@ -23,7 +23,7 @@ export default async function AuthLayout({ children }: Readonly<{ children: Reac
           </h1>
           <ul className="space-y-4">
             {HIGHLIGHTS.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-start gap-3 text-sm/6 text-primary-foreground/85">
+              <li key={text} className="flex items-start gap-3 text-sm/6 text-white/85">
                 <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
                 {text}
               </li>
@@ -31,7 +31,7 @@ export default async function AuthLayout({ children }: Readonly<{ children: Reac
           </ul>
         </div>
 
-        <p className="relative text-xs text-primary-foreground/70">
+        <p className="relative text-xs text-white/70">
           Accès réservé au personnel autorisé. Toute connexion est journalisée.
         </p>
       </aside>
@@ -39,7 +39,7 @@ export default async function AuthLayout({ children }: Readonly<{ children: Reac
       <main className="flex items-center justify-center px-6 py-12 sm:px-10">
         <div className="w-full max-w-sm">
           <div className="mb-10 lg:hidden">
-            <BrandMark branding={branding} />
+            <BrandMark branding={branding} size="lg" />
           </div>
           {children}
         </div>

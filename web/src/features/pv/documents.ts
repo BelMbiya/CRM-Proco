@@ -1,8 +1,10 @@
 import type { Content, TDocumentDefinitions, TableCell } from "pdfmake/interfaces";
 
 import type { CallRecord, CallRow } from "@/features/campaigns/api";
+import { clientName } from "@/features/campaigns/call";
 import { type Answers, type Question, renderScript, visibleQuestions } from "@/features/campaigns/definition";
 import { type TicketDetail, type TimelineEvent, describeEvent } from "@/features/tickets/model";
+import type { PdfDefinition } from "@/lib/pdf/pdfmake";
 
 /**
  * Procès-verbaux en PDF (US-3.6), décrits en données pdfmake par des fonctions PURES (testées) ;
@@ -28,24 +30,19 @@ const STYLES: TDocumentDefinitions["styles"] = {
   muted: { fontSize: 9, color: "#9ca3af", italics: true },
 };
 
-function footer(ctx: PdfContext): TDocumentDefinitions["footer"] {
-  return (page: number, pages: number) => ({
-    columns: [
-      { text: `${ctx.company} — généré le ${dateTime.format(ctx.generatedAt)} par ${ctx.generatedBy}`, style: "muted" },
-      { text: `${page} / ${pages}`, style: "muted", alignment: "right" },
-    ],
-    margin: [40, 10, 40, 0],
-  });
+/** Pied de page en TEXTE : la numérotation est ajoutée par le worker (voir withPageFooter). */
+function footerText(ctx: PdfContext): string {
+  return `${ctx.company} — généré le ${dateTime.format(ctx.generatedAt)} par ${ctx.generatedBy}`;
 }
 
-function base(ctx: PdfContext, title: string, content: Content[]): TDocumentDefinitions {
+export function base(ctx: PdfContext, title: string, content: Content[]): PdfDefinition {
   return {
     info: { title, author: ctx.company, creator: ctx.company },
     pageSize: "A4",
     pageMargins: [40, 40, 40, 50],
     defaultStyle: { font: "Roboto", fontSize: 10, lineHeight: 1.2 },
     styles: STYLES,
-    footer: footer(ctx),
+    pageFooter: footerText(ctx),
     content,
   };
 }
@@ -81,7 +78,7 @@ function callContent(call: CallRow, meta: CallMeta): Content[] {
   const definition = meta.questionnaire.definition;
   const answers = call.answers as Answers;
   const variables: Record<string, string | null> = {
-    "client.nom": call.customer?.name ?? call.contact.name,
+    "client.nom": clientName(call),
     "client.telephone": call.contact.phone_display,
     "agent.nom": call.agent.name,
     "agent.prenom": call.agent.name.split(" ")[0] ?? call.agent.name,
@@ -114,7 +111,7 @@ function callContent(call: CallRow, meta: CallMeta): Content[] {
       ["Début de l'appel", formatDate(call.started_at)],
       ["Durée", formatDuration(call.duration_seconds)],
       ["Numéro appelé", call.contact.phone_display],
-      ["Client", call.customer?.name ?? call.contact.name ?? "Non identifié"],
+      ["Client", clientName(call) ?? "Non identifié"],
       ["Issue", call.outcome.label],
       ["Rappel prévu", call.callback_at ? formatDate(call.callback_at) : null],
       ["Ticket créé", call.ticket?.reference],
@@ -135,12 +132,12 @@ function callContent(call: CallRow, meta: CallMeta): Content[] {
   ] as Content[];
 }
 
-export function callPvDocument(record: CallRecord, ctx: PdfContext): TDocumentDefinitions {
+export function callPvDocument(record: CallRecord, ctx: PdfContext): PdfDefinition {
   return base(ctx, `PV d'appel — ${record.contact.phone_display}`, callContent(record, record));
 }
 
 /** Recueil : un PV par appel, chacun sur sa page (sélection filtrée d'une campagne). */
-export function callsBookDocument(calls: CallRow[], meta: CallMeta, ctx: PdfContext): TDocumentDefinitions {
+export function callsBookDocument(calls: CallRow[], meta: CallMeta, ctx: PdfContext): PdfDefinition {
   const content = calls.flatMap((call, index) => {
     const section = callContent(call, meta);
     return index === 0 ? section : [{ text: "", pageBreak: "before" } as Content, ...section];
@@ -160,7 +157,7 @@ export function ticketPvDocument(
   events: TimelineEvent[],
   ctx: PdfContext,
   options: { includeInternal?: boolean } = {},
-): TDocumentDefinitions {
+): PdfDefinition {
   const category = ticket.category
     ? ticket.category.parent
       ? `${ticket.category.parent.name} › ${ticket.category.name}`
@@ -176,7 +173,7 @@ export function ticketPvDocument(
     const who = event.actor?.name ?? "Système";
     const what =
       event.type === "comment"
-        ? `${event.data.is_internal ? "Note interne" : "Réponse"} : ${event.data.body}`
+        ? `${event.data.is_internal ? "Note interne" : "Échange client"} : ${event.data.body}`
         : event.type === "attachment"
           ? `Pièce jointe : ${event.data.name}`
           : describeEvent(event);

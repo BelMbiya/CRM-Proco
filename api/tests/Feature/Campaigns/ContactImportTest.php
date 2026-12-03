@@ -61,7 +61,9 @@ it('importe un CSV : numéros normalisés, doublons et lignes invalides comptés
         ->assertJsonPath('data.errors.0', ['line' => 4, 'reason' => 'Numéro de téléphone invalide.']);
 
     expect(CampaignContact::query()->where('phone', '+243815698378')->sole()->name)->toBe('Kale')
-        ->and(CampaignContact::query()->where('phone', '+243822241932')->sole()->customer_id)->toBe($known->id);
+        ->and(CampaignContact::query()->where('phone', '+243822241932')->sole()->customer_id)->toBe($known->id)
+        // Numéro connu : l'identité de la fiche client fait foi sur le nom du fichier (« Dorcas »).
+        ->and(CampaignContact::query()->where('phone', '+243822241932')->sole()->name)->toBe('Dorcas Mbuyi');
 });
 
 it('importe un fichier Excel, avec ou sans ligne d\'en-tête', function () {

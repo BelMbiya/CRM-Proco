@@ -38,7 +38,7 @@ export function AppSidebar({ user, branding }: { user: CurrentUser; branding: Br
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="h-14 justify-center border-b border-sidebar-border px-3">
+      <SidebarHeader className="h-16 justify-center border-b border-sidebar-border px-3 group-data-[collapsible=icon]:px-1">
         <Link href="/" className="rounded-md focus-visible:outline-2" aria-label="Accueil">
           <BrandMark branding={branding} />
         </Link>

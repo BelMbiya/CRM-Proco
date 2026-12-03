@@ -25,6 +25,8 @@ use App\Http\Controllers\Api\V1\Campaigns\CampaignContactController;
 use App\Http\Controllers\Api\V1\Campaigns\CampaignController;
 use App\Http\Controllers\Api\V1\Campaigns\CampaignExportController;
 use App\Http\Controllers\Api\V1\Campaigns\CampaignResultsController;
+use App\Http\Controllers\Api\V1\Campaigns\CampaignStatisticsController;
+use App\Http\Controllers\Api\V1\Campaigns\CampaignStatisticsExportController;
 use App\Http\Controllers\Api\V1\Campaigns\QuestionnaireController;
 use App\Http\Controllers\Api\V1\Customers\CustomerController;
 use App\Http\Controllers\Api\V1\DashboardController;
@@ -61,7 +63,7 @@ Route::prefix('auth')->name('auth.')->group(function () {
 });
 
 Route::get('branding', [SettingsController::class, 'branding'])
-    ->middleware('throttle:120,1')
+    ->middleware('throttle:120,1,branding')
     ->name('branding');
 
 Route::post('invitations/accept', [UserInvitationController::class, 'accept'])
@@ -119,7 +121,7 @@ Route::middleware(['auth:sanctum', 'account.active', 'two-factor.enrolled'])->gr
     Route::prefix('customers')->name('customers.')->group(function () {
         Route::get('/', [CustomerController::class, 'index'])->name('index');
         Route::post('/', [CustomerController::class, 'store'])->name('store');
-        Route::post('lookup', [CustomerController::class, 'lookup'])->middleware('throttle:240,1')->name('lookup');
+        Route::post('lookup', [CustomerController::class, 'lookup'])->middleware('throttle:240,1,customer-lookup')->name('lookup');
         Route::get('{customer}', [CustomerController::class, 'show'])->name('show');
         Route::patch('{customer}', [CustomerController::class, 'update'])->name('update');
     });
@@ -142,7 +144,7 @@ Route::middleware(['auth:sanctum', 'account.active', 'two-factor.enrolled'])->gr
     });
 
     // Tableau de bord (US-2.5) : indicateurs sur le périmètre visible.
-    Route::get('dashboard', DashboardController::class)->middleware('throttle:60,1')->name('dashboard');
+    Route::get('dashboard', DashboardController::class)->middleware('throttle:60,1,dashboard')->name('dashboard');
 
     // Vues sauvegardées de la file (US-2.6).
     Route::get('saved-views', [SavedViewController::class, 'index'])->name('saved-views.index');
@@ -162,6 +164,11 @@ Route::middleware(['auth:sanctum', 'account.active', 'two-factor.enrolled'])->gr
         Route::get('{questionnaire}/versions/{number}', 'version')->whereNumber('number')->name('versions.show');
     });
 
+    // Statistiques des campagnes (US-3.10) : avant `{campaign}`, qui capterait ce chemin.
+    Route::get('campaigns/statistics', CampaignStatisticsController::class)->middleware('throttle:60,1,campaign-statistics')->name('campaigns.statistics');
+    Route::get('campaigns/statistics/export', [CampaignStatisticsExportController::class, 'excel'])->middleware('throttle:10,1,campaign-statistics-export')->name('campaigns.statistics.export');
+    Route::post('campaigns/statistics/pdf', [CampaignStatisticsExportController::class, 'pdf'])->middleware('throttle:10,1,campaign-statistics-export')->name('campaigns.statistics.pdf');
+
     // Campagnes d'appels sortants (US-3.3).
     Route::prefix('campaigns')->name('campaigns.')->controller(CampaignController::class)->group(function () {
         Route::get('/', 'index')->name('index');
@@ -175,12 +182,13 @@ Route::middleware(['auth:sanctum', 'account.active', 'two-factor.enrolled'])->gr
     // Liste d'appels (US-3.4) et poste d'appel (US-3.5). scopeBindings : un contact ou un
     // import d'une autre campagne répond 404.
     Route::prefix('campaigns/{campaign}')->name('campaigns.')->scopeBindings()->group(function () {
-        Route::post('contact-imports', [CampaignContactController::class, 'import'])->middleware('throttle:10,1')->name('contact-imports.store');
+        Route::post('contact-imports', [CampaignContactController::class, 'import'])->middleware('throttle:10,1,contact-imports')->name('contact-imports.store');
         Route::get('contact-imports/{import}', [CampaignContactController::class, 'showImport'])->name('contact-imports.show');
         Route::post('contacts', [CampaignContactController::class, 'store'])->name('contacts.store');
         Route::get('progress', [CampaignContactController::class, 'progress'])->name('progress');
 
         Route::post('calls/next', [CallDeskController::class, 'next'])->name('calls.next');
+        Route::post('calls/dial', [CallDeskController::class, 'dial'])->middleware('throttle:30,1,call-dial')->name('calls.dial');
         Route::get('calls/callbacks', [CallDeskController::class, 'callbacks'])->name('calls.callbacks');
         Route::post('calls/{contact}/outcome', [CallDeskController::class, 'finish'])->name('calls.outcome');
         Route::post('calls/{contact}/release', [CallDeskController::class, 'release'])->name('calls.release');
@@ -189,13 +197,15 @@ Route::middleware(['auth:sanctum', 'account.active', 'two-factor.enrolled'])->gr
         Route::get('calls', [CampaignResultsController::class, 'index'])->name('calls.index');
         Route::get('calls/{attempt}', [CampaignResultsController::class, 'show'])->name('calls.show');
         Route::post('calls/{attempt}/pv', [CampaignResultsController::class, 'pv'])->name('calls.pv');
+        Route::get('calls/{attempt}/pv/excel', [CampaignResultsController::class, 'pvExcel'])->middleware('throttle:60,1,pv-excel')->name('calls.pv.excel');
         Route::get('report', [CampaignResultsController::class, 'report'])->name('report');
-        Route::post('exports', [CampaignExportController::class, 'store'])->middleware('throttle:10,1')->name('exports.store');
+        Route::post('exports', [CampaignExportController::class, 'store'])->middleware('throttle:10,1,campaign-exports')->name('exports.store');
         Route::get('exports/{export}', [CampaignExportController::class, 'show'])->name('exports.show');
         Route::get('exports/{export}/download', [CampaignExportController::class, 'download'])->name('exports.download');
     });
 
     Route::post('tickets/{ticket}/pv', TicketPvController::class)->name('tickets.pv');
+    Route::get('tickets/{ticket}/pv/excel', [TicketPvController::class, 'excel'])->middleware('throttle:60,1,pv-excel')->name('tickets.pv.excel');
 
     // Centre de notifications (US-2.3) : uniquement celles de l'utilisateur connecté.
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
@@ -211,11 +221,11 @@ Route::middleware(['auth:sanctum', 'account.active', 'two-factor.enrolled'])->gr
 
     // Exports Excel de la file (US-1.10) : limités en débit, fichiers privés à leur auteur.
     Route::post('ticket-exports', [TicketExportController::class, 'store'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:10,1,ticket-exports')
         ->name('ticket-exports.store');
     Route::get('ticket-exports/{export}', [TicketExportController::class, 'show'])->name('ticket-exports.show');
     Route::get('ticket-exports/{export}/download', [TicketExportController::class, 'download'])
-        ->middleware('throttle:30,1')
+        ->middleware('throttle:30,1,ticket-export-downloads')
         ->name('ticket-exports.download');
 
     Route::get('ticket-categories', [TicketReferenceDataController::class, 'categories'])->name('ticket-categories.index');
@@ -223,17 +233,17 @@ Route::middleware(['auth:sanctum', 'account.active', 'two-factor.enrolled'])->gr
 
     Route::prefix('tickets')->name('tickets.')->group(function () {
         Route::get('/', [TicketController::class, 'index'])->name('index');
-        Route::post('/', [TicketController::class, 'store'])->middleware('throttle:60,1')->name('store');
+        Route::post('/', [TicketController::class, 'store'])->middleware('throttle:60,1,ticket-store')->name('store');
         Route::get('{ticket}', [TicketController::class, 'show'])->name('show');
         Route::patch('{ticket}', [TicketWorkflowController::class, 'update'])->name('update');
         Route::get('{ticket}/timeline', [TicketActivityController::class, 'timeline'])->name('timeline');
         Route::post('{ticket}/comments', [TicketActivityController::class, 'comment'])->name('comments.store');
         Route::get('{ticket}/attachments', [TicketAttachmentController::class, 'index'])->name('attachments.index');
         Route::post('{ticket}/attachments', [TicketAttachmentController::class, 'store'])
-            ->middleware('throttle:30,1')
+            ->middleware('throttle:30,1,attachment-uploads')
             ->name('attachments.store');
         Route::get('{ticket}/attachments/{attachment}', [TicketAttachmentController::class, 'download'])
-            ->middleware('throttle:120,1')
+            ->middleware('throttle:120,1,attachment-downloads')
             ->name('attachments.download');
         Route::post('{ticket}/assign', [TicketWorkflowController::class, 'assign'])->name('assign');
         Route::post('{ticket}/claim', [TicketWorkflowController::class, 'claim'])->name('claim');

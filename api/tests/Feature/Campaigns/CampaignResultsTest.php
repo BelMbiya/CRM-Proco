@@ -102,16 +102,40 @@ describe('liste des appels', function () {
             ->and($rows[3]['contact']['phone'])->toBe('+243815698378');
     });
 
+    it('pagine par curseur : taille de page, total, page suivante puis précédente', function () {
+        $url = "/v1/campaigns/{$this->campaign->ulid}/calls?per_page=10";
+        foreach (range(1, 9) as $i) {
+            resultsCall($this->campaign, $this->laure, '+24382000000'.$i, CallOutcome::Refused);
+        }
+        resultsLogin($this->supervisor);
+
+        $first = $this->getJson($url)->assertOk()->assertJsonCount(10, 'data')->assertJsonPath('meta.total', 13)->json();
+        $second = $this->getJson($url.'&cursor='.$first['meta']['next_cursor'])->assertOk()->assertJsonCount(3, 'data')->assertJsonPath('meta.next_cursor', null)->json();
+        expect(array_intersect(array_column($first['data'], 'id'), array_column($second['data'], 'id')))->toBe([]);
+    });
+
+    it('le total suit les filtres et le périmètre ; 🛡️ taille de page en liste blanche', function () {
+        $url = "/v1/campaigns/{$this->campaign->ulid}/calls";
+        $this->getJson("{$url}?outcome=completed")->assertJsonPath('meta.total', 2);
+        foreach (['5000', '0', '-1', 'x'] as $size) {
+            $this->getJson("{$url}?per_page={$size}")->assertUnprocessable();
+        }
+        resultsLogin($this->esther);
+        $this->getJson($url)->assertJsonPath('meta.total', 2);
+    });
+
     it('filtre par agent et par issue', function () {
         $this->getJson("/v1/campaigns/{$this->campaign->ulid}/calls?agent={$this->laure->ulid}")->assertJsonCount(2, 'data');
         $this->getJson("/v1/campaigns/{$this->campaign->ulid}/calls?outcome=completed")->assertJsonCount(2, 'data');
         $this->getJson("/v1/campaigns/{$this->campaign->ulid}/calls?outcome=nimporte")->assertUnprocessable();
     });
 
-    it('🛡️ un agent ne liste pas les appels de la campagne', function () {
+    it('🛡️ un agent ne liste que SES appels de la campagne (jamais ceux de ses collègues)', function () {
         resultsLogin($this->esther);
 
-        $this->getJson("/v1/campaigns/{$this->campaign->ulid}/calls")->assertForbidden();
+        $names = array_column(array_column($this->getJson("/v1/campaigns/{$this->campaign->ulid}/calls")->assertOk()->json('data'), 'agent'), 'name');
+
+        expect($names)->toBe(['Esther Lemande', 'Esther Lemande']);
     });
 });
 
@@ -198,12 +222,64 @@ describe('export Excel', function () {
         }
         $reader->close();
 
-        expect($rows[0])->toContain('Agent', 'Téléphone', 'Issue', 'Accord ?', 'Raison', 'Note')
-            ->and($rows[1])->toContain('Esther Lemande', 'Entretien abouti', 'Oui', 'SMS non reçu');
+        // Disposition du fichier de référence (« CAMPAGNE RNPS DETRACTOR(1-49).xlsx ») : une ligne par appel, une colonne par question.
+        expect($rows)->toHaveCount(3)
+            ->and($rows[0])->toBe(['ID', 'Heure de début', 'Heure de fin', 'Durée', 'NOM DE L\'AGENT', 'Nom du client', 'Numéro de téléphone',
+                'Accord ?', 'Raison', 'Note', 'Issue', 'Rappel prévu', 'Ticket', 'Notes'])
+            ->and($rows[1][0])->toBe(1)
+            ->and($rows[2][0])->toBe(2)
+            // Vraies dates Excel, à l'heure de l'entreprise.
+            ->and($rows[1][1])->toBeInstanceOf(DateTimeInterface::class)
+            ->and($rows[1][1]->format('d/m/Y H:i'))->toBe('23/11/2026 09:55')
+            ->and($rows[1][2]->format('d/m/Y H:i'))->toBe('23/11/2026 10:00')
+            ->and(array_slice($rows[1], 4, 7))->toBe(['Esther Lemande', 'Abonné 378', '+243 815 698 378', 'Oui', 'SMS non reçu', 9, 'Entretien abouti']);
     });
 
-    it('🛡️ export réservé à campaigns.export, fichier privé à son auteur', function () {
+    it('met en forme comme le fichier de référence : en-tête filtrable et figé', function () {
+        Storage::fake(CampaignExport::DISK);
+        Queue::fake();
+        $this->postJson("/v1/campaigns/{$this->campaign->ulid}/exports")->assertStatus(202);
+        (new GenerateCampaignExport(CampaignExport::query()->sole()->id))->handle(app(CampaignExporter::class));
+
+        $zip = new ZipArchive;
+        $zip->open(Storage::disk(CampaignExport::DISK)->path(CampaignExport::query()->sole()->path));
+        $sheet = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
+        $styles = (string) $zip->getFromName('xl/styles.xml');
+        $zip->close();
+
+        expect($sheet)->toContain('<autoFilter ref="A1:N5"')->toContain('state="frozen"')
+            ->and(strtoupper($styles))->toContain('4472C4')->toContain('D9E1F2');
+    });
+
+    it('nomme le fichier d\'après la campagne et le nombre d\'appels', function () {
+        Storage::fake(CampaignExport::DISK);
+        $this->campaign->forceFill(['name' => 'RNPS / Détracteurs'])->save();
+        $id = $this->postJson("/v1/campaigns/{$this->campaign->ulid}/exports")->json('data.id');
+
+        $disposition = $this->get("/v1/campaigns/{$this->campaign->ulid}/exports/{$id}/download")->assertOk()->headers->get('Content-Disposition');
+        expect(rawurldecode($disposition))->toContain('RNPS - Détracteurs (1-4).xlsx')->not->toContain('/');
+    });
+
+    it('un agent exporte tous SES appels, 🛡️ jamais ceux d\'un collègue même en les demandant', function () {
+        Storage::fake(CampaignExport::DISK);
         resultsLogin($this->esther);
+        $id = $this->postJson("/v1/campaigns/{$this->campaign->ulid}/exports", ['agent' => $this->laure->ulid])->assertStatus(202)->json('data.id');
+
+        expect(CampaignExport::query()->sole()->filters['agent'])->toBe($this->esther->ulid);
+        $this->getJson("/v1/campaigns/{$this->campaign->ulid}/exports/{$id}")->assertJsonPath('data.row_count', 2);
+        $this->get("/v1/campaigns/{$this->campaign->ulid}/exports/{$id}/download")->assertOk();
+        resultsLogin($this->laure);
+        $this->getJson("/v1/campaigns/{$this->campaign->ulid}/exports/{$id}")->assertNotFound();
+    });
+
+    it('🛡️ pilotage sans campaigns.export refusé, agent d\'une autre équipe 404, fichier privé à son auteur', function () {
+        $outsider = userWithRole('agent', ['team_id' => Team::factory()->create()->id]);
+        resultsLogin($outsider);
+        $this->postJson("/v1/campaigns/{$this->campaign->ulid}/exports")->assertNotFound();
+
+        $restricted = userWithRole('agent', ['team_id' => $this->team->id]);
+        $restricted->givePermissionTo('campaigns.manage');
+        resultsLogin($restricted);
         $this->postJson("/v1/campaigns/{$this->campaign->ulid}/exports")->assertForbidden();
 
         resultsLogin($this->supervisor);

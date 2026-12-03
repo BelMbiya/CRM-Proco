@@ -43,13 +43,17 @@ export function useUpdateSettings() {
   });
 }
 
+/** Logo du thème clair, ou du thème sombre (texte clair). */
+export type LogoVariant = "light" | "dark";
+
 export function useUploadLogo() {
   const after = useAfterChange();
 
   return useMutation({
-    mutationFn: (file: File) => {
+    mutationFn: ({ file, variant }: { file: File; variant: LogoVariant }) => {
       const form = new FormData();
       form.append("logo", file);
+      form.append("variant", variant);
 
       return unwrap(
         api.POST("/settings/logo", {
@@ -66,7 +70,7 @@ export function useRemoveLogo() {
   const after = useAfterChange();
 
   return useMutation({
-    mutationFn: () => unwrap(api.DELETE("/settings/logo")),
+    mutationFn: (variant: LogoVariant) => unwrap(api.DELETE("/settings/logo", { params: { query: { variant } } })),
     onSuccess: after,
   });
 }

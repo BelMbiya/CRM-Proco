@@ -15,7 +15,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -73,13 +72,21 @@ class CampaignExportController extends Controller
 
         return Storage::disk(CampaignExport::DISK)->download(
             $file->path,
-            sprintf('campagne-%s-%s.xlsx', Str::slug($campaign->name), $file->created_at->format('Y-m-d-His')),
+            $this->filename($campaign, (int) $file->row_count),
             [
                 'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                 'X-Content-Type-Options' => 'nosniff',
                 'Cache-Control' => 'private, no-store',
             ],
         );
+    }
+
+    /** « Nom de la campagne (1-49).xlsx », comme le fichier de référence ; caractères interdits remplacés. */
+    private function filename(Campaign $campaign, int $rows): string
+    {
+        $name = trim((string) preg_replace('/[\\\\\/:*?"<>|%\x00-\x1f]+/', '-', $campaign->name));
+
+        return sprintf('%s (%s).xlsx', $name, $rows > 1 ? "1-{$rows}" : $rows);
     }
 
     /** 🛡️ Un export appartient à son auteur : celui d'un autre répond 404 (pas d'énumération). */

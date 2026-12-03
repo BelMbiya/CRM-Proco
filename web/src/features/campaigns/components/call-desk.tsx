@@ -14,7 +14,7 @@ import {
   UserRoundCheckIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useCustomerLanguages } from "@/components/brand/branding-context";
@@ -41,6 +41,7 @@ import { isApiError } from "@/lib/api/errors";
 import { can } from "@/lib/auth/permissions";
 import { readDraft, useDraftWriter } from "@/lib/drafts";
 import { useShortcuts } from "@/lib/keyboard/use-shortcuts";
+import { pdfErrorMessage } from "@/lib/pdf/pdfmake";
 import { cn } from "@/lib/utils";
 
 import {
@@ -56,16 +57,39 @@ import {
   OUTCOMES,
   answersForSubmit,
   flattenVariables,
-  missingRequired,
+  BETWEEN_CALLS_SECONDS,
+  type CallOrigin,
+  shouldChain,
+  callGuidance,
   suggestOutcome,
   ticketSuggested,
   toOutcomeAnswers,
 } from "../call";
 import { type Answers, renderScript, visibleQuestions } from "../definition";
 
+import { CallHistory } from "./call-history";
+import { NextCallCountdown } from "./next-call-countdown";
 import { CallQuestion } from "./call-question";
+import { DialForm } from "./dial-form";
 
-type Idle = { kind: "ready" } | { kind: "empty"; nextDueAt: string | null } | { kind: "blocked"; message: string };
+type Idle =
+  | { kind: "ready" }
+  | { kind: "empty"; nextDueAt: string | null }
+  | { kind: "blocked"; message: string }
+  /** Pause courte entre deux appels enchaînés (compte à rebours, annulable). */
+  | { kind: "between"; deadline: number };
+
+// Clé renouvelée : l'ancienne (« on » par défaut) ne doit pas réactiver l'enchaînement.
+const CHAIN_KEY = "crm:call-desk:auto-next";
+
+/** Enchaînement : désactivé tant que l'agent ne l'a pas choisi, puis mémorisé dans ce navigateur. */
+function readChain(): boolean {
+  try {
+    return window.localStorage.getItem(CHAIN_KEY) === "on";
+  } catch {
+    return false;
+  }
+}
 type Draft = { answers: Answers; notes: string; outcome: CallOutcome | null };
 
 const timeFormat = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
@@ -94,7 +118,11 @@ function CallTimer({ since }: { since: number }) {
   const seconds = Math.max(0, Math.floor((now - since) / 1000));
 
   return (
-    <span className="font-mono tabular-nums" aria-label="Durée de l'appel">
+    <span
+      className="font-mono tabular-nums"
+      title="Temps passé sur cette fiche"
+      aria-label="Temps passé sur cette fiche"
+    >
       {String(Math.floor(seconds / 60)).padStart(2, "0")}:{String(seconds % 60).padStart(2, "0")}
     </span>
   );
@@ -116,6 +144,10 @@ export function CallDesk({ campaignId }: { campaignId: string }) {
 
   const [idle, setIdle] = useState<Idle>({ kind: "ready" });
   const [session, setSession] = useState<CallSession | null>(null);
+  /** D'où vient l'appel ouvert : un numéro saisi à la main n'enchaîne jamais. */
+  const [origin, setOrigin] = useState<CallOrigin>("list");
+  /** Un numéro est en cours de saisie : c'est lui que l'agent veut appeler, pas le suivant de la liste. */
+  const [typing, setTyping] = useState(false);
   const [startedAt, setStartedAt] = useState(0);
   const [answers, setAnswers] = useState<Answers>({});
   const [notes, setNotes] = useState("");
@@ -125,7 +157,16 @@ export function CallDesk({ campaignId }: { campaignId: string }) {
   const [customer, setCustomer] = useState<{ id: string; name: string; language: string | null } | null>(null);
   const languages = useCustomerLanguages();
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [chain, setChain] = useState(true);
+  const [chain, setChainState] = useState(readChain);
+  const setChain = (value: boolean) => {
+    setChainState(value);
+    try {
+      window.localStorage.setItem(CHAIN_KEY, value ? "on" : "off");
+    } catch {
+      // Stockage indisponible (navigation privée) : la préférence vaut pour la session.
+    }
+    if (!value && idle.kind === "between") setIdle({ kind: "ready" });
+  };
   const [creatingCustomer, setCreatingCustomer] = useState(false);
   const [creatingTicket, setCreatingTicket] = useState(false);
 
@@ -137,10 +178,17 @@ export function CallDesk({ campaignId }: { campaignId: string }) {
   const visible = definition ? visibleQuestions(definition, answers) : [];
   const suggested = definition ? suggestOutcome(definition, answers) : null;
   const chosenOutcome = outcome ?? suggested;
-  const missing = definition ? missingRequired(definition, answers) : [];
+  const guidance = definition ? callGuidance(definition, answers, outcome) : null;
+
+  /** Amène la question manquante au centre de l'écran et y place le focus (clavier : touches 1 à 9). */
+  const goToQuestion = (key: string) => {
+    const element = document.getElementById(`call-q-${key}`);
+    element?.scrollIntoView({ behavior: "smooth", block: "center" });
+    element?.focus({ preventScroll: true });
+  };
   const currentQuestion = visible.find((q) => q.options.length > 0 && answers[q.key] === undefined);
 
-  const start = (data: CallSession) => {
+  const start = (data: CallSession, from: CallOrigin) => {
     const restored = (() => {
       const raw = readDraft(`call:${data.contact.id}`);
       try {
@@ -150,6 +198,7 @@ export function CallDesk({ campaignId }: { campaignId: string }) {
       }
     })();
     setSession(data);
+    setOrigin(from);
     setStartedAt(Date.now());
     setAnswers(restored?.answers ?? {});
     setNotes(restored?.notes ?? "");
@@ -164,11 +213,17 @@ export function CallDesk({ campaignId }: { campaignId: string }) {
     setErrors({});
   };
 
+  // Fin de pause : on appelle le suivant (une seule fois) ; « Rester ici » ou la saisie l'annulent.
+  // Référence stable vers la dernière version de askNext (le compte à rebours ne redémarre pas).
+  const askNextRef = useRef<() => Promise<void>>(async () => {});
+  const elapsed = useCallback(() => void askNextRef.current(), []);
+  const stay = useCallback(() => setIdle((current) => (current.kind === "between" ? { kind: "ready" } : current)), []);
+
   const askNext = async () => {
     try {
       const result = await next.mutateAsync();
       if (result.data) {
-        start(result.data);
+        start(result.data, "list");
       } else {
         setSession(null);
         setIdle({ kind: "empty", nextDueAt: result.meta?.next_due_at ?? null });
@@ -179,6 +234,10 @@ export function CallDesk({ campaignId }: { campaignId: string }) {
     }
   };
 
+  useEffect(() => {
+    askNextRef.current = askNext;
+  });
+
   const update = (patch: Partial<Draft>) => {
     const value: Draft = { answers, notes, outcome, ...patch };
     if (patch.answers) setAnswers(patch.answers);
@@ -188,7 +247,7 @@ export function CallDesk({ campaignId }: { campaignId: string }) {
   };
 
   const submit = async () => {
-    if (!session || !definition || !chosenOutcome) return;
+    if (!session || !definition || !chosenOutcome || !guidance?.canFinish) return;
     const callback = chosenOutcome === "callback" ? new Date(callbackAt).toISOString() : null;
 
     try {
@@ -210,13 +269,17 @@ export function CallDesk({ campaignId }: { campaignId: string }) {
           label: "PV (PDF)",
           onClick: () =>
             callPv.mutate(recorded.call.id, {
-              onError: () => toast.error("Génération du PV impossible."),
+              onError: (cause) => toast.error(pdfErrorMessage(cause)),
             }),
         },
       });
       setSession(null);
-      setIdle({ kind: "ready" });
-      if (chain) void askNext();
+      // Retour à l'accueil du poste ; pause annulable seulement si l'agent a choisi d'enchaîner.
+      setIdle(
+        shouldChain(chain, origin)
+          ? { kind: "between", deadline: Date.now() + BETWEEN_CALLS_SECONDS * 1000 }
+          : { kind: "ready" },
+      );
     } catch (cause) {
       if (isApiError(cause) && cause.status === 422) {
         const mapped: Record<string, string> = {};
@@ -250,7 +313,13 @@ export function CallDesk({ campaignId }: { campaignId: string }) {
   // Ctrl+Entrée : terminer l'appel (même pendant une saisie).
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && session && chosenOutcome && !finish.isPending) {
+      if (
+        event.key === "Enter" &&
+        (event.ctrlKey || event.metaKey) &&
+        session &&
+        guidance?.canFinish &&
+        !finish.isPending
+      ) {
         event.preventDefault();
         void submit();
       }
@@ -281,7 +350,7 @@ export function CallDesk({ campaignId }: { campaignId: string }) {
         <div className="flex items-center gap-2">
           <Checkbox id="chain-calls" checked={chain} onCheckedChange={(value) => setChain(value === true)} />
           <Label htmlFor="chain-calls" className="text-sm font-normal">
-            Enchaîner les appels
+            Appel suivant automatique (après {BETWEEN_CALLS_SECONDS} s)
           </Label>
         </div>
       </div>
@@ -292,8 +361,9 @@ export function CallDesk({ campaignId }: { campaignId: string }) {
             <CardContent className="grid justify-items-center gap-4">
               <PhoneCallIcon className="size-10 text-muted-foreground" aria-hidden />
               {idle.kind === "empty" ? (
-                <p className="max-w-sm text-muted-foreground">
-                  Aucun appel à passer pour l&apos;instant.
+                <p role="status" className="max-w-sm text-muted-foreground">
+                  Plus aucun contact à appeler dans la liste pour l&apos;instant. Vous pouvez saisir un numéro
+                  ci-dessous.
                   {idle.nextDueAt &&
                     ` Prochain contact disponible vers ${timeFormat.format(new Date(idle.nextDueAt))}.`}
                 </p>
@@ -302,13 +372,29 @@ export function CallDesk({ campaignId }: { campaignId: string }) {
                   <AlertTitle>Appels indisponibles</AlertTitle>
                   <AlertDescription>{idle.message}</AlertDescription>
                 </Alert>
-              ) : (
+              ) : idle.kind === "between" ? null : (
                 <p className="text-muted-foreground">Prêt ? Le prochain numéro vous est réservé, à vous seul.</p>
               )}
-              <Button size="lg" autoFocus disabled={next.isPending} onClick={() => void askNext()}>
-                {next.isPending ? <Spinner data-icon="inline-start" /> : <PhoneIcon data-icon="inline-start" />}
-                Appel suivant
-              </Button>
+              {idle.kind === "between" ? (
+                <NextCallCountdown deadline={idle.deadline} onElapsed={elapsed} onCancel={stay} />
+              ) : (
+                <Button
+                  size="lg"
+                  variant={typing ? "outline" : "default"}
+                  disabled={next.isPending || typing}
+                  onClick={() => void askNext()}
+                >
+                  {next.isPending ? <Spinner data-icon="inline-start" /> : <PhoneIcon data-icon="inline-start" />}
+                  Appel suivant
+                </Button>
+              )}
+              <div className="flex w-full max-w-md items-center gap-3 text-xs text-muted-foreground" aria-hidden>
+                <span className="h-px flex-1 bg-border" />
+                ou saisissez un numéro
+                <span className="h-px flex-1 bg-border" />
+              </div>
+              {/* Toujours disponible : toute action de l'agent arrête le compte à rebours. */}
+              <DialForm campaignId={campaignId} onTyping={setTyping} onOpened={(data) => start(data, "dial")} />
             </CardContent>
           </Card>
 
@@ -341,6 +427,15 @@ export function CallDesk({ campaignId }: { campaignId: string }) {
               </p>
             </CardContent>
           </Card>
+          <div className="lg:col-span-2">
+            <CallHistory
+              campaignId={campaignId}
+              title={can(user, "campaigns.manage") ? "Appels de la campagne" : "Mes appels"}
+              description="Les plus récents d'abord. PV de chaque appel en PDF ou Excel, ou tous en un seul fichier."
+              showAgent={can(user, "campaigns.manage")}
+              exportable={!can(user, "campaigns.manage") || can(user, "campaigns.export")}
+            />
+          </div>
         </div>
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
@@ -360,17 +455,13 @@ export function CallDesk({ campaignId }: { campaignId: string }) {
                 >
                   {session.contact.phone_display}
                 </a>
+                <p className="text-xs text-muted-foreground">
+                  Composez ce numéro sur votre téléphone. Le CRM guide l&apos;entretien et l&apos;enregistre.
+                </p>
                 <div className="flex gap-2">
-                  <Button asChild size="sm" className="flex-1">
-                    <a href={`tel:${session.contact.phone}`}>
-                      <PhoneIcon data-icon="inline-start" />
-                      Appeler
-                    </a>
-                  </Button>
                   <Button
                     size="sm"
-                    variant="outline"
-                    aria-label="Copier le numéro"
+                    className="flex-1"
                     onClick={() =>
                       navigator.clipboard
                         .writeText(session.contact.phone)
@@ -378,7 +469,14 @@ export function CallDesk({ campaignId }: { campaignId: string }) {
                         .catch(() => toast.error("Copie impossible."))
                     }
                   >
-                    <CopyIcon />
+                    <CopyIcon data-icon="inline-start" />
+                    Copier le numéro
+                  </Button>
+                  {/* Raccourci pour un poste équipé (softphone, téléphone relié) : ouvre l'application d'appel. */}
+                  <Button asChild size="sm" variant="outline" aria-label="Ouvrir dans l'application téléphone">
+                    <a href={`tel:${session.contact.phone}`}>
+                      <PhoneIcon />
+                    </a>
                   </Button>
                 </div>
               </CardContent>
@@ -406,6 +504,9 @@ export function CallDesk({ campaignId }: { campaignId: string }) {
                       {customer.name}
                       <ExternalLinkIcon className="size-3.5" aria-label="(nouvel onglet)" />
                     </Link>
+                    {session.customer?.name_pending && session.customer.id === customer.id && (
+                      <p className="text-muted-foreground">Nom à compléter sur la fiche.</p>
+                    )}
                     {/* Langue enregistrée lors d'un appel précédent : l'agent salue dans la bonne langue. */}
                     <p className="flex items-center gap-1.5 text-muted-foreground">
                       <LanguagesIcon className="size-3.5" aria-hidden />
@@ -545,13 +646,21 @@ export function CallDesk({ campaignId }: { campaignId: string }) {
                 )}
 
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-xs text-muted-foreground">
-                    {chosenOutcome === "completed" && missing.length > 0
-                      ? `${missing.length} réponse${missing.length > 1 ? "s" : ""} obligatoire${missing.length > 1 ? "s" : ""} manquante${missing.length > 1 ? "s" : ""}.`
-                      : suggested && outcome === null
-                        ? "Issue proposée d'après les réponses : vous pouvez la changer."
-                        : "Choisissez l'issue de l'appel."}
-                  </p>
+                  <div className="grid gap-1" role="status">
+                    <p className={cn("text-xs", guidance?.missing ? "text-foreground" : "text-muted-foreground")}>
+                      {guidance?.message}
+                    </p>
+                    {guidance?.missing && (
+                      <button
+                        type="button"
+                        onClick={() => goToQuestion(guidance.missing!.key)}
+                        className="w-fit text-left text-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        Aller à la question {guidance.missing.position} :{" "}
+                        {renderScript(guidance.missing.label, variables)}
+                      </button>
+                    )}
+                  </div>
                   <div className="flex items-center gap-2">
                     <Button
                       variant="ghost"
@@ -571,7 +680,7 @@ export function CallDesk({ campaignId }: { campaignId: string }) {
                     >
                       Rendre sans appeler
                     </Button>
-                    <Button disabled={!chosenOutcome || finish.isPending} onClick={() => void submit()}>
+                    <Button disabled={!guidance?.canFinish || finish.isPending} onClick={() => void submit()}>
                       {finish.isPending && <Spinner data-icon="inline-start" />}
                       Terminer l&apos;appel
                       <Kbd className="ml-1 hidden md:inline-flex">Ctrl ↵</Kbd>

@@ -229,6 +229,9 @@ export function SlaSettingsCard({ settings, editable }: { settings: CompanySetti
 
         <fieldset disabled={!editable} className="grid gap-3">
           <legend className="mb-2 font-medium">Délais cibles (heures ouvrées)</legend>
+          <p className="text-sm text-muted-foreground">
+            Un ticket ouvert par téléphone compte comme première réponse dès son ouverture.
+          </p>
           <div className="overflow-hidden rounded-lg border">
             <Table>
               <TableHeader>

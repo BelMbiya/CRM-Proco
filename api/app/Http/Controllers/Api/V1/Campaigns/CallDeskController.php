@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Campaigns;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Campaigns\DialNumberRequest;
 use App\Http\Requests\Campaigns\RecordCallOutcomeRequest;
 use App\Http\Resources\Campaigns\CallSessionResource;
 use App\Http\Resources\Campaigns\CampaignContactResource;
@@ -28,7 +29,7 @@ class CallDeskController extends Controller
      * (ses rappels échus d'abord). `data` vaut null quand rien n'est à appeler pour l'instant
      * (`meta.next_due_at` : prochaine échéance connue).
      *
-     * @response array{data: array{contact: array{id: string, phone: string, phone_display: string, name: string|null, attempt: int, max_attempts: int, is_callback: bool, last_outcome: string|null, reserved_until: string|null}, customer: array{id: string, name: string, preferred_language: string|null, tickets: list<array{id: string, reference: string, subject: string, status: array{value: string, label: string}, created_at: string}>}|null, questionnaire: array{version_id: string, definition: array{intro: string|null, closing: string|null, questions: list<array{key: string, type: 'single_choice'|'multiple_choice'|'short_text'|'long_text'|'number'|'date'|'nps', label: string, help: string|null, required: bool, options: list<array{key: string, label: string, action: 'end_call'|'callback'|'create_ticket'|'out_of_target'|null, profile_value?: string|null}>, min: float|null, max: float|null, visible_if: array{question: string, equals: list<string>}|null, profile_field?: 'preferred_language'|null}>}}|null, variables: array{client: array{nom: string|null, telephone: string, langue: string|null}, agent: array{nom: string, prenom: string}, campagne: array{nom: string, periode: string|null}, commanditaire: string|null}}|null, meta?: array{reason: 'nothing_due', next_due_at: string|null}}
+     * @response array{data: array{contact: array{id: string, phone: string, phone_display: string, name: string|null, attempt: int, max_attempts: int, is_callback: bool, last_outcome: string|null, reserved_until: string|null}, customer: array{id: string, name: string, name_pending: bool, preferred_language: string|null, tickets: list<array{id: string, reference: string, subject: string, status: array{value: string, label: string}, created_at: string}>}|null, questionnaire: array{version_id: string, definition: array{intro: string|null, closing: string|null, questions: list<array{key: string, type: 'single_choice'|'multiple_choice'|'short_text'|'long_text'|'number'|'date'|'nps', label: string, help: string|null, required: bool, options: list<array{key: string, label: string, action: 'end_call'|'callback'|'create_ticket'|'out_of_target'|null, profile_value?: string|null}>, min: float|null, max: float|null, visible_if: array{question: string, equals: list<string>}|null, profile_field?: 'preferred_language'|null}>}}|null, variables: array{client: array{nom: string|null, telephone: string, langue: string|null}, agent: array{nom: string, prenom: string}, campagne: array{nom: string, periode: string|null}, commanditaire: string|null}}|null, meta?: array{reason: 'nothing_due', next_due_at: string|null}}
      */
     public function next(Request $request, Campaign $campaign): JsonResponse
     {
@@ -44,6 +45,21 @@ class CallDeskController extends Controller
             ]]);
         }
 
+        $campaign->loadMissing('questionnaireVersion');
+
+        return (new CallSessionResource($contact->load('customer'), $campaign, $agent))->response();
+    }
+
+    /**
+     * Saisir un numéro : hors liste ou donné par le client. Ajouté à la campagne au besoin et
+     * ouvert pour l'agent (même réponse qu'« Appel suivant »).
+     *
+     * @response array{data: array{contact: array{id: string, phone: string, phone_display: string, name: string|null, attempt: int, max_attempts: int, is_callback: bool, last_outcome: string|null, reserved_until: string|null}, customer: array{id: string, name: string, name_pending: bool, preferred_language: string|null, tickets: list<array{id: string, reference: string, subject: string, status: array{value: string, label: string}, created_at: string}>}|null, questionnaire: array{version_id: string, definition: array{intro: string|null, closing: string|null, questions: list<array{key: string, type: 'single_choice'|'multiple_choice'|'short_text'|'long_text'|'number'|'date'|'nps', label: string, help: string|null, required: bool, options: list<array{key: string, label: string, action: 'end_call'|'callback'|'create_ticket'|'out_of_target'|null, profile_value?: string|null}>, min: float|null, max: float|null, visible_if: array{question: string, equals: list<string>}|null, profile_field?: 'preferred_language'|null}>}}|null, variables: array{client: array{nom: string|null, telephone: string, langue: string|null}, agent: array{nom: string, prenom: string}, campagne: array{nom: string, periode: string|null}, commanditaire: string|null}}}
+     */
+    public function dial(DialNumberRequest $request, Campaign $campaign): JsonResponse
+    {
+        $agent = $this->agent($request);
+        $contact = $this->desk->dial($agent, $campaign, $request->phone(), $request->contactName());
         $campaign->loadMissing('questionnaireVersion');
 
         return (new CallSessionResource($contact->load('customer'), $campaign, $agent))->response();

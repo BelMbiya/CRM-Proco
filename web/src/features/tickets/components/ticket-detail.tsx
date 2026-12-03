@@ -155,7 +155,12 @@ function TicketFacts({ ticket }: { ticket: Ticket }) {
             </Fact>
             <Fact label="Première réponse">
               {ticket.first_response_at ? (
-                <time dateTime={ticket.first_response_at}>{formatDateTime(ticket.first_response_at)}</time>
+                <>
+                  <time dateTime={ticket.first_response_at}>{formatDateTime(ticket.first_response_at)}</time>
+                  {ticket.channel.value === "phone" && ticket.first_response_at === ticket.created_at && (
+                    <span className="block text-xs text-muted-foreground">À l&apos;ouverture, par téléphone</span>
+                  )}
+                </>
               ) : ticket.sla ? (
                 <SlaIndicator clock={ticket.sla.first_response} />
               ) : (
@@ -187,7 +192,7 @@ function TicketFacts({ ticket }: { ticket: Ticket }) {
 
 /**
  * Fiche ticket : en-tête (référence, statut), actions autorisées par l'API, description,
- * réponse / note interne, chronologie complète ; colonne latérale client et détails.
+ * échange client / note interne, chronologie complète ; colonne latérale client et détails.
  */
 export function TicketDetail({ id }: { id: string }) {
   const ticket = useQuery(ticketQuery(id));

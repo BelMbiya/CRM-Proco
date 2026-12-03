@@ -148,6 +148,21 @@ class ProblemException extends HttpException
         );
     }
 
+    public static function callInProgress(): self
+    {
+        return new self(409, 'call-in-progress', 'Un appel est déjà ouvert.', 'Concluez ou rendez l\'appel en cours avant d\'en ouvrir un autre.');
+    }
+
+    public static function contactInProgress(): self
+    {
+        return new self(409, 'contact-in-progress', 'Numéro en cours d\'appel.', 'Un collègue appelle déjà ce numéro.');
+    }
+
+    public static function contactClosed(string $status): self
+    {
+        return new self(409, 'contact-closed', 'Numéro déjà traité.', "Ce numéro est clos dans cette campagne ({$status}) : il n'est plus rappelé.");
+    }
+
     public static function contactExists(): self
     {
         return new self(409, 'contact-exists', 'Numéro déjà dans la liste.', 'Ce numéro figure déjà dans la liste de cette campagne.');

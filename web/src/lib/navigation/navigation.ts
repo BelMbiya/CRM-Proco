@@ -1,6 +1,7 @@
 import {
   ActivityIcon,
   ChartColumnIcon,
+  ChartPieIcon,
   ClipboardListIcon,
   FolderTreeIcon,
   HomeIcon,
@@ -100,6 +101,14 @@ export const NAVIGATION: NavGroup[] = [
         permission: "campaigns.view",
         available: true,
         keywords: ["appels sortants", "sondage", "enquête", "rnps", "relance"],
+      },
+      {
+        label: "Statistiques d'appels",
+        href: "/campagnes/statistiques",
+        icon: ChartPieIcon,
+        permission: "campaigns.view",
+        available: true,
+        keywords: ["statistiques", "agents", "productivité", "résultats", "taux", "campagne"],
       },
       {
         label: "Questionnaires",

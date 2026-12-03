@@ -1,6 +1,6 @@
 "use client";
 
-import { FileIcon, HistoryIcon, LockIcon, MessageSquareIcon, PaperclipIcon, SendIcon, XIcon } from "lucide-react";
+import { FileIcon, HistoryIcon, LockIcon, MessageSquareIcon, PaperclipIcon, SaveIcon, XIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -24,7 +24,7 @@ type Draft = { body: string; internal: boolean };
 
 /**
  * Le brouillon garde le texte ET son type : une note interne restaurée ne doit jamais
- * redevenir, par défaut, une réponse visible du client.
+ * redevenir, par défaut, un échange qui figure au PV.
  */
 function restoreDraft(ticketId: string): Draft | null {
   const raw = readDraft(`comment:${ticketId}`);
@@ -46,10 +46,10 @@ function restoreDraft(ticketId: string): Draft | null {
 }
 
 /**
- * Saisie d'une réponse (échange avec le client) ou d'une note interne (équipe), avec pièces
+ * Compte rendu d'un échange avec le client (rien ne lui est envoyé) ou note interne (équipe), avec pièces
  * jointes facultatives. `R` place le curseur dans la zone de saisie ; le texte est conservé
- * localement (brouillon) jusqu'à l'envoi. La distinction publique / interne est visible avant l'envoi (couleur +
- * cadenas). Ctrl+Entrée envoie. Les fichiers partent après le message et lui sont rattachés ;
+ * localement (brouillon) jusqu'à l'enregistrement. La distinction échange / note est visible avant (couleur +
+ * cadenas). Ctrl+Entrée enregistre. Les fichiers partent après le message et lui sont rattachés ;
  * sans texte, ils sont joints directement au ticket.
  */
 export function CommentComposer({ ticketId }: { ticketId: string }) {
@@ -123,7 +123,7 @@ export function CommentComposer({ ticketId }: { ticketId: string }) {
       setError(null);
       if (created || failed.length < files.length) {
         toast.success(
-          created ? (internal ? "Note interne ajoutée." : "Réponse ajoutée.") : "Fichiers joints au ticket.",
+          created ? (internal ? "Note interne ajoutée." : "Échange client enregistré.") : "Fichiers joints au ticket.",
         );
       }
     } catch (cause) {
@@ -148,7 +148,7 @@ export function CommentComposer({ ticketId }: { ticketId: string }) {
     >
       <div role="radiogroup" aria-label="Type de message" className="flex gap-1">
         {[
-          { value: false, label: "Réponse", icon: MessageSquareIcon },
+          { value: false, label: "Échange client", icon: MessageSquareIcon },
           { value: true, label: "Note interne", icon: LockIcon },
         ].map((option) => (
           <button
@@ -176,10 +176,10 @@ export function CommentComposer({ ticketId }: { ticketId: string }) {
         <Textarea
           ref={textarea}
           aria-keyshortcuts="R"
-          aria-label={internal ? "Note interne" : "Réponse"}
+          aria-label={internal ? "Note interne" : "Échange client"}
           rows={3}
           maxLength={MAX_LENGTH}
-          placeholder={internal ? "Visible uniquement par l'équipe…" : "Échange avec le client, action réalisée…"}
+          placeholder={internal ? "Visible uniquement par l'équipe…" : "Ce qui a été dit au client ou fait pour lui…"}
           value={body}
           aria-invalid={error ? true : undefined}
           className="resize-y bg-background"
@@ -195,6 +195,11 @@ export function CommentComposer({ ticketId }: { ticketId: string }) {
           }}
         />
         <FieldError>{error}</FieldError>
+        {!internal && (
+          <p className="text-xs text-muted-foreground">
+            Compte rendu conservé dans le ticket et son PV. Rien n&apos;est envoyé au client.
+          </p>
+        )}
         {showRestored && (
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <HistoryIcon className="size-3.5" aria-hidden />
@@ -263,12 +268,12 @@ export function CommentComposer({ ticketId }: { ticketId: string }) {
             Joindre
           </Button>
           <span className="hidden items-center gap-1 text-xs text-muted-foreground md:flex">
-            <Kbd>Ctrl</Kbd> + <Kbd>Entrée</Kbd> pour envoyer
+            <Kbd>Ctrl</Kbd> + <Kbd>Entrée</Kbd> pour enregistrer
           </span>
         </div>
         <Button type="submit" size="sm" disabled={sending}>
-          {sending ? <Spinner data-icon="inline-start" /> : <SendIcon data-icon="inline-start" />}
-          {internal ? "Ajouter la note" : "Envoyer"}
+          {sending ? <Spinner data-icon="inline-start" /> : <SaveIcon data-icon="inline-start" />}
+          {internal ? "Ajouter la note" : "Enregistrer"}
         </Button>
       </div>
     </form>

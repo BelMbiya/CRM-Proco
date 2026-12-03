@@ -44,8 +44,10 @@ class ContactListImporter
             $report = $this->read($import, $path)->toAttributes();
 
             $recognized = DB::update(
-                'UPDATE campaign_contacts c SET customer_id = p.customer_id, updated_at = now()
-                 FROM customer_phones p WHERE c.import_id = ? AND c.customer_id IS NULL AND p.phone = c.phone',
+                // Numéro connu : fiche liée et nom de la fiche (il fait foi sur celui du fichier, sauf nom provisoire). Une seule requête.
+                'UPDATE campaign_contacts c SET customer_id = p.customer_id, name = CASE WHEN cu.name_pending THEN c.name ELSE left(cu.name, 120) END, updated_at = now()
+                 FROM customer_phones p JOIN customers cu ON cu.id = p.customer_id
+                 WHERE c.import_id = ? AND c.customer_id IS NULL AND p.phone = c.phone',
                 [$import->id],
             );
 

@@ -1,23 +1,21 @@
 /*
- * Panneau de marque des écrans d'authentification : dégradé construit depuis la couleur
- * de l'instance (--brand), avec une trame discrète. Le texte blanc reste lisible car l'API
- * impose un contraste ≥ 4,5:1 entre la couleur de marque et le blanc.
+ * Panneau de marque des écrans d'authentification : photo d'un poste d'appel sous un voile bleu
+ * nuit tiré de la couleur de l'instance (--brand), plus sombre en bas où se trouve le texte, et
+ * halo d'accent en haut à gauche (même signature que les boutons). Le voile garantit la lisibilité
+ * du texte blanc et du logo du thème sombre, quelle que soit la photo.
  */
 .auth-panel {
-  background-color: var(--brand);
+  background-color: oklch(from var(--brand) 0.22 calc(c * 0.7) h);
   background-image:
-    radial-gradient(120% 80% at 0% 0%, color-mix(in oklch, white 14%, transparent) 0%, transparent 55%),
-    radial-gradient(90% 70% at 100% 100%, color-mix(in oklch, black 28%, transparent) 0%, transparent 60%);
-}
-
-.auth-panel::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(to right, color-mix(in oklch, white 7%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in oklch, white 7%, transparent) 1px, transparent 1px);
-  background-size: 40px 40px;
-  mask-image: radial-gradient(ellipse at 30% 40%, black 10%, transparent 70%);
-  pointer-events: none;
+    radial-gradient(110% 75% at 0% 0%, color-mix(in oklch, var(--brand-accent) 28%, transparent) 0%, transparent 55%),
+    linear-gradient(
+      180deg,
+      oklch(from var(--brand) 0.2 calc(c * 0.7) h / 0.72) 0%,
+      oklch(from var(--brand) 0.18 calc(c * 0.7) h / 0.62) 40%,
+      oklch(from var(--brand) 0.14 calc(c * 0.6) h / 0.94) 100%
+    ),
+    url("/images/auth/connexion.webp");
+  background-size: auto, auto, cover;
+  background-position: center, center, center;
+  background-repeat: no-repeat;
 }

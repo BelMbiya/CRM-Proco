@@ -1,9 +1,9 @@
 # Rapport de fin de phase 3 — Campagnes d'appels sortants, questionnaires, PV et pilotage
 
-> Périmètre : US-3.1 à US-3.9 (`docs/phase-3-user-stories.md`).
+> Périmètre : US-3.1 à US-3.14 (`docs/phase-3-user-stories.md`).
 > Branche `feat/phase-1-tickets` : étapes 1-2 commitées (57cd088, 184468f), étapes 3 à 5, concepteur rapide
 > et US-3.9 **non commités** à la date du rapport.
-> Contrôles au 2026-11-24 : **845 tests Pest** (PostgreSQL 17, 2 719 assertions), **295 tests Vitest**,
+> Contrôles au 2026-12-01 : **941 tests Pest** (PostgreSQL 17), **376 tests Vitest**,
 > Larastan niveau 8 sans erreur, Pint, TypeScript strict, ESLint et Prettier propres,
 > `composer audit` et `npm audit` sans vulnérabilité.
 > Vérification visuelle connectée : **à faire** (connexion dans le navigateur intégré).
@@ -23,6 +23,11 @@
 | 3.7 Exports | Excel des résultats en file (une colonne par question, anti-injection de formules), lien 24 h, purge horaire |
 | 3.8 Pilotage | Indicateurs, répartition des réponses par question, productivité par agent, appels filtrés (URL) |
 | 3.9 Langue préférée | Question liée à la fiche client ; liste des langues = paramètre de l'entreprise ; langue affichée au poste d'appel et variable `{client.langue}` |
+| 3.10 Statistiques | `/campagnes/statistiques` : vue d'ensemble, par campagne, par agent, filtres croisés, recherche ; rappel dans Activité (2026-12-01) |
+| 3.11 Export des statistiques | Excel (API, feuilles synthèse / campagnes / agents / jours) et PDF (navigateur), pour le pilotage et pour l'agent (ses chiffres), audités |
+| 3.12 Numéro appelé → client | Job `RegisterCalledCustomer` après commit, nom provisoire à compléter |
+| 3.13 PV Excel individuel | Appel et ticket, même contenu et mêmes droits que le PDF |
+| 3.14 Tous les PV en Excel | Disposition du fichier de référence, agent compris (ses appels) ; historique paginé |
 
 ### US-3.9 en détail
 
@@ -34,7 +39,8 @@
   n'enregistre rien. Le modèle « Langue » arrive déjà lié.
 - **Fin d'appel** : si le client est reconnu, la langue répondue est écrite dans la transaction de l'appel
   (dernier appel l'emporte), auditée (`customer.language-recorded`, avec l'appel pour source) ; rien n'est
-  écrit si la valeur ne change pas, sans client reconnu, sans réponse, ou pour un appel non abouti.
+  écrit si la valeur ne change pas, sans client reconnu, sans réponse, ou si le client n'a pas été joint (un refus ou un rappel avec réponse
+  à la question de langue l'enregistre bien).
 
 ---
 
@@ -99,7 +105,64 @@ dont la date de début est future refusait les appels sans que la fiche le dise.
 - Règle conservée : seuls les membres des équipes affectées passent les appels (productivité et
   audit fiables). Pour appeler soi-même, il faut être rattaché à l'une de ces équipes.
 
-## 7. Configuration
+## 7. Retours d'usage du poste d'appel (2026-11-24)
+
+- **Fin d'appel sans impasse** : la barre d'issue nomme la question obligatoire manquante et y mène
+  d'un clic (`callGuidance`, testée) ; une issue sans entretien se termine sans réponses.
+- **L'appel se passe au téléphone** (pas de liaison au standard, décision du 2026-11-24) : « Copier le
+  numéro » en action principale, chronomètre libellé « temps passé sur la fiche ».
+- **Saisir un numéro** : `POST /v1/campaigns/{id}/calls/dial` — numéro hors liste ou donné par le client,
+  ajouté sans doublon (`ON CONFLICT DO NOTHING`) puis réservé sous verrou ; refus 409 si un appel est
+  déjà ouvert (`call-in-progress`), si un collègue l'appelle (`contact-in-progress` ⚡) ou si le numéro
+  est clos (`contact-closed`) ; mêmes règles de fenêtre qu'« Appel suivant » ; audit `campaign.contact-dialed`.
+- **Historique des appels** : l'agent voit ses appels de la campagne au poste d'appel (« Mes appels »,
+  PV compris) ; le filtre agent lui est imposé côté serveur 🛡️ ; le rapport reste au pilotage.
+
+- **Numéro connu = identité reprise** : saisi au poste d'appel, ajouté à la main ou importé, un numéro
+  présent dans le CRM est lié à sa fiche et prend le nom de la fiche (elle fait foi) ; le formulaire de
+  saisie affiche « Client connu » pendant la frappe.
+
+- **Aucun appel sans décision de l'agent** (2026-12-01) : l'enchaînement est désactivé par défaut et ne
+  s'applique jamais après un numéro saisi à la main ; s'il est activé, une pause de 5 s est annulée par
+  toute action de l'agent ou un onglet masqué (`shouldChain`, `call-desk.test.tsx`).
+
+**Diagrammes UML** (cas d'utilisation et séquences de toutes les fonctionnalités, phases 0 à 3) :
+`docs/diagrammes/` — 65 diagrammes Mermaid, validés par le parseur officiel.
+
+## 8. Statistiques des campagnes et des agents (US-3.10, 2026-12-01)
+
+- **Query Object** (`App\Queries\Campaigns\CampaignStatistics`) : une seule agrégation SQL
+  campagne × agent × issue alimente totaux, lignes et issues — les chiffres concordent par construction.
+  Nombre de requêtes constant ; index BRIN sur `call_attempts.ended_at`.
+- **SRP / OCP** : le contrôleur orchestre, la FormRequest porte filtres et périmètre, la requête calcule ;
+  côté front, `StatsTable` est générique (une colonne = une définition) et `stats.ts` ne contient que des
+  fonctions pures.
+- Définitions : *joints* = abouti, refus, rappel, hors cible ; *non joints* = pas de réponse, occupé,
+  messagerie ; un faux numéro n'est ni l'un ni l'autre. *Taux* = aboutis / appels. *Durée* = temps passé sur
+  la fiche (l'appel réel a lieu hors du CRM). L'équipe est l'équipe **actuelle** de l'agent.
+
+**Export (US-3.11)** — `CampaignStatisticsExporter` (service, écrit dans la réponse : agrégats bornés, pas de file),
+`ExportCampaignStatisticsRequest` hérite des filtres et du périmètre de l'écran (LSP : seul le droit d'export s'ajoute),
+`statsDocument()` (fonction pure, rendue dans le worker). Compteur de débit **propre** (`throttle:…,préfixe`) : sans
+préfixe, Laravel partage un seul compteur par utilisateur entre toutes les routes limitées. Les 11 routes existantes
+concernées ont été corrigées ; `RateLimitIsolationTest` interdit toute limite chiffrée sans préfixe.
+
+**Numéro appelé et PV Excel (US-3.12, US-3.13)** — SRP : `CalledCustomerRegistrar` (fiche) et `CustomerProfileRecorder`
+(langue, extrait de `CallDesk`) ; `AnswerText` et `CampaignContact::displayName()` partagés par les exports, les PV et le
+script (une seule règle de nom). Décision de produit : la règle précédente « aucune fiche créée » est remplacée.
+
+**SLA et canal Téléphone (2026-12-01, décision validée)** — un ticket ouvert par téléphone vaut première réponse dès sa
+création (`TicketChannel::isLiveConversation()`). Non rétroactif ; les indicateurs de première réponse du tableau de bord
+ne sont pas comparables avant et après. Les autres canaux, accueil physique compris, gardent la règle précédente.
+
+**Identité visuelle (2026-12-03)** — logos clair et sombre (`logo_dark_path`, choisi par CSS selon le thème, sans flash),
+couleur d'accent facultative (`accent_color`) ; boutons **principaux en relief** (utilitaire `bevel` : lèvre sombre, reflet,
+foncés au survol, enfoncés au clic) et **secondaires à halo d'accent** partant du coin haut-gauche (`glow`, aussi sur
+les états « choisi » du menu, des pastilles et des onglets) ; connexion : photo d'un poste d'appel sous voile bleu nuit
+(`public/images/auth/connexion.webp`, sans trame) ; thème sombre teinté du bleu nuit de la
+marque, couleur principale éclaircie automatiquement (`oklch(from var(--brand) …)`). Tout reste paramétrable par client.
+
+## 9. Configuration
 
 Aucune nouvelle variable d'environnement. Migration à appliquer : `2026_11_24_090000_add_preferred_language_to_customers`
 (déjà appliquée en développement). Workers nécessaires pour les imports/exports : `high,default` et `database-long` (file `long`).

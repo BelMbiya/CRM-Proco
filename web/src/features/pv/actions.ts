@@ -7,7 +7,8 @@ import { meQuery } from "@/features/auth/api";
 import type { CallRecord, CallRow } from "@/features/campaigns/api";
 import { ticketQuery, ticketTimelineQuery } from "@/features/tickets/api";
 import { api, unwrap } from "@/lib/api/client";
-import { saveBlob } from "@/lib/api/download";
+import { downloadFile, saveBlob } from "@/lib/api/download";
+import { API_URL } from "@/lib/env";
 import { renderPdf } from "@/lib/pdf/render";
 
 import { type PdfContext, callPvDocument, callsBookDocument, ticketPvDocument } from "./documents";
@@ -24,7 +25,7 @@ const slug = (text: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-function usePdfContext(): () => PdfContext {
+export function usePdfContext(): () => PdfContext {
   const branding = useBranding();
   const { data: user } = useQuery(meQuery);
   return () => ({ company: branding.companyName, generatedBy: user?.name ?? "", generatedAt: new Date() });
@@ -56,6 +57,21 @@ export function useCallPv(campaignId: string) {
       const blob = await renderPdf(callPvDocument(record, context()));
       saveBlob(blob, `pv-appel-${slug(record.contact.phone)}-${stamp()}.pdf`);
     },
+  });
+}
+
+/** PV d'un appel en Excel, produit et tracé par l'API (mêmes droits que le PDF). */
+export function useCallPvExcel(campaignId: string) {
+  return useMutation({
+    mutationFn: (callId: string) =>
+      downloadFile(`${API_URL}/v1/campaigns/${campaignId}/calls/${callId}/pv/excel`, "pv-appel.xlsx"),
+  });
+}
+
+/** PV d'un ticket en Excel (notes internes exclues par l'API). */
+export function useTicketPvExcel(ticketId: string) {
+  return useMutation({
+    mutationFn: () => downloadFile(`${API_URL}/v1/tickets/${ticketId}/pv/excel`, "pv-ticket.xlsx"),
   });
 }
 

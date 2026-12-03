@@ -32,7 +32,7 @@ const COLUMNS: { key: Exclude<AgentSortKey, "name">; label: string; hint: string
   { key: "resolved", label: "Résolus", hint: "Tickets passés à « Résolu » par l'agent" },
   { key: "closed", label: "Clos", hint: "Tickets clôturés par l'agent" },
   { key: "created", label: "Créés", hint: "Plaintes saisies" },
-  { key: "replies", label: "Réponses", hint: "Réponses au client, hors notes internes" },
+  { key: "replies", label: "Échanges", hint: "Échanges client consignés, hors notes internes" },
   { key: "open_now", label: "En cours", hint: "Tickets ouverts assignés, maintenant" },
 ];
 

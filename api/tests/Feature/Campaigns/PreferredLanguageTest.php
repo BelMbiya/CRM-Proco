@@ -275,10 +275,10 @@ describe('fin d\'appel', function () {
         'pas de réponse au téléphone' => [[], 'no_answer'],
     ]);
 
-    it('sans client reconnu, la réponse reste dans l\'appel et aucune fiche n\'est créée', function () {
+    it('sans client reconnu, la réponse reste dans l\'appel et suit la fiche créée en arrière-plan', function () {
         $call = languageCall($this->campaign, ['langue' => 'swahili']);
 
-        expect(Customer::query()->count())->toBe(0)
+        expect(Customer::query()->sole()->preferred_language)->toBe('sw')
             ->and($call->answerMap()['langue'])->toBe('swahili');
     });
 

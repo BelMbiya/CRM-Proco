@@ -129,7 +129,7 @@ Puis, depuis `api/` : `composer dev` (serveur, worker, planificateur, Reverb).
 | Codes de récupération | `POST /v1/auth/two-factor/recovery-codes` + carte « Codes de récupération » (codes restants, régénération) | Mot de passe exigé, limite de débit ; **seul le dernier jeu est valable** ; verrou de ligne partagé avec la consommation ⚡ ; audit sans les codes |
 | Rôles | Superviseur et Qualité : plus d'accès aux rôles/permissions ni à l'audit ; gestion des équipes et catégories | Migration `restrict_supervisor_and_quality_roles` pour les bases existantes ; 🛡️ hiérarchie : on ne déplace ni ne désigne un compte de rang supérieur au sien |
 | Tickets non lus | Pastille sur « Tickets », point sur chaque ligne, retrait à l'ouverture | `POST /v1/tickets/{id}/seen` idempotent, limité à mes notifications, 404 hors périmètre ; index partiel `notifications_unread_by_ticket` |
-| Messages | Notification distincte « a répondu » / « a ajouté une note interne » | — |
+| Messages | Notification distincte « a noté un échange client » / « a ajouté une note interne » | — |
 
 Tests : **665 Pest** (2 165 assertions), **209 Vitest**.
 

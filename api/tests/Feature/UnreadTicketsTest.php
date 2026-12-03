@@ -76,7 +76,7 @@ it('une note interne d\'un collègue sur mon ticket le remet dans le compteur, a
     $this->getJson('/v1/notifications/unread-count')->assertJsonPath('data.tickets', [$ticket->ulid]);
     $messages = collect($this->getJson('/v1/notifications')->json('data'))->pluck('message');
     expect($messages)->toContain("{$this->supervisor->name} a ajouté une note interne sur le ticket {$ticket->reference}.")
-        ->toContain("{$this->supervisor->name} a répondu sur le ticket {$ticket->reference}.");
+        ->toContain("{$this->supervisor->name} a noté un échange client sur le ticket {$ticket->reference}.");
 });
 
 it('« vu » est idempotent', function () {

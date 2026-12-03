@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { AlertCircleIcon, ClipboardListIcon, MegaphoneIcon, PlusIcon } from "lucide-react";
+import { AlertCircleIcon, ChartPieIcon, ClipboardListIcon, MegaphoneIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -59,20 +59,28 @@ export function CampaignsPage() {
           manages ? "Appels sortants : questionnaire, équipes et règles de relance." : "Les campagnes de votre équipe."
         }
         actions={
-          manages && (
-            <>
-              <Button asChild variant="outline">
-                <Link href="/campagnes/questionnaires">
-                  <ClipboardListIcon data-icon="inline-start" />
-                  Questionnaires
-                </Link>
-              </Button>
-              <Button onClick={() => setCreating(true)}>
-                <PlusIcon data-icon="inline-start" />
-                Nouvelle campagne
-              </Button>
-            </>
-          )
+          <>
+            <Button asChild variant="outline">
+              <Link href="/campagnes/statistiques">
+                <ChartPieIcon data-icon="inline-start" />
+                Statistiques
+              </Link>
+            </Button>
+            {manages && (
+              <>
+                <Button asChild variant="outline">
+                  <Link href="/campagnes/questionnaires">
+                    <ClipboardListIcon data-icon="inline-start" />
+                    Questionnaires
+                  </Link>
+                </Button>
+                <Button onClick={() => setCreating(true)}>
+                  <PlusIcon data-icon="inline-start" />
+                  Nouvelle campagne
+                </Button>
+              </>
+            )}
+          </>
         }
       />
 

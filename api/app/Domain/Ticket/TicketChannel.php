@@ -13,6 +13,12 @@ enum TicketChannel: string implements HasLabel
     case WalkIn = 'walk_in';
     case Other = 'other';
 
+    /** Le client est en ligne avec l'agent à l'ouverture du ticket : l'ouverture vaut première réponse. */
+    public function isLiveConversation(): bool
+    {
+        return $this === self::Phone;
+    }
+
     public function label(): string
     {
         return match ($this) {

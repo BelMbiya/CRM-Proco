@@ -32,6 +32,7 @@ import { ACTIVITY_PERIODS, canViewTeamActivity, hasOwnActivity } from "../model"
 import { activityHref, useActivityFilters } from "../use-activity-filters";
 
 import { ActivityTabs } from "./activity-tabs";
+import { CampaignCallsSection } from "./campaign-calls-section";
 import { PeriodPicker } from "./period-picker";
 
 const dayFormat = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" });
@@ -121,7 +122,7 @@ export function ActivityPage() {
                 <StatTile label="Clos" value={data.totals.closed} icon={LockIcon} hint="Tickets clôturés" />
                 <StatTile label="Créés" value={data.totals.created} icon={TicketPlusIcon} hint="Plaintes saisies" />
                 <StatTile
-                  label="Réponses au client"
+                  label="Échanges client"
                   value={data.totals.replies}
                   icon={MessageSquareIcon}
                   hint="Hors notes internes"
@@ -154,6 +155,8 @@ export function ActivityPage() {
             )}
           </section>
 
+          {data && <CampaignCallsSection filters={filters} />}
+
           {multiDay && (
             <Card>
               <CardHeader>
@@ -177,7 +180,7 @@ export function ActivityPage() {
           )}
 
           {data && data.totals.resolved + data.totals.closed + data.totals.created + data.totals.replies === 0 && (
-            <p className="text-sm text-muted-foreground">Aucune activité sur cette période.</p>
+            <p className="text-sm text-muted-foreground">Aucun ticket traité sur cette période.</p>
           )}
         </>
       )}

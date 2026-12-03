@@ -184,6 +184,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/campaigns/{campaign}/calls/dial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Saisir un numéro : hors liste ou donné par le client. Ajouté à la campagne au besoin et
+         *     ouvert pour l'agent (même réponse qu'« Appel suivant »)
+         */
+        post: operations["campaigns.calls.dial"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/campaigns/{campaign}/calls/callbacks": {
         parameters: {
             query?: never;
@@ -418,7 +438,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Appels passés, les plus récents d'abord (curseur). Filtres : période, agent, issue */
+        /**
+         * Appels passés, les plus récents d'abord (curseur, `per_page` 10, 20 ou 50 ; `meta.total`). Filtres : période, agent, issue.
+         *     Pilotage : tous les appels ; agent : uniquement les siens
+         */
         get: operations["campaigns.calls.index"];
         put?: never;
         post?: never;
@@ -465,6 +488,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/campaigns/{campaign}/calls/{attempt}/pv/excel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** PV d'un appel en Excel (mêmes droits et même contenu que le PV PDF) */
+        get: operations["campaigns.calls.pv.excel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/campaigns/{campaign}/report": {
         parameters: {
             query?: never;
@@ -476,6 +516,61 @@ export interface paths {
         get: operations["campaigns.report"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/statistics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Statistiques des campagnes d'appels (US-3.10) : totaux, issues, jour par jour, par campagne, par agent
+         * @description Période : `from` / `to` (AAAA-MM-JJ, un an au plus ; défaut : aujourd'hui). Pilotage : toutes les
+         *     campagnes ; agent : uniquement ses propres appels (`contacts` vaut alors `null`).
+         */
+        get: operations["campaigns.statistics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/statistics/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Classeur Excel des statistiques (mêmes filtres que l'écran) */
+        get: operations["campaigns.statistics.export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/statistics/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tracer la génération du PDF des statistiques (produit dans le navigateur) */
+        post: operations["campaigns.statistics.pdf"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1051,7 +1146,7 @@ export interface paths {
         put?: never;
         /** Remplacer le logo (PNG, WebP ou SVG, ≤ 1 Mo) */
         post: operations["settings.logo.store"];
-        /** Retirer le logo */
+        /** Retirer un logo (`variant` : `light` par défaut, ou `dark`) */
         delete: operations["settings.logo.destroy"];
         options?: never;
         head?: never;
@@ -1313,6 +1408,23 @@ export interface paths {
         put?: never;
         /** Tracer la génération du PV d'un ticket (le PDF est produit dans le navigateur). 404 hors périmètre */
         post: operations["tickets.pv"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tickets/{ticket}/pv/excel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** PV d'un ticket en Excel (notes internes exclues, comme le PDF). 404 hors périmètre */
+        get: operations["tickets.pv.excel"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1748,6 +1860,7 @@ export interface components {
             customer: {
                 id: string;
                 name: string;
+                name_pending: boolean;
             } | null;
             /** @description Réponses « clé de question → valeur » (texte, nombre ou liste de clés de choix). */
             answers: {
@@ -1791,6 +1904,7 @@ export interface components {
             customer: {
                 id: string;
                 name: string;
+                name_pending: boolean;
             } | null;
             /** @description Réponses « clé de question → valeur » (texte, nombre ou liste de clés de choix). */
             answers: {
@@ -1996,6 +2110,8 @@ export interface components {
         CustomerResource: {
             id: string;
             name: string;
+            /** @description Nom provisoire (fiche créée après un appel sans nom) : à compléter. */
+            name_pending: boolean;
             email: string | null;
             notes: string | null;
             /** @description Code ISO 639 ; libellé dans la liste `customer_languages` de /v1/branding. */
@@ -2005,6 +2121,29 @@ export interface components {
             created_at: string | null;
             /** Format: date-time */
             updated_at: string | null;
+        };
+        /**
+         * DialNumberRequest
+         * @description Numéro saisi par l'agent au poste d'appel : mêmes règles que l'ajout d'un contact (numéro
+         *     normalisé, nom facultatif), mais réservé à qui passe les appels de la campagne.
+         */
+        DialNumberRequest: {
+            phone: string;
+            name?: string | null;
+        };
+        /**
+         * ExportCampaignStatisticsRequest
+         * @description Export des statistiques : mêmes filtres et même périmètre que l'écran. Le pilotage doit en plus
+         *     détenir `campaigns.export` ; un agent n'exporte que ses propres chiffres (filtre imposé).
+         */
+        ExportCampaignStatisticsRequest: {
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            campaign?: string;
+            agent?: string;
+            team?: string;
         };
         /**
          * ImportContactsRequest
@@ -2211,7 +2350,8 @@ export interface components {
         };
         /**
          * StoreCampaignExportRequest
-         * @description Demander l'export Excel des résultats (mêmes filtres que la liste). Réservé à `campaigns.export`.
+         * @description Demander l'export Excel des appels : mêmes filtres et même périmètre que la liste. Pilotage :
+         *     `campaigns.export` en plus ; agent : uniquement ses propres appels (filtre imposé).
          */
         StoreCampaignExportRequest: {
             /** Format: date */
@@ -2220,6 +2360,9 @@ export interface components {
             to?: string | null;
             agent?: string | null;
             outcome?: components["schemas"]["CallOutcome"] | null;
+            /** @enum {integer} */
+            per_page?: "10" | "20" | "50";
+            cursor?: string;
         };
         /**
          * StoreCampaignRequest
@@ -2637,6 +2780,7 @@ export interface components {
         UpdateSettingsRequest: {
             company_name?: string;
             primary_color?: string;
+            accent_color?: string | null;
             timezone?: string;
             ticket_reference_prefix?: string;
             business_hours?: string[];
@@ -2683,6 +2827,8 @@ export interface components {
          *      4. SVG : assainissement par liste blanche (scripts, événements, liens javascript, entités externes retirés).
          */
         UploadLogoRequest: {
+            /** @enum {string} */
+            variant?: "light" | "dark";
             /**
              * Format: binary
              * @description Maximum file size: 1024 kilobytes.
@@ -3141,6 +3287,7 @@ export interface operations {
                             customer: {
                                 id: string;
                                 name: string;
+                                name_pending: boolean;
                                 preferred_language: string | null;
                                 tickets: {
                                     id: string;
@@ -3211,6 +3358,124 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "campaigns.calls.dial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The campaign ulid */
+                campaign: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DialNumberRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            contact: {
+                                id: string;
+                                phone: string;
+                                phone_display: string;
+                                name: string | null;
+                                attempt: number;
+                                max_attempts: number;
+                                is_callback: boolean;
+                                last_outcome: string | null;
+                                reserved_until: string | null;
+                            };
+                            customer: {
+                                id: string;
+                                name: string;
+                                name_pending: boolean;
+                                preferred_language: string | null;
+                                tickets: {
+                                    id: string;
+                                    reference: string;
+                                    subject: string;
+                                    status: {
+                                        value: string;
+                                        label: string;
+                                    };
+                                    created_at: string;
+                                }[];
+                            } | null;
+                            questionnaire: {
+                                version_id: string;
+                                definition: {
+                                    intro: string | null;
+                                    closing: string | null;
+                                    questions: {
+                                        key: string;
+                                        /** @enum {string} */
+                                        type: "single_choice" | "multiple_choice" | "short_text" | "long_text" | "number" | "date" | "nps";
+                                        label: string;
+                                        help: string | null;
+                                        required: boolean;
+                                        options: {
+                                            key: string;
+                                            label: string;
+                                            /** @enum {string|null} */
+                                            action: "end_call" | "callback" | "create_ticket" | "out_of_target" | null;
+                                            profile_value?: string | null;
+                                        }[];
+                                        min: number | null;
+                                        max: number | null;
+                                        visible_if: {
+                                            question: string;
+                                            equals: string[];
+                                        } | null;
+                                        /** @enum {string|null} */
+                                        profile_field?: "preferred_language" | null;
+                                    }[];
+                                };
+                            } | null;
+                            variables: {
+                                client: {
+                                    nom: string | null;
+                                    telephone: string;
+                                    langue: string | null;
+                                };
+                                agent: {
+                                    nom: string;
+                                    prenom: string;
+                                };
+                                campagne: {
+                                    nom: string;
+                                    periode: string | null;
+                                };
+                                commanditaire: string | null;
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "campaigns.calls.callbacks": {
@@ -3777,6 +4042,7 @@ export interface operations {
                 to?: string | null;
                 agent?: string | null;
                 outcome?: components["schemas"]["CallOutcome"] | null;
+                per_page?: "10" | "20" | "50";
                 cursor?: string;
             };
             header?: never;
@@ -3811,6 +4077,7 @@ export interface operations {
                             next_cursor: string | null;
                             /** @description The "cursor" that points to the previous set of items. */
                             prev_cursor: string | null;
+                            total: number;
                         };
                     };
                 };
@@ -3877,6 +4144,46 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
+    "campaigns.calls.pv.excel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The campaign ulid */
+                campaign: string;
+                /** @description The attempt ulid */
+                attempt: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Transfer-Encoding": "chunked";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "campaigns.report": {
         parameters: {
             query?: {
@@ -3884,6 +4191,7 @@ export interface operations {
                 to?: string | null;
                 agent?: string | null;
                 outcome?: components["schemas"]["CallOutcome"] | null;
+                per_page?: "10" | "20" | "50";
                 cursor?: string;
             };
             header?: never;
@@ -3933,6 +4241,191 @@ export interface operations {
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "campaigns.statistics": {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                campaign?: string;
+                agent?: string;
+                team?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            period: {
+                                from: string;
+                                to: string;
+                            };
+                            totals: {
+                                calls: number;
+                                reached: number;
+                                completed: number;
+                                refused: number;
+                                callbacks: number;
+                                unreached: number;
+                                talk_seconds: number;
+                                average_duration_seconds: number;
+                                agents: number;
+                                campaigns: number;
+                            };
+                            outcomes: {
+                                [key: string]: number;
+                            };
+                            daily: {
+                                date: string;
+                                calls: number;
+                                completed: number;
+                            }[];
+                            campaigns: {
+                                id: string;
+                                name: string;
+                                status: {
+                                    /** @enum {string} */
+                                    value: "draft" | "active" | "paused" | "completed" | "archived";
+                                    /** @enum {string} */
+                                    label: "Brouillon" | "Active" | "En pause" | "Terminée" | "Archivée";
+                                };
+                                calls: number;
+                                reached: number;
+                                completed: number;
+                                refused: number;
+                                callbacks: number;
+                                unreached: number;
+                                talk_seconds: number;
+                                average_duration_seconds: number;
+                                agents: number;
+                                contacts: {
+                                    total: number;
+                                    done: number;
+                                } | null;
+                            }[];
+                            agents: {
+                                id: string;
+                                name: string;
+                                team: {
+                                    id: string;
+                                    name: string;
+                                } | null;
+                                calls: number;
+                                reached: number;
+                                completed: number;
+                                refused: number;
+                                callbacks: number;
+                                unreached: number;
+                                talk_seconds: number;
+                                average_duration_seconds: number;
+                                campaigns: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "campaigns.statistics.export": {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                campaign?: string;
+                agent?: string;
+                team?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Transfer-Encoding": "chunked";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "campaigns.statistics.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ExportCampaignStatisticsRequest"];
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "admin.ticket-categories.index": {
@@ -5125,7 +5618,9 @@ export interface operations {
                         data: {
                             company_name: string;
                             primary_color: string;
+                            accent_color: string | null;
                             logo_url: string | null;
+                            logo_dark_url: string | null;
                             customer_languages: {
                                 code: string;
                                 label: string;
@@ -5166,6 +5661,7 @@ export interface operations {
                         data: {
                             company_name: string;
                             primary_color: string;
+                            accent_color: string | null;
                             timezone: string;
                             ticket_reference_prefix: string;
                             business_hours: {
@@ -5183,6 +5679,7 @@ export interface operations {
                                 label: string;
                             }[];
                             logo_url: string | null;
+                            logo_dark_url: string | null;
                         };
                     };
                 };
@@ -5213,6 +5710,7 @@ export interface operations {
                         data: {
                             company_name: string;
                             primary_color: string;
+                            accent_color: string | null;
                             timezone: string;
                             ticket_reference_prefix: string;
                             business_hours: {
@@ -5230,6 +5728,7 @@ export interface operations {
                                 label: string;
                             }[];
                             logo_url: string | null;
+                            logo_dark_url: string | null;
                         };
                     };
                 };
@@ -5271,7 +5770,9 @@ export interface operations {
     };
     "settings.logo.destroy": {
         parameters: {
-            query?: never;
+            query?: {
+                variant?: "light" | "dark";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -5287,6 +5788,7 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "admin.teams.index": {
@@ -6033,6 +6535,44 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "tickets.pv.excel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ticket ulid */
+                ticket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Transfer-Encoding": "chunked";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "ticket-categories.index": {

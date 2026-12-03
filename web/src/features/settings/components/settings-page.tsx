@@ -23,9 +23,15 @@ import { cn } from "@/lib/utils";
 
 import { LanguagesCard } from "./languages-card";
 import { SlaSettingsCard } from "./sla-settings-card";
-import { settingsQuery, useRemoveLogo, useUpdateSettings, useUploadLogo } from "../api";
+import { type LogoVariant, settingsQuery, useRemoveLogo, useUpdateSettings, useUploadLogo } from "../api";
 
-type Settings = { company_name: string; primary_color: string; timezone: string; ticket_reference_prefix: string };
+type Settings = {
+  company_name: string;
+  primary_color: string;
+  accent_color: string;
+  timezone: string;
+  ticket_reference_prefix: string;
+};
 type FieldName = keyof Settings;
 
 const PREFIX = /^[A-Z]{2,5}$/;
@@ -64,6 +70,7 @@ function IdentityForm({ initial, editable }: { initial: Settings; editable: bool
     const local: Partial<Record<FieldName, string>> = {};
     if (values.company_name.trim().length < 2) local.company_name = "Deux caractères au moins.";
     if (!readable) local.primary_color = "Contraste insuffisant avec du texte blanc (4,5:1 minimum).";
+    if (values.accent_color !== "" && !isHexColor(values.accent_color)) local.accent_color = "Format #RRGGBB attendu.";
     if (!PREFIX.test(values.ticket_reference_prefix)) local.ticket_reference_prefix = "2 à 5 lettres majuscules.";
     if (Object.keys(local).length > 0) {
       setErrors(local);
@@ -71,7 +78,15 @@ function IdentityForm({ initial, editable }: { initial: Settings; editable: bool
     }
 
     try {
-      await update.mutateAsync(Object.fromEntries(dirty.map((field) => [field, values[field].trim()])));
+      // Accent vide : retour à la couleur principale (null).
+      await update.mutateAsync(
+        Object.fromEntries(
+          dirty.map((field) => [
+            field,
+            field === "accent_color" && values[field].trim() === "" ? null : values[field].trim(),
+          ]),
+        ),
+      );
       toast.success("Paramètres enregistrés.");
       router.refresh();
     } catch (error) {
@@ -144,6 +159,36 @@ function IdentityForm({ initial, editable }: { initial: Settings; editable: bool
                     </span>
                   )}
                 </div>
+                <Field data-invalid={errors.accent_color ? true : undefined}>
+                  <FieldLabel htmlFor="settings-accent">Couleur d&apos;accent</FieldLabel>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <input
+                      type="color"
+                      aria-label="Choisir la couleur d'accent"
+                      className="h-9 w-12 cursor-pointer rounded-md border bg-transparent p-1"
+                      value={
+                        isHexColor(values.accent_color)
+                          ? values.accent_color.toLowerCase()
+                          : values.primary_color.toLowerCase()
+                      }
+                      onChange={(event) => set("accent_color", event.target.value.toUpperCase())}
+                    />
+                    <Input
+                      id="settings-accent"
+                      className="w-32 font-mono uppercase"
+                      maxLength={7}
+                      placeholder="Principale"
+                      value={values.accent_color}
+                      aria-invalid={errors.accent_color ? true : undefined}
+                      onChange={(event) => set("accent_color", event.target.value.toUpperCase())}
+                    />
+                  </div>
+                  <FieldDescription>
+                    Halo des boutons, qui part du coin haut-gauche. Vide : la couleur principale.
+                  </FieldDescription>
+                  <FieldError>{errors.accent_color}</FieldError>
+                </Field>
+
                 <FieldDescription>
                   Le texte blanc doit rester lisible sur cette couleur (WCAG AA, 4,5:1).
                 </FieldDescription>
@@ -211,11 +256,12 @@ function IdentityForm({ initial, editable }: { initial: Settings; editable: bool
   );
 }
 
-function LogoCard({ logoUrl, editable }: { logoUrl: string | null; editable: boolean }) {
+function LogoSlot({ variant, logoUrl, editable }: { variant: LogoVariant; logoUrl: string | null; editable: boolean }) {
   const router = useRouter();
   const upload = useUploadLogo();
   const remove = useRemoveLogo();
   const picker = useRef<HTMLInputElement>(null);
+  const dark = variant === "dark";
 
   const onFile = async (file: File | undefined) => {
     if (picker.current) picker.current.value = "";
@@ -226,7 +272,7 @@ function LogoCard({ logoUrl, editable }: { logoUrl: string | null; editable: boo
     }
 
     try {
-      await upload.mutateAsync(file);
+      await upload.mutateAsync({ file, variant });
       toast.success("Logo mis à jour.");
       router.refresh();
     } catch (error) {
@@ -235,58 +281,93 @@ function LogoCard({ logoUrl, editable }: { logoUrl: string | null; editable: boo
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Logo</CardTitle>
-        <CardDescription>
-          PNG, WebP ou SVG, 1 Mo au plus. Le contenu est vérifié et les SVG sont assainis.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-wrap items-center gap-6">
-        <div className="flex size-24 items-center justify-center rounded-lg border bg-muted/40 p-3">
-          {logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- image servie par l'API (domaine externe, taille fixe)
-            <img src={logoUrl} alt="Logo actuel" className="max-h-full max-w-full object-contain" />
-          ) : (
-            <ImageIcon className="size-8 text-muted-foreground" aria-label="Aucun logo" />
+    <div className="grid gap-3">
+      <div>
+        <p className="text-sm font-medium">{dark ? "Thème sombre" : "Thème clair"}</p>
+        <p className="text-xs text-muted-foreground">
+          {dark ? "Texte clair. Sans lui, le logo clair est utilisé." : "Texte foncé, sur fond clair."}
+        </p>
+      </div>
+      {/* Aperçu sur le fond réel du thème : le logo doit y rester lisible. */}
+      <div
+        className={cn(
+          "flex h-28 items-center justify-center rounded-lg border p-3",
+          dark ? "dark border-white/10 bg-[oklch(0.19_0.06_282)]" : "light bg-[oklch(0.985_0.002_260)]",
+        )}
+      >
+        {logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- image servie par l'API (domaine externe, taille fixe)
+          <img
+            src={logoUrl}
+            alt={dark ? "Logo actuel, thème sombre" : "Logo actuel, thème clair"}
+            className="max-h-full max-w-full object-contain"
+          />
+        ) : (
+          <ImageIcon className={cn("size-8", dark ? "text-white/50" : "text-black/40")} aria-label="Aucun logo" />
+        )}
+      </div>
+      {editable && (
+        <div className="flex flex-wrap gap-2">
+          <input
+            ref={picker}
+            type="file"
+            accept={LOGO_TYPES}
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden
+            onChange={(event) => void onFile(event.target.files?.[0])}
+          />
+          <Button variant="outline" size="sm" disabled={upload.isPending} onClick={() => picker.current?.click()}>
+            {upload.isPending ? <Spinner data-icon="inline-start" /> : <UploadIcon data-icon="inline-start" />}
+            {logoUrl ? "Remplacer" : "Ajouter"}
+          </Button>
+          {logoUrl && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-destructive hover:text-destructive"
+              disabled={remove.isPending}
+              onClick={() =>
+                remove.mutate(variant, {
+                  onSuccess: () => {
+                    toast.success("Logo retiré.");
+                    router.refresh();
+                  },
+                  onError: (error) => toast.error(isApiError(error) ? error.message : "Suppression impossible."),
+                })
+              }
+            >
+              <Trash2Icon data-icon="inline-start" />
+              Retirer
+            </Button>
           )}
         </div>
-        {editable && (
-          <div className="flex flex-wrap gap-2">
-            <input
-              ref={picker}
-              type="file"
-              accept={LOGO_TYPES}
-              className="sr-only"
-              tabIndex={-1}
-              aria-hidden
-              onChange={(event) => void onFile(event.target.files?.[0])}
-            />
-            <Button variant="outline" disabled={upload.isPending} onClick={() => picker.current?.click()}>
-              {upload.isPending ? <Spinner data-icon="inline-start" /> : <UploadIcon data-icon="inline-start" />}
-              {logoUrl ? "Remplacer" : "Ajouter un logo"}
-            </Button>
-            {logoUrl && (
-              <Button
-                variant="ghost"
-                className="text-destructive hover:text-destructive"
-                disabled={remove.isPending}
-                onClick={() =>
-                  remove.mutate(undefined, {
-                    onSuccess: () => {
-                      toast.success("Logo retiré.");
-                      router.refresh();
-                    },
-                    onError: (error) => toast.error(isApiError(error) ? error.message : "Suppression impossible."),
-                  })
-                }
-              >
-                <Trash2Icon data-icon="inline-start" />
-                Retirer
-              </Button>
-            )}
-          </div>
-        )}
+      )}
+    </div>
+  );
+}
+
+function LogoCard({
+  logoUrl,
+  logoDarkUrl,
+  editable,
+}: {
+  logoUrl: string | null;
+  logoDarkUrl: string | null;
+  editable: boolean;
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Logos</CardTitle>
+        <CardDescription>
+          Un logo par thème. PNG (fond transparent de préférence), WebP ou SVG, 1 Mo au plus ; le contenu est vérifié et
+          les SVG sont assainis.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-6 sm:grid-cols-2">
+        <LogoSlot variant="light" logoUrl={logoUrl} editable={editable} />
+        <LogoSlot variant="dark" logoUrl={logoDarkUrl} editable={editable} />
       </CardContent>
     </Card>
   );
@@ -322,12 +403,13 @@ export function SettingsPage() {
             initial={{
               company_name: settings.data.company_name,
               primary_color: settings.data.primary_color,
+              accent_color: settings.data.accent_color ?? "",
               timezone: settings.data.timezone,
               ticket_reference_prefix: settings.data.ticket_reference_prefix,
             }}
             editable={editable}
           />
-          <LogoCard logoUrl={settings.data.logo_url} editable={editable} />
+          <LogoCard logoUrl={settings.data.logo_url} logoDarkUrl={settings.data.logo_dark_url} editable={editable} />
           <SlaSettingsCard
             key={`sla-${JSON.stringify([settings.data.business_hours, settings.data.holidays, settings.data.sla_targets])}`}
             settings={settings.data}

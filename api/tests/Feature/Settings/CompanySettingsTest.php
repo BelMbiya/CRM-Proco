@@ -133,6 +133,20 @@ describe('modification', function () {
     })->with(['quality', 'supervisor', 'agent']);
 });
 
+it('enregistre une couleur d\'accent (halo des boutons), facultative', function () {
+    signedInAdmin();
+    $this->getJson('/v1/branding')->assertJsonPath('data.accent_color', null);
+
+    $this->patchJson('/v1/settings', ['accent_color' => '#F90F0B'])->assertOk()->assertJsonPath('data.accent_color', '#F90F0B');
+    $this->getJson('/v1/branding')->assertJsonPath('data.accent_color', '#F90F0B');
+    $this->patchJson('/v1/settings', ['accent_color' => null])->assertOk()->assertJsonPath('data.accent_color', null);
+});
+
+it('🛡️ refuse une couleur d\'accent mal formée (injectée dans le style de la page)', function (string $color) {
+    signedInAdmin();
+    $this->patchJson('/v1/settings', ['accent_color' => $color])->assertStatus(422)->assertJsonValidationErrors('accent_color');
+})->with(['red', '#F90F0', 'url(x)', '#F90F0B;color:red']);
+
 // --- Logo ----------------------------------------------------------------------
 
 describe('logo', function () {
@@ -227,6 +241,30 @@ describe('logo', function () {
 
         Storage::disk('public_images')->assertMissing('branding/'.basename($url));
         $this->getJson('/v1/branding')->assertJsonPath('data.logo_url', null);
+    });
+
+    it('gère un logo pour le thème sombre, indépendant du logo clair', function () {
+        signedInAdmin();
+        $light = $this->postJson('/v1/settings/logo', ['logo' => UploadedFile::fake()->image('clair.png')])->json('data.logo_url');
+        $dark = $this->postJson('/v1/settings/logo', ['logo' => UploadedFile::fake()->image('sombre.png'), 'variant' => 'dark'])
+            ->assertOk()->json('data.logo_url');
+
+        expect($dark)->toContain('/images/branding/logo-dark-')->not->toBe($light);
+        $this->getJson('/v1/branding')->assertJsonPath('data.logo_url', $light)->assertJsonPath('data.logo_dark_url', $dark);
+        $this->getJson('/v1/settings')->assertJsonPath('data.logo_dark_url', $dark);
+
+        $this->deleteJson('/v1/settings/logo?variant=dark')->assertNoContent();
+        $this->getJson('/v1/branding')->assertJsonPath('data.logo_url', $light)->assertJsonPath('data.logo_dark_url', null);
+        Storage::disk('public_images')->assertMissing(str_replace(Storage::disk('public_images')->url(''), '', $dark));
+        expect(AuditLog::query()->where('action', 'settings.logo.removed')->sole()->changes['before'])->toHaveKey('logo_dark_path');
+    });
+
+    it('🛡️ refuse une variante de logo inconnue', function () {
+        Storage::fake('public_images');
+        signedInAdmin();
+        $this->postJson('/v1/settings/logo', ['logo' => UploadedFile::fake()->image('a.png'), 'variant' => '../x'])->assertStatus(422)->assertJsonValidationErrors('variant');
+        $this->deleteJson('/v1/settings/logo?variant=autre')->assertStatus(422);
+        $this->patchJson('/v1/settings', ['logo_dark_path' => 'branding/x.png'])->assertStatus(422);
     });
 
     it('🛡️ réserve l\'envoi du logo aux rôles autorisés', function () {

@@ -39,8 +39,13 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html
       lang="fr"
       className={cn(geistSans.variable, geistMono.variable, themeClass(theme), "h-full")}
-      // Couleur de marque de l'instance (validée côté API et dans getBranding).
-      style={{ "--brand": branding.primaryColor } as React.CSSProperties}
+      // Couleurs de marque de l'instance (validées côté API et dans getBranding).
+      style={
+        {
+          "--brand": branding.primaryColor,
+          "--brand-accent": branding.accentColor ?? branding.primaryColor,
+        } as React.CSSProperties
+      }
       suppressHydrationWarning
     >
       <body className="min-h-full">

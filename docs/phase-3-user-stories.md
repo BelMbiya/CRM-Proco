@@ -237,4 +237,52 @@ Tests : 809 Pest (2 612 assertions), 278 Vitest ; Larastan niveau 8, Pint, TypeS
 
 Tests : 838 Pest (2 691 assertions), 290 Vitest ; Larastan niveau 8, Pint, TypeScript, ESLint, Prettier propres.
 
+### US-3.10 Statistiques des campagnes et des agents — livrée le 2026-12-01 (non commitée)
+
+En tant que superviseur, je veux comparer les campagnes et les agents sur une période ; en tant qu'agent,
+je veux suivre mes propres appels.
+
+- Page `/campagnes/statistiques` : période (7 jours par défaut), campagne, équipe, agent — dans l'URL.
+- Vue d'ensemble (appels, joints, aboutis, refus, non joints, durée), jour par jour, issues ; tableaux triables
+  **par campagne** (avec avancement de la liste) et **par agent** ; un clic croise les deux ;
+  liste « Agent » et **recherche** (agent, équipe, campagne ; sans accent ni casse, jamais dans l'URL).
+- Page Activité : les appels de campagne de l'agent consulté, sur la même période.
+- 🛡️ Agent : ses appels seulement (filtre imposé par l'API), sans avancement des listes ; filtres en liste blanche.
+- ⚡ Nombre de requêtes constant ; totaux, lignes, issues et jours concordent (testé).
+
+### US-3.11 Export des statistiques (Excel et PDF) — livrée le 2026-12-01 (non commitée)
+
+En tant que superviseur, j'exporte les statistiques des campagnes et des agents ; en tant qu'agent, les miennes.
+
+- Bouton « Exporter » de la page Statistiques d'appels : **Excel** (synthèse, par campagne, par agent, jour par jour ;
+  vraies valeurs numériques, taux et durées) et **PDF** A4 portrait généré dans le navigateur. Filtres de la page
+  repris et affichés dans le document (la recherche, qui ne fait que masquer des lignes, n'est pas reprise).
+- 🛡️ Pilotage : `campaigns.export` ; agent : ses seuls chiffres, sans feuille par agent ; noms hors périmètre jamais
+  révélés ; formules neutralisées ; chaque export audité (`campaign.statistics-exported`) ; 10 par minute.
+
+### US-3.12 Numéro appelé ajouté aux clients — livrée le 2026-12-01 (non commitée)
+
+En tant qu'agent, je veux retrouver dans les clients tout numéro appelé en campagne, pour le rappeler ou ouvrir un ticket.
+
+- À la fin de l'appel (sauf faux numéro), un job en file crée la fiche **après commit** : l'agent n'attend jamais.
+- Sans nom connu : **nom provisoire** (`customers.name_pending`), jamais lu au téléphone ni présenté comme identité ;
+  le vrai nom (poste d'appel ou fiche) le remplace. Étiquette « Nom à compléter » dans la liste des clients.
+- ⚡ Idempotent, index unique sur le numéro, rejouable ; un job en retard n'écrase pas une langue plus récente.
+
+### US-3.13 PV Excel individuel — livrée le 2026-12-01 (non commitée)
+
+- Un appel (historique) ou un ticket (menu PV) : Excel en plus du PDF, mêmes droits, même contenu, audité.
+- 🛡️ Formules neutralisées, notes internes exclues du PV de ticket, 404 hors périmètre.
+
+### US-3.14 Tous les PV en un Excel, historique paginé — livrée le 2026-12-01 (non commitée)
+
+- Bouton « Tous les PV (Excel) » sur l'historique des appels, à la disposition du fichier de référence (« CAMPAGNE RNPS
+  DETRACTOR(1-49).xlsx ») : ID, heures, agent, client, numéro, **une colonne par question** ; en-tête bleu filtrable et
+  figé, lignes alternées ; plus durée, issue, rappel, ticket, notes. Colonnes Email, Name et Last modified (vides ou
+  « anonymous » dans l'original) omises. Nom : « Campagne (1-N).xlsx ».
+- Pilotage : `campaigns.export` ; **agent : tous ses appels** (filtre imposé) — remplace « jamais pour l'agent ».
+- Historique : 10, 20 ou 50 appels par page, total, Précédent / Suivant (curseurs côté API).
+
+Page Clients : la carte « Identifier un appelant » est retirée (elle reste dans Nouveau ticket).
+
 **Phase 3 terminée** — rapport : `docs/rapport-phase-3.md`. Reste : vérification visuelle connectée.

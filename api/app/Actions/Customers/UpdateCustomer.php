@@ -39,6 +39,10 @@ class UpdateCustomer
                 }
             }
 
+            if (array_key_exists('name', $after)) {
+                $locked->name_pending = false; // Le vrai nom vient d'être donné.
+            }
+
             $locked->save();
 
             if ($data->phones !== null) {

@@ -19,6 +19,8 @@ class CustomerResource extends JsonResource
         return [
             'id' => $this->ulid,
             'name' => $this->name,
+            /** Nom provisoire (fiche créée après un appel sans nom) : à compléter. */
+            'name_pending' => $this->name_pending,
             'email' => $this->email,
             'notes' => $this->notes,
             /** Code ISO 639 ; libellé dans la liste `customer_languages` de /v1/branding. */

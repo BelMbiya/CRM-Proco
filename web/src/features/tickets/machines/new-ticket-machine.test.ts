@@ -7,6 +7,7 @@ import { initialNewTicketState, knownCallerHref, newTicketTransition, stepNumber
 const customer: Customer = {
   id: "01jd4xq0b6n3v6e0m4n4y5tq2r",
   name: "Mamie Kabongo",
+  name_pending: false,
   email: null,
   notes: null,
   preferred_language: null,

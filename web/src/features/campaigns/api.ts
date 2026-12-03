@@ -1,9 +1,11 @@
 "use client";
 
-import { infiniteQueryOptions, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api, unwrap } from "@/lib/api/client";
 import type { components, operations } from "@/lib/api/schema";
+
+import { type StatsFilters, toStatsQuery } from "./stats";
 
 import type { Definition } from "./definition";
 
@@ -297,6 +299,15 @@ export function useNextCall(campaignId: string) {
   });
 }
 
+/** Numéro saisi par l'agent (hors liste ou donné par le client) : ajouté au besoin et ouvert pour lui. */
+export function useDialNumber(campaignId: string) {
+  return useMutation({
+    mutationFn: async (body: { phone: string; name?: string | null }) =>
+      (await unwrap(api.POST("/campaigns/{campaign}/calls/dial", { params: { path: { campaign: campaignId } }, body })))
+        .data,
+  });
+}
+
 export function useFinishCall(campaignId: string) {
   const queryClient = useQueryClient();
 
@@ -315,6 +326,7 @@ export function useFinishCall(campaignId: string) {
       void queryClient.invalidateQueries({ queryKey: [...campaignKeys.campaign(campaignId), "progress"] });
       void queryClient.invalidateQueries({ queryKey: [...campaignKeys.campaign(campaignId), "calls"] });
       void queryClient.invalidateQueries({ queryKey: [...campaignKeys.campaign(campaignId), "report"] });
+      void queryClient.invalidateQueries({ queryKey: [...campaignKeys.campaigns, "statistics"] });
     },
   });
 }
@@ -330,6 +342,17 @@ export function useReleaseCall(campaignId: string) {
   });
 }
 
+// --- Statistiques (US-3.10) ------------------------------------------------------------------
+
+export const campaignStatsQuery = (filters: StatsFilters) =>
+  queryOptions({
+    queryKey: [...campaignKeys.campaigns, "statistics", filters] as const,
+    queryFn: async () =>
+      (await unwrap(api.GET("/campaigns/statistics", { params: { query: toStatsQuery(filters) } }))).data,
+    placeholderData: keepPreviousData,
+    refetchInterval: 60_000,
+  });
+
 // --- Résultats (US-3.6 à US-3.8) -------------------------------------------------------------
 
 export type CallRow = components["schemas"]["CallAttemptResource"];
@@ -340,17 +363,28 @@ export type CampaignExportStatus = components["schemas"]["CampaignExportResource
 
 export type ResultFilters = { from?: string; to?: string; agent?: string; outcome?: CallOutcome };
 
-export const campaignCallsQuery = (campaignId: string, filters: ResultFilters) =>
-  infiniteQueryOptions({
-    queryKey: [...campaignKeys.campaign(campaignId), "calls", filters] as const,
-    queryFn: ({ pageParam }) =>
+/** Tailles de page admises par l'API. */
+export const CALLS_PAGE_SIZES = [10, 20, 50] as const;
+export type CallsPage = { cursor: string | null; perPage: (typeof CALLS_PAGE_SIZES)[number] };
+
+/** Une page d'appels (pagination par curseur, total inclus) ; la précédente reste affichée pendant la lecture. */
+export const campaignCallsQuery = (campaignId: string, filters: ResultFilters, page: CallsPage) =>
+  queryOptions({
+    queryKey: [...campaignKeys.campaign(campaignId), "calls", filters, page] as const,
+    queryFn: () =>
       unwrap(
         api.GET("/campaigns/{campaign}/calls", {
-          params: { path: { campaign: campaignId }, query: { ...filters, ...(pageParam && { cursor: pageParam }) } },
+          params: {
+            path: { campaign: campaignId },
+            query: {
+              ...filters,
+              per_page: String(page.perPage) as "10" | "20" | "50",
+              ...(page.cursor && { cursor: page.cursor }),
+            },
+          },
         }),
       ),
-    initialPageParam: null as string | null,
-    getNextPageParam: (page) => page.meta.next_cursor ?? null,
+    placeholderData: keepPreviousData,
   });
 
 export const campaignReportQuery = (campaignId: string, filters: ResultFilters) =>

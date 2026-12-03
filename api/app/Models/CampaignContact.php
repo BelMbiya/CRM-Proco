@@ -82,4 +82,12 @@ class CampaignContact extends Model
     {
         return $this->hasMany(CallAttempt::class);
     }
+
+    /** Nom à afficher et à lire : celui de la fiche s'il est réel, sinon celui du contact (null : inconnu). */
+    public function displayName(): ?string
+    {
+        $customer = $this->customer;
+
+        return $customer !== null && ! $customer->name_pending ? $customer->name : $this->name;
+    }
 }

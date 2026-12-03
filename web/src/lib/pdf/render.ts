@@ -1,6 +1,6 @@
 "use client";
 
-import type { TDocumentDefinitions } from "pdfmake/interfaces";
+import type { PdfDefinition } from "./pdfmake";
 
 /**
  * Rendu d'un document pdfmake en PDF via un Web Worker unique, créé à la première demande.
@@ -24,8 +24,10 @@ function getWorker(): Worker {
     if (event.data.bytes) request.resolve(new Blob([event.data.bytes], { type: "application/pdf" }));
     else request.reject(new Error(event.data.error ?? "Génération impossible."));
   };
-  worker.onerror = () => {
-    // Worker perdu (erreur de chargement) : toutes les demandes en cours échouent proprement.
+  worker.onerror = (event: ErrorEvent) => {
+    // Worker perdu (erreur de chargement) : toutes les demandes en cours échouent proprement,
+    // avec la cause réelle dans la console (diagnostic) et un message clair pour l'utilisateur.
+    console.error("Générateur de PDF :", event.message || event);
     for (const request of pending.values()) request.reject(new Error("Le générateur de PDF n'a pas pu démarrer."));
     pending.clear();
     worker?.terminate();
@@ -35,10 +37,18 @@ function getWorker(): Worker {
   return worker;
 }
 
-export function renderPdf(document: TDocumentDefinitions): Promise<Blob> {
+/** Le document ne contient que des données (clonables) : jamais de fonction. */
+export function renderPdf(document: PdfDefinition): Promise<Blob> {
   const id = ++sequence;
   return new Promise((resolve, reject) => {
     pending.set(id, { resolve, reject });
-    getWorker().postMessage({ id, document });
+    try {
+      getWorker().postMessage({ id, document });
+    } catch (cause) {
+      // Document non transmissible (ex. une fonction : DataCloneError) : échec net, sans fuite.
+      pending.delete(id);
+      console.error("Générateur de PDF :", cause);
+      reject(new Error("Le document PDF n'a pas pu être transmis au générateur."));
+    }
   });
 }

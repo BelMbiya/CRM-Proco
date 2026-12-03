@@ -1,11 +1,17 @@
-import * as pdfMake from "pdfmake/build/pdfmake";
-import vfs from "pdfmake/build/vfs_fonts";
+import * as pdfMakeModule from "pdfmake/build/pdfmake";
+import * as vfsModule from "pdfmake/build/vfs_fonts";
 import { describe, expect, it } from "vitest";
 
 import type { CallRecord } from "@/features/campaigns/api";
 import type { TicketDetail, TimelineEvent } from "@/features/tickets/model";
 
+import { resolvePdfMake, resolveVfs, withPageFooter } from "@/lib/pdf/pdfmake";
+
 import { callPvDocument, callsBookDocument, ticketPvDocument } from "./documents";
+
+// Même chargement que le worker (pdf.worker.ts) : le test couvre le chemin réel.
+const pdfMake = resolvePdfMake<typeof pdfMakeModule>(pdfMakeModule);
+const vfs = resolveVfs(vfsModule);
 
 const ctx = { company: "Proco&Cie", generatedBy: "Grâce Ilunga", generatedAt: new Date("2026-11-23T10:00:00Z") };
 
@@ -118,16 +124,22 @@ describe("PV d'un appel", () => {
     expect(text).toContain("Sans réponse"); // question facultative non répondue
   });
 
-  it("indique l'auteur et la date de génération en pied de page", () => {
-    expect(typeof doc.footer).toBe("function");
-    const footer = textOf((doc.footer as (page: number, pages: number) => unknown)(1, 2));
+  it("indique l'auteur et la date de génération en pied de page, numéroté par le worker", () => {
+    expect(doc.pageFooter).toContain("Grâce Ilunga");
+    const footer = textOf((withPageFooter(doc).footer as (page: number, pages: number) => unknown)(1, 2));
     expect(footer).toContain("Grâce Ilunga");
     expect(footer).toContain("1 / 2");
   });
 
-  it("se rend réellement en PDF (polices et accents compris)", async () => {
+  it("s'envoie au worker : uniquement des données clonables, jamais de fonction (postMessage)", () => {
+    // Régression : un pied de page en fonction faisait échouer TOUTE génération (DataCloneError).
+    expect(() => structuredClone(doc)).not.toThrow();
+    expect(() => structuredClone(callsBookDocument([record], record, ctx))).not.toThrow();
+  });
+
+  it("se rend réellement en PDF par le même chemin que le worker (clone puis pied de page)", async () => {
     pdfMake.addVirtualFileSystem(vfs);
-    const buffer = await pdfMake.createPdf(doc).getBuffer();
+    const buffer = await pdfMake.createPdf(withPageFooter(structuredClone(doc))).getBuffer();
 
     expect(buffer.length).toBeGreaterThan(1000);
     expect(new TextDecoder().decode(buffer.subarray(0, 5))).toBe("%PDF-");
@@ -192,6 +204,10 @@ describe("PV d'un ticket", () => {
 
   it("🛡️ exclut les notes internes par défaut", () => {
     expect(textOf(ticketPvDocument(ticket, events, ctx).content)).not.toContain("Note confidentielle");
+  });
+
+  it("s'envoie au worker sans erreur de clonage", () => {
+    expect(() => structuredClone(ticketPvDocument(ticket, events, ctx))).not.toThrow();
     expect(textOf(ticketPvDocument(ticket, events, ctx, { includeInternal: true }).content)).toContain(
       "Note confidentielle",
     );

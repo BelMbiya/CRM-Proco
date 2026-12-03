@@ -42,8 +42,11 @@ export function CallQuestion({
 
   return (
     <fieldset
+      id={id}
+      tabIndex={-1}
       className={cn(
-        "grid gap-2.5 rounded-lg border p-4 transition-colors",
+        // Marges de défilement : la question atteinte d'un clic n'est jamais sous la barre d'issue.
+        "grid scroll-mt-24 scroll-mb-64 gap-2.5 rounded-lg border p-4 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
         current && "border-primary/60 bg-primary/5",
         error && "border-destructive/60",
       )}

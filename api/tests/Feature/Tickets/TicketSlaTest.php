@@ -31,12 +31,13 @@ beforeEach(function () {
     $this->agent = signedInMember($this->team);
 });
 
-function createTicket(string $priority): string
+/** Par e-mail par défaut : aucun échange n'a encore eu lieu, l'horloge de première réponse tourne. */
+function createTicket(string $priority, string $channel = 'email'): string
 {
     return test()->postJson('/v1/tickets', [
         'customer_id' => Customer::factory()->withPhone()->create()->ulid,
         'category_id' => TicketCategory::factory()->create()->ulid,
-        'channel' => 'phone', 'priority' => $priority, 'subject' => 'Facture', 'description' => 'Montant contesté.',
+        'channel' => $channel, 'priority' => $priority, 'subject' => 'Facture', 'description' => 'Montant contesté.',
     ])->assertCreated()->json('data.id');
 }
 
@@ -62,6 +63,60 @@ it('signale l\'approche (80 %) puis le dépassement de l\'échéance', function 
 
     $this->travelTo(kin('2026-11-18 10:05'));
     expect($this->getJson("/v1/tickets/{$id}")->json('data.sla.first_response.state'))->toBe('breached');
+});
+
+it('ticket ouvert par téléphone : l\'agent parle déjà au client, la première réponse est tenue dès la création', function () {
+    $this->travelTo(kin('2026-11-18 09:00'));
+    $id = createTicket('critical', 'phone');
+
+    $data = $this->getJson("/v1/tickets/{$id}")->json('data');
+    expect($data['first_response_at'])->toBe($data['created_at'])
+        ->and($data['sla']['first_response']['state'])->toBe('met');
+
+    // Un échange noté plus tard ne déplace pas la première réponse ; la résolution, elle, court toujours.
+    $this->travelTo(kin('2026-11-18 13:30'));
+    $this->postJson("/v1/tickets/{$id}/comments", ['body' => 'Rappelé.'])->assertCreated();
+    $later = $this->getJson("/v1/tickets/{$id}")->json('data');
+    expect($later['first_response_at'])->toBe($data['first_response_at'])
+        ->and($later['sla']['first_response']['state'])->toBe('met')
+        ->and($later['sla']['resolution']['state'])->toBe('breached');
+});
+
+it('ticket ouvert par téléphone hors heures ouvrées : tenue aussi', function () {
+    $this->travelTo(kin('2026-11-22 03:00')); // dimanche, la nuit
+
+    expect($this->getJson('/v1/tickets/'.createTicket('critical', 'phone'))->json('data.sla.first_response.state'))->toBe('met');
+});
+
+it('les autres canaux attendent toujours un premier échange', function (string $channel) {
+    $this->travelTo(kin('2026-11-18 09:00'));
+    $data = $this->getJson('/v1/tickets/'.createTicket('critical', $channel))->json('data');
+
+    expect($data['first_response_at'])->toBeNull()->and($data['sla']['first_response']['state'])->toBe('ok');
+})->with(['email', 'whatsapp', 'walk_in', 'other']);
+
+it('aucune alerte de première réponse pour un ticket ouvert par téléphone', function () {
+    $this->travelTo(kin('2026-11-18 09:00'));
+    $phone = createTicket('critical', 'phone');
+    $email = createTicket('critical');
+
+    $this->travelTo(kin('2026-11-18 10:30'));
+    $this->artisan('crm:sla-escalate')->assertSuccessful();
+
+    expect(Ticket::query()->where('ulid', $phone)->sole()->first_response_breached_at)->toBeNull()
+        ->and(Ticket::query()->where('ulid', $email)->sole()->first_response_breached_at)->not->toBeNull();
+});
+
+it('🛡️ la date de première réponse ne s\'impose pas par la requête', function () {
+    $this->travelTo(kin('2026-11-18 09:00'));
+    $id = $this->postJson('/v1/tickets', [
+        'customer_id' => Customer::factory()->withPhone()->create()->ulid,
+        'category_id' => TicketCategory::factory()->create()->ulid,
+        'channel' => 'email', 'priority' => 'critical', 'subject' => 'Facture', 'description' => 'Montant contesté.',
+        'first_response_at' => now()->toIso8601String(),
+    ])->assertCreated()->json('data.id');
+
+    expect(Ticket::query()->where('ulid', $id)->sole()->first_response_at)->toBeNull();
 });
 
 it('considère la première réponse tenue dès la première réponse publique', function () {

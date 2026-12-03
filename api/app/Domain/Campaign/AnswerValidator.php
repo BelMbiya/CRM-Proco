@@ -36,7 +36,7 @@ final class AnswerValidator
         }
 
         foreach ($definition->questions as $question) {
-            if (! self::visible($question, $clean)) {
+            if (! self::isVisible($question, $clean)) {
                 continue;
             }
 
@@ -69,10 +69,12 @@ final class AnswerValidator
     }
 
     /**
+     * Question posée compte tenu des réponses données (condition « afficher si »).
+     *
      * @param  array{visible_if: array{question: string, equals: list<string>}|null}  $question
      * @param  array<string, mixed>  $given
      */
-    private static function visible(array $question, array $given): bool
+    public static function isVisible(array $question, array $given): bool
     {
         $condition = $question['visible_if'];
         if ($condition === null) {

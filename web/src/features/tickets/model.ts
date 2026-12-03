@@ -162,7 +162,7 @@ export function describeEvent(event: TimelineEvent): string {
         : `a assigné le ticket à ${target}`;
     }
     case "comment":
-      return event.data.is_internal ? "a ajouté une note interne" : "a répondu";
+      return event.data.is_internal ? "a ajouté une note interne" : "a noté un échange client";
     case "attachment":
       return "a joint un fichier";
     case "update":

@@ -13,7 +13,9 @@ import type { Branding } from "@/lib/branding";
 const BrandingContext = createContext<Branding>({
   companyName: "CRM",
   primaryColor: "#1D4ED8",
+  accentColor: null,
   logoUrl: null,
+  logoDarkUrl: null,
   customerLanguages: [...DEFAULT_LANGUAGES],
 });
 

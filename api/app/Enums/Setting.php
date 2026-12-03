@@ -14,9 +14,13 @@ enum Setting: string
 {
     case CompanyName = 'company_name';
     case PrimaryColor = 'primary_color';
+    /** Couleur d'accent (halo des boutons) ; à défaut, la couleur principale. */
+    case AccentColor = 'accent_color';
     case Timezone = 'timezone';
     case TicketReferencePrefix = 'ticket_reference_prefix';
     case LogoPath = 'logo_path';
+    /** Logo du thème sombre (texte clair) ; à défaut, le logo principal. */
+    case LogoDarkPath = 'logo_dark_path';
     case BusinessHours = 'business_hours';
     case Holidays = 'holidays';
     case SlaTargets = 'sla_targets';
@@ -27,9 +31,11 @@ enum Setting: string
         return match ($this) {
             self::CompanyName => (string) config('app.name', 'CRM'),
             self::PrimaryColor => '#1D4ED8',
+            self::AccentColor => null,
             self::Timezone => 'UTC',
             self::TicketReferencePrefix => 'PRC',
             self::LogoPath => null,
+            self::LogoDarkPath => null,
             // Lun.–ven. 08:00–17:00, sam. 08:00–12:00, dim. fermé (validé avec le client).
             self::BusinessHours => [
                 '1' => [['08:00', '17:00']], '2' => [['08:00', '17:00']], '3' => [['08:00', '17:00']],
@@ -53,7 +59,7 @@ enum Setting: string
      */
     public function isEditable(): bool
     {
-        return $this !== self::LogoPath;
+        return ! in_array($this, [self::LogoPath, self::LogoDarkPath], true);
     }
 
     /**
@@ -64,9 +70,10 @@ enum Setting: string
         return match ($this) {
             self::CompanyName => ['string', 'min:2', 'max:120'],
             self::PrimaryColor => ['string', 'regex:/^#[0-9A-Fa-f]{6}$/', new ContrastsWithWhiteText],
+            self::AccentColor => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             self::Timezone => ['string', 'timezone:all'],
             self::TicketReferencePrefix => ['string', 'regex:/^[A-Z]{2,5}$/'],
-            self::LogoPath => ['nullable', 'string'],
+            self::LogoPath, self::LogoDarkPath => ['nullable', 'string'],
             self::BusinessHours => ['array', SlaSettingRules::businessHours()],
             self::Holidays => ['array', SlaSettingRules::holidays()],
             self::SlaTargets => ['array', SlaSettingRules::targets()],
@@ -99,10 +106,10 @@ enum Setting: string
         };
     }
 
-    /** Une liste vide est une valeur légitime (aucun jour férié). */
+    /** Une valeur vide est légitime : aucun jour férié, ou pas de couleur d'accent (la principale sert alors). */
     public function allowsEmpty(): bool
     {
-        return $this === self::Holidays;
+        return in_array($this, [self::Holidays, self::AccentColor], true);
     }
 
     /**

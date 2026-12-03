@@ -55,6 +55,8 @@ class CallSessionResource extends JsonResource
             'customer' => $customer === null ? null : [
                 'id' => $customer->ulid,
                 'name' => $customer->name,
+                /** Nom provisoire : à compléter, jamais lu au client. */
+                'name_pending' => $customer->name_pending,
                 /** Langue préférée (code ISO 639), enregistrée lors d'un appel précédent ou sur la fiche. */
                 'preferred_language' => $customer->preferred_language,
                 'tickets' => $this->recentTickets($customer->id),
@@ -64,7 +66,7 @@ class CallSessionResource extends JsonResource
                 'definition' => $version->definitionData(),
             ],
             'variables' => [
-                'client' => ['nom' => $customer->name ?? $contact->name, 'telephone' => $phone, 'langue' => $language],
+                'client' => ['nom' => $contact->displayName(), 'telephone' => $phone, 'langue' => $language],
                 'agent' => ['nom' => $this->agent->name, 'prenom' => explode(' ', trim($this->agent->name))[0]],
                 'campagne' => ['nom' => $this->campaign->name, 'periode' => $this->campaign->period_label],
                 'commanditaire' => $this->campaign->sponsor,

@@ -295,8 +295,14 @@ Laravel Boost (demandé par `api/CLAUDE.md`) **non installé** : décision d'out
   le contrat (type `"fr" | "ln"`). Pour une liste paramétrable, utiliser une règle évaluée à la requête.
 - Paramètre structuré (liste d'objets) : déclarer `Setting::itemRules()` pour que le contrat type le corps exact.
 - Scripts Python d'édition sous Windows : ils écrivent en CRLF → relancer Pint / Prettier ensuite.
+- PDF dans un Web Worker : le document envoyé par `postMessage` doit être des DONNÉES pures. Une fonction
+  (ex. pied de page `(page, pages) => …`) lève `DataCloneError` et fait échouer toute génération ; les tests
+  Node ne le voient pas sans `structuredClone`. Pied de page : `pageFooter` (texte) + `withPageFooter()` côté worker.
+- pdfmake 0.3 exporte une instance (méthodes sur le prototype) : la charger via `resolvePdfMake()` (`lib/pdf/pdfmake.ts`).
 - Effets de bord déclenchés par une donnée (téléchargement quand un export est prêt) : `useEffect` + garde `useRef`
   (un seul déclenchement même en mode strict), jamais pendant le rendu.
+- **`throttle:N,1` sans préfixe** : Laravel partage UN compteur par utilisateur entre toutes ces routes (une route à 10
+  par minute peut être bloquée par les appels d'une route à 240). Donner un préfixe : `throttle:10,1,nom` (vérifié par `RateLimitIsolationTest`).
 
 ## 8. Décision MongoDB (évaluée le 2026-11-20)
 

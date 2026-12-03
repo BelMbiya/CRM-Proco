@@ -67,6 +67,7 @@ class CreateTicket
             $ticket->created_by = $actor->id;
             $ticket->reference = $this->references->allocate((int) $now->year);
             $ticket->created_at = $now;
+            $ticket->first_response_at = $data->channel->isLiveConversation() ? $now : null;
             $this->sla->schedule($ticket, $now->toImmutable());
             $ticket->save();
 

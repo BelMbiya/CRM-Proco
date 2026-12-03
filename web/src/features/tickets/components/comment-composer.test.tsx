@@ -30,7 +30,7 @@ describe("CommentComposer — brouillon et raccourci", () => {
     writeDraft("comment:01JTICKET", JSON.stringify({ body: 42, internal: "oui" }));
     renderComposer();
 
-    expect(screen.getByRole("textbox", { name: "Réponse" })).toHaveValue("");
+    expect(screen.getByRole("textbox", { name: "Échange client" })).toHaveValue("");
     expect(screen.queryByText("Brouillon restauré.")).not.toBeInTheDocument();
   });
 
@@ -38,12 +38,12 @@ describe("CommentComposer — brouillon et raccourci", () => {
     writeDraft("comment:01JAUTRE", JSON.stringify({ body: "Pour un autre client", internal: false }));
     renderComposer();
 
-    expect(screen.getByRole("textbox", { name: "Réponse" })).toHaveValue("");
+    expect(screen.getByRole("textbox", { name: "Échange client" })).toHaveValue("");
   });
 
   it("R place le curseur dans la zone de saisie sans écrire la lettre", () => {
     renderComposer();
-    const textarea = screen.getByRole("textbox", { name: "Réponse" });
+    const textarea = screen.getByRole("textbox", { name: "Échange client" });
 
     const event = new KeyboardEvent("keydown", { key: "r", bubbles: true, cancelable: true });
     fireEvent(document.body, event);
@@ -59,7 +59,17 @@ describe("CommentComposer — brouillon et raccourci", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Effacer" }));
 
-    expect(screen.getByRole("textbox", { name: "Réponse" })).toHaveValue("");
+    expect(screen.getByRole("textbox", { name: "Échange client" })).toHaveValue("");
     expect(localStorage.getItem("crm:draft:comment:01JTICKET")).toBeNull();
+  });
+});
+
+describe("compte rendu d'échange : aucun envoi au client", () => {
+  it("le libellé, le bouton et l'aide le disent", () => {
+    renderComposer();
+    expect(screen.getByRole("radio", { name: "Échange client" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Enregistrer" })).toBeInTheDocument();
+    expect(screen.getByText(/Rien n'est envoyé au client/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Envoyer" })).not.toBeInTheDocument();
   });
 });

@@ -61,7 +61,7 @@ class NotificationResource extends JsonResource
             'assigned' => "{$actor} vous a assigné le ticket {$reference}.",
             'commented' => ($data['internal'] ?? false)
                 ? "{$actor} a ajouté une note interne sur le ticket {$reference}."
-                : "{$actor} a répondu sur le ticket {$reference}.",
+                : "{$actor} a noté un échange client sur le ticket {$reference}.",
             'reopened' => "{$actor} a rouvert le ticket {$reference}.",
             'sla_warning' => "Délai de {$what} bientôt atteint pour le ticket {$reference}.",
             'sla_breach' => "Délai de {$what} dépassé pour le ticket {$reference}.",

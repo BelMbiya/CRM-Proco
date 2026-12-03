@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property string|null $email
  * @property string|null $notes
  * @property string|null $preferred_language code ISO 639 (liste : paramètre `customer_languages`)
+ * @property bool $name_pending nom provisoire (fiche créée après un appel sans nom), à compléter
  * @property int|null $created_by
  */
 class Customer extends Model
@@ -27,9 +28,15 @@ class Customer extends Model
     /** @use HasFactory<CustomerFactory> */
     use HasFactory, HasUlids, UsesTimestampTz;
 
-    protected $guarded = ['id', 'ulid'];
+    protected $guarded = ['id', 'ulid', 'name_pending'];
 
-    protected $attributes = ['email' => null, 'notes' => null, 'preferred_language' => null];
+    protected $attributes = ['email' => null, 'notes' => null, 'preferred_language' => null, 'name_pending' => false];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return ['name_pending' => 'boolean'];
+    }
 
     /** @return list<string> */
     public function uniqueIds(): array

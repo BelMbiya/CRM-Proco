@@ -35,7 +35,7 @@ class CallAttemptResource extends JsonResource
                 'phone_display' => PhoneNumber::fromE164($contact->phone)->international(),
                 'name' => $contact->name,
             ],
-            'customer' => $customer === null ? null : ['id' => $customer->ulid, 'name' => $customer->name],
+            'customer' => $customer === null ? null : ['id' => $customer->ulid, 'name' => $customer->name, 'name_pending' => $customer->name_pending],
             /** Réponses « clé de question → valeur » (texte, nombre ou liste de clés de choix). */
             'answers' => $this->answersPayload(),
             'notes' => $this->notes,

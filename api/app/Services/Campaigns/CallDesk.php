@@ -9,10 +9,10 @@ use App\Domain\Campaign\CallWindow;
 use App\Domain\Campaign\CampaignStatus;
 use App\Domain\Campaign\ContactLifecycle;
 use App\Domain\Campaign\ContactStatus;
-use App\Domain\Campaign\ProfileField;
 use App\Domain\Shared\PhoneNumber;
 use App\Enums\Setting;
 use App\Exceptions\Http\ProblemException;
+use App\Jobs\RegisterCalledCustomer;
 use App\Models\CallAttempt;
 use App\Models\Campaign;
 use App\Models\CampaignContact;
@@ -24,6 +24,7 @@ use App\Services\Customers\CustomerPhoneBook;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
@@ -48,6 +49,7 @@ class CallDesk
     public function __construct(
         private readonly SettingsRepository $settings,
         private readonly CustomerPhoneBook $phoneBook,
+        private readonly CustomerProfileRecorder $profile,
         private readonly AuditLogger $audit,
     ) {}
 
@@ -103,6 +105,72 @@ class CallDesk
             ]);
             $this->recognize($contact);
             $contact->save();
+
+            return $contact;
+        });
+    }
+
+    /**
+     * Numéro saisi par l'agent (hors liste, ou un autre numéro donné par le client) : ajouté à la
+     * campagne s'il n'y est pas (ON CONFLICT DO NOTHING, jamais de doublon), puis réservé pour lui
+     * sous verrou de ligne. Mêmes garde-fous qu'« Appel suivant » : fenêtre d'appel, un seul appel
+     * ouvert par agent, un numéro jamais pris à deux, un numéro clos jamais rappelé.
+     * Un contact « injoignable » peut être rappelé à la main : c'est une décision de l'agent.
+     */
+    public function dial(User $agent, Campaign $campaign, PhoneNumber $phone, ?string $name): CampaignContact
+    {
+        $this->ensureCallable($campaign);
+        $now = CarbonImmutable::now();
+
+        return DB::transaction(function () use ($agent, $campaign, $phone, $name, $now): CampaignContact {
+            $open = CampaignContact::query()
+                ->where('campaign_id', $campaign->id)
+                ->where('status', ContactStatus::InProgress)
+                ->where('reserved_by', $agent->id)
+                ->where('reserved_until', '>', $now)
+                ->exists();
+            if ($open) {
+                throw ProblemException::callInProgress();
+            }
+
+            $added = DB::table('campaign_contacts')->insertOrIgnore([
+                'ulid' => strtolower((string) Str::ulid()),
+                'campaign_id' => $campaign->id,
+                'phone' => $phone->e164,
+                'name' => $name,
+                'status' => ContactStatus::Pending->value,
+                'attempts' => 0,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]) === 1;
+
+            /** @var CampaignContact $contact */
+            $contact = CampaignContact::query()
+                ->where('campaign_id', $campaign->id)
+                ->where('phone', $phone->e164)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($contact->status->isFinal() && $contact->status !== ContactStatus::Exhausted) {
+                throw ProblemException::contactClosed($contact->status->label());
+            }
+            $heldByColleague = $contact->status === ContactStatus::InProgress
+                && $contact->reserved_by !== $agent->id
+                && $contact->reserved_until !== null && $contact->reserved_until->greaterThan($now);
+            if ($heldByColleague) {
+                throw ProblemException::contactInProgress();
+            }
+
+            $contact->forceFill([
+                'status' => ContactStatus::InProgress,
+                'reserved_by' => $agent->id,
+                'reserved_until' => $now->addMinutes(self::LEASE_MINUTES),
+                'name' => $contact->name ?? $name,
+            ]);
+            $this->recognize($contact);
+            $contact->save();
+
+            $this->audit->record('campaign.contact-dialed', target: $campaign, metadata: ['phone' => $phone->e164, 'added' => $added], actor: $agent);
 
             return $contact;
         });
@@ -198,11 +266,16 @@ class CallDesk
                 'last_outcome' => $outcome->value,
                 'last_attempt_at' => $now,
             ]);
-            $this->recognize($locked);
+            $customer = $this->recognize($locked);
             $locked->save();
 
-            if ($outcome->recordsAnswers() && $locked->customer_id !== null) {
-                $this->recordProfile($agent, $locked->customer_id, $version->toDefinition()->profileValues($clean), $attempt);
+            if ($outcome->recordsAnswers() && $customer !== null) {
+                $this->profile->record($agent, $customer->id, $version->toDefinition()->profileValues($clean), $attempt);
+            }
+            // Numéro sans fiche, ou fiche au nom provisoire que l'on peut compléter : en file, après commit.
+            $incomplete = $customer === null || ($customer->name_pending && $locked->name !== null);
+            if ($incomplete && $outcome !== CallOutcome::WrongNumber) {
+                RegisterCalledCustomer::dispatch($attempt->id);
             }
 
             // L'appel enregistré, avec le contact à jour (identifiant utile pour sortir le PV aussitôt).
@@ -262,47 +335,21 @@ class CallDesk
         }
     }
 
-    /** Client existant reconnu par son numéro (il a pu être créé depuis l'import). */
     /**
-     * Reporte sur la fiche client ce que le client vient de dire (US-3.9) : le dernier appel
-     * l'emporte. Seuls les champs en liste blanche (ProfileField) sont écrits ; rien n'est écrit,
-     * ni audité, si la valeur ne change pas. Verrou de la seule ligne client, dans la transaction
-     * de l'appel (courte) : une modification concurrente de la fiche est sérialisée, jamais perdue.
-     *
-     * @param  array<string, string>  $values  champ => valeur
+     * Numéro connu du CRM : son identité est reprise automatiquement (fiche liée, nom de la fiche).
+     * La fiche fait foi sur un nom tapé à la main ou venu d'un fichier importé, sauf nom provisoire.
      */
-    private function recordProfile(User $agent, int $customerId, array $values, CallAttempt $attempt): void
+    private function recognize(CampaignContact $contact): ?Customer
     {
-        $allowed = array_intersect_key($values, array_flip(array_column(ProfileField::cases(), 'value')));
-        if ($allowed === []) {
-            return;
+        $customer = $contact->customer_id === null
+            ? $this->phoneBook->find(PhoneNumber::fromE164($contact->phone))
+            : Customer::query()->find($contact->customer_id);
+
+        if ($customer !== null) {
+            $contact->customer_id = $customer->id;
+            $contact->name = $customer->name_pending ? $contact->name : $customer->name;
         }
 
-        /** @var Customer $customer */
-        $customer = Customer::query()->whereKey($customerId)->lockForUpdate()->firstOrFail();
-        $before = [];
-        $after = [];
-
-        foreach ($allowed as $field => $value) {
-            $customer->setAttribute($field, $value);
-            if ($customer->isDirty($field)) {
-                $before[$field] = $customer->getOriginal($field);
-                $after[$field] = $value;
-            }
-        }
-
-        if ($after === []) {
-            return;
-        }
-
-        $customer->save();
-        $this->audit->record('customer.language-recorded', target: $customer, changes: ['before' => $before, 'after' => $after], metadata: ['call' => $attempt->ulid], actor: $agent);
-    }
-
-    private function recognize(CampaignContact $contact): void
-    {
-        if ($contact->customer_id === null) {
-            $contact->customer_id = $this->phoneBook->find(PhoneNumber::fromE164($contact->phone))?->id;
-        }
+        return $customer;
     }
 }

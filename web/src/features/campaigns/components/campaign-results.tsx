@@ -1,11 +1,9 @@
 "use client";
 
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
   AlertCircleIcon,
   BookOpenIcon,
-  FileSpreadsheetIcon,
-  FileTextIcon,
   PhoneCallIcon,
   PhoneOffIcon,
   ThumbsDownIcon,
@@ -13,7 +11,7 @@ import {
   XIcon,
 } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo } from "react";
 import { toast } from "sonner";
 
 import { StatTile } from "@/components/data/stat-tile";
@@ -28,79 +26,19 @@ import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { meQuery } from "@/features/auth/api";
 import { BarList } from "@/features/dashboard/components/bar-list";
-import { useCallPv, useCallsBook } from "@/features/pv/actions";
-import { downloadFile } from "@/lib/api/download";
-import { isApiError } from "@/lib/api/errors";
+import { useCallsBook } from "@/features/pv/actions";
 import { can } from "@/lib/auth/permissions";
-import { API_URL } from "@/lib/env";
+import { pdfErrorMessage } from "@/lib/pdf/pdfmake";
 import { formatDuration } from "@/lib/format/date";
 
-import {
-  type CallOutcome,
-  type ResultFilters,
-  campaignCallsQuery,
-  campaignExportQuery,
-  campaignReportQuery,
-  useRequestCampaignExport,
-} from "../api";
+import { type CallOutcome, type ResultFilters, campaignReportQuery } from "../api";
 import { OUTCOMES } from "../call";
 import { parseResultFilters, toResultSearchParams } from "../model";
 
+import { CallHistory } from "./call-history";
+
 const ALL = "all";
-const dateTime = new Intl.DateTimeFormat("fr-FR", {
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-});
 const percent = (part: number, total: number) => (total === 0 ? "—" : `${Math.round((part / total) * 100)} %`);
-
-function errorText(cause: unknown, fallback: string): string {
-  return isApiError(cause) ? (cause.detail ?? cause.message) : cause instanceof Error ? cause.message : fallback;
-}
-
-/** Export Excel : demande, suivi (relu toutes les 2 s), téléchargement automatique quand il est prêt. */
-function ExcelExport({ campaignId, filters }: { campaignId: string; filters: ResultFilters }) {
-  const request = useRequestCampaignExport(campaignId);
-  const [exportId, setExportId] = useState<string | null>(null);
-  const status = useQuery({ ...campaignExportQuery(campaignId, exportId ?? ""), enabled: exportId !== null });
-  // Exports déjà traités : un même export n'est téléchargé (ou signalé en échec) qu'une seule fois,
-  // même si l'effet est rejoué (mode strict, nouveau rendu).
-  const handled = useRef(new Set<string>());
-  const state = status.data?.status;
-
-  useEffect(() => {
-    if (!exportId || handled.current.has(exportId) || (state !== "ready" && state !== "failed")) return;
-    handled.current.add(exportId);
-
-    if (state === "failed") {
-      toast.error(status.data?.error ?? "L'export a échoué.");
-      return;
-    }
-    const rows = status.data?.row_count ?? 0;
-    downloadFile(`${API_URL}/v1/campaigns/${campaignId}/exports/${exportId}/download`, "resultats.xlsx")
-      .then(() => toast.success(`Export prêt : ${rows} appel(s).`))
-      .catch((cause: unknown) => toast.error(errorText(cause, "Téléchargement impossible.")));
-  }, [campaignId, exportId, state, status.data]);
-
-  const busy = request.isPending || (exportId !== null && state !== "ready" && state !== "failed");
-
-  return (
-    <Button
-      variant="outline"
-      disabled={busy}
-      onClick={() =>
-        request.mutate(filters, {
-          onSuccess: (created) => setExportId(created.id),
-          onError: (cause) => toast.error(errorText(cause, "Export impossible.")),
-        })
-      }
-    >
-      {busy ? <Spinner data-icon="inline-start" /> : <FileSpreadsheetIcon data-icon="inline-start" />}
-      {busy ? "Préparation…" : "Exporter (Excel)"}
-    </Button>
-  );
-}
 
 /**
  * Résultats d'une campagne (US-3.6 à US-3.8) : filtres dans l'URL, indicateurs, répartition des
@@ -114,10 +52,7 @@ export function CampaignResults({ campaignId }: { campaignId: string }) {
   const { data: user } = useQuery(meQuery);
 
   const report = useQuery(campaignReportQuery(campaignId, filters));
-  const calls = useInfiniteQuery(campaignCallsQuery(campaignId, filters));
-  const callPv = useCallPv(campaignId);
   const book = useCallsBook(campaignId);
-  const [pvFor, setPvFor] = useState<string | null>(null);
 
   const setFilters = (patch: Partial<ResultFilters>) => {
     const next = { ...filters, ...patch };
@@ -127,7 +62,6 @@ export function CampaignResults({ campaignId }: { campaignId: string }) {
   };
 
   const data = report.data;
-  const rows = calls.data?.pages.flatMap((page) => page.data) ?? [];
   const unreached = data ? data.outcomes.no_answer + data.outcomes.busy + data.outcomes.voicemail : 0;
   const filtered = Object.keys(filters).length > 0;
 
@@ -140,18 +74,17 @@ export function CampaignResults({ campaignId }: { campaignId: string }) {
         <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
-            disabled={book.isPending || rows.length === 0}
+            disabled={book.isPending || !data || data.calls === 0}
             onClick={() =>
               book.mutate(filters, {
                 onSuccess: (count) => toast.success(`Recueil de ${count} PV généré.`),
-                onError: (cause) => toast.error(errorText(cause, "Génération impossible.")),
+                onError: (cause) => toast.error(pdfErrorMessage(cause)),
               })
             }
           >
             {book.isPending ? <Spinner data-icon="inline-start" /> : <BookOpenIcon data-icon="inline-start" />}
             Recueil PDF
           </Button>
-          {can(user, "campaigns.export") && <ExcelExport campaignId={campaignId} filters={filters} />}
         </div>
       </div>
 
@@ -327,86 +260,14 @@ export function CampaignResults({ campaignId }: { campaignId: string }) {
         </div>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Appels passés</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {calls.isPending ? (
-            <Skeleton className="h-40 w-full" />
-          ) : rows.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">
-              {filtered ? "Aucun appel ne correspond à ces filtres." : "Aucun appel passé pour l'instant."}
-            </p>
-          ) : (
-            <div className="grid gap-3">
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="hover:bg-transparent">
-                      <TableHead>Date</TableHead>
-                      <TableHead>Agent</TableHead>
-                      <TableHead>Contact</TableHead>
-                      <TableHead>Issue</TableHead>
-                      <TableHead className="text-right">Durée</TableHead>
-                      <TableHead className="w-12">
-                        <span className="sr-only">PV</span>
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {rows.map((call) => (
-                      <TableRow key={call.id}>
-                        <TableCell className="whitespace-nowrap">{dateTime.format(new Date(call.ended_at))}</TableCell>
-                        <TableCell>{call.agent.name}</TableCell>
-                        <TableCell>
-                          <span className="grid leading-tight">
-                            <span className="tabular-nums">{call.contact.phone_display}</span>
-                            <span className="text-xs text-muted-foreground">
-                              {call.customer?.name ?? call.contact.name ?? "Non identifié"}
-                            </span>
-                          </span>
-                        </TableCell>
-                        <TableCell>{call.outcome.label}</TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {formatDuration(call.duration_seconds)}
-                        </TableCell>
-                        <TableCell>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`PV de l'appel au ${call.contact.phone_display}`}
-                            disabled={callPv.isPending && pvFor === call.id}
-                            onClick={() => {
-                              setPvFor(call.id);
-                              callPv.mutate(call.id, {
-                                onError: (cause) => toast.error(errorText(cause, "Génération impossible.")),
-                              });
-                            }}
-                          >
-                            {callPv.isPending && pvFor === call.id ? <Spinner /> : <FileTextIcon />}
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-              {calls.hasNextPage && (
-                <Button
-                  variant="outline"
-                  className="w-fit justify-self-center"
-                  disabled={calls.isFetchingNextPage}
-                  onClick={() => void calls.fetchNextPage()}
-                >
-                  {calls.isFetchingNextPage && <Spinner data-icon="inline-start" />}
-                  Charger plus
-                </Button>
-              )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <CallHistory
+        campaignId={campaignId}
+        filters={filters}
+        title="Appels passés"
+        showAgent
+        exportable={can(user, "campaigns.export")}
+        emptyText={filtered ? "Aucun appel ne correspond à ces filtres." : "Aucun appel passé pour l'instant."}
+      />
     </section>
   );
 }

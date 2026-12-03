@@ -6,7 +6,11 @@ import { API_INTERNAL_URL } from "@/lib/env";
 export type Branding = {
   companyName: string;
   primaryColor: string;
+  /** Couleur du halo des boutons ; null : la couleur principale. */
+  accentColor: string | null;
   logoUrl: string | null;
+  /** Logo du thème sombre (texte clair) ; null : le logo principal. */
+  logoDarkUrl: string | null;
   /** Langues proposées aux clients (paramètre de l'entreprise). */
   customerLanguages: Language[];
 };
@@ -14,7 +18,9 @@ export type Branding = {
 const DEFAULT_BRANDING: Branding = {
   companyName: "CRM",
   primaryColor: "#1D4ED8",
+  accentColor: null,
   logoUrl: null,
+  logoDarkUrl: null,
   customerLanguages: [...DEFAULT_LANGUAGES],
 };
 
@@ -39,7 +45,14 @@ export async function getBranding(): Promise<Branding> {
     if (!response.ok) return DEFAULT_BRANDING;
 
     const { data } = (await response.json()) as {
-      data?: { company_name?: unknown; primary_color?: unknown; logo_url?: unknown; customer_languages?: unknown };
+      data?: {
+        company_name?: unknown;
+        primary_color?: unknown;
+        accent_color?: unknown;
+        logo_url?: unknown;
+        logo_dark_url?: unknown;
+        customer_languages?: unknown;
+      };
     };
 
     return {
@@ -51,7 +64,11 @@ export async function getBranding(): Promise<Branding> {
         typeof data?.primary_color === "string" && HEX_COLOR.test(data.primary_color)
           ? data.primary_color
           : DEFAULT_BRANDING.primaryColor,
+      accentColor:
+        typeof data?.accent_color === "string" && HEX_COLOR.test(data.accent_color) ? data.accent_color : null,
       logoUrl: typeof data?.logo_url === "string" && data.logo_url.startsWith("http") ? data.logo_url : null,
+      logoDarkUrl:
+        typeof data?.logo_dark_url === "string" && data.logo_dark_url.startsWith("http") ? data.logo_dark_url : null,
       customerLanguages: sanitizeLanguages(data?.customer_languages),
     };
   } catch {

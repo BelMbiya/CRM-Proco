@@ -10,8 +10,8 @@ import { PaginationBar } from "@/components/data/pagination-bar";
 import { PageHeader } from "@/components/layout/page-header";
 import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -23,11 +23,9 @@ import { initials } from "@/lib/format/initials";
 
 import { customersQuery } from "../api";
 import { type CustomerFilters, parseCustomerFilters, toCustomerSearchParams, withCustomerFilter } from "../filters";
-import { knownCallerHref } from "@/features/tickets/machines/new-ticket-machine";
 
 import { primaryPhone } from "../model";
 
-import { CallerLookup } from "./caller-lookup";
 import { CustomerFormDialog } from "./customer-form-dialog";
 
 const SEARCH_DELAY_MS = 300;
@@ -87,7 +85,7 @@ export function CustomersPage() {
   const { data: actor } = useQuery(meQuery);
   const [filters, setFilters] = useCustomerFilters();
   const customers = useQuery(customersQuery(filters));
-  const [creating, setCreating] = useState<{ phone: string } | null>(null);
+  const [creating, setCreating] = useState(false);
 
   const canCreate = can(actor, "customers.create");
 
@@ -98,26 +96,13 @@ export function CustomersPage() {
         description="Fiches clients et historique de leurs plaintes."
         actions={
           canCreate && (
-            <Button onClick={() => setCreating({ phone: "" })}>
+            <Button onClick={() => setCreating(true)}>
               <UserPlusIcon data-icon="inline-start" />
               Nouvelle fiche
             </Button>
           )
         }
       />
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Identifier un appelant</CardTitle>
-          <CardDescription>Retrouvez la fiche en une saisie, ou créez-la si le numéro est inconnu.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <CallerLookup
-            onFound={(customer) => router.push(knownCallerHref(customer))}
-            onNotFound={(phone) => (canCreate ? setCreating({ phone }) : undefined)}
-          />
-        </CardContent>
-      </Card>
 
       <div className="flex flex-wrap items-center gap-2">
         <SearchField value={filters.search} onChange={(search) => setFilters({ search })} />
@@ -178,6 +163,7 @@ export function CustomersPage() {
                               <AvatarFallback className="text-xs">{initials(customer.name)}</AvatarFallback>
                             </Avatar>
                             <span className="font-medium group-hover:underline">{customer.name}</span>
+                            {customer.name_pending && <Badge variant="secondary">Nom à compléter</Badge>}
                           </Link>
                         </TableCell>
                         <TableCell className="font-mono text-sm">{primaryPhone(customer)?.display ?? "—"}</TableCell>
@@ -206,9 +192,8 @@ export function CustomersPage() {
       )}
 
       <CustomerFormDialog
-        open={creating !== null}
-        initialPhone={creating?.phone}
-        onOpenChange={(open) => !open && setCreating(null)}
+        open={creating}
+        onOpenChange={setCreating}
         onSaved={(customer) => router.push(`/clients/${customer.id}`)}
       />
     </div>
