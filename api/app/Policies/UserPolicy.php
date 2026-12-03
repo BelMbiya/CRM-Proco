@@ -76,6 +76,16 @@ class UserPolicy
             && $this->outranksOrEquals($actor, $target);
     }
 
+    /**
+     * Émettre un mot de passe temporaire pour un autre compte (jamais le sien : il le change lui-même).
+     */
+    public function resetPassword(User $actor, User $target): bool
+    {
+        return $actor->hasPermissionTo(Permission::UsersUpdate->value)
+            && ! $actor->is($target)
+            && $this->outranksOrEquals($actor, $target);
+    }
+
     public function resendInvitation(User $actor, User $target): bool
     {
         return $actor->hasPermissionTo(Permission::UsersCreate->value)

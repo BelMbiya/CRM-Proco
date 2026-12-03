@@ -4,7 +4,52 @@ Code : `UserController`, `UserInvitationController`, `UserStatusController`, `Us
 `RoleController`, actions `InviteUser`, `ResendInvitation`, `AcceptInvitation`, `UpdateUser`,
 `SetUserActiveState`, `UpdateRolePermissions`, service `LastSuperAdminGuard`.
 
-## 1. Inviter un utilisateur
+## 0. Créer un utilisateur (mot de passe temporaire) et première connexion
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Ad as Administrateur
+    actor U as Nouvel utilisateur
+    participant W as Navigateur
+    participant A as API
+    participant C as CreateUser
+    participant DB as PostgreSQL
+
+    Ad->>W: Créer un utilisateur (nom, identifiant, e-mail, rôle)
+    W->>A: POST /users
+    A->>A: users.create, rôle attribuable (rang)
+    A->>C: handle()
+    C->>DB: Compte, mot de passe temporaire haché, must_change_password, expire dans 72 h, rôle, audit user.created
+    A-->>W: 201 + meta.temporary_password (Cache-Control: no-store)
+    W-->>Ad: Identifiants montrés UNE fois (copier), effacés à la fermeture
+    Ad-->>U: Remise en main propre
+    U->>W: Connexion avec le mot de passe temporaire
+    W->>A: POST /auth/login
+    alt Temporaire expiré
+        A-->>W: 422 « demandez-en un nouveau »
+    else
+        A-->>W: 204 (session)
+        W->>A: GET /tickets (ou toute route métier)
+        A-->>W: 403 password-change-required
+        W-->>U: « Choisir mon mot de passe »
+        U->>W: Temporaire + nouveau + confirmation
+        W->>A: POST /auth/password/initial
+        A->>DB: Verrou du compte, nouveau mot de passe, obligation levée, autres sessions fermées, audit
+        A-->>W: 204, la session courante reste ouverte
+        opt Rôle à privilèges
+            W-->>U: Activation de la double authentification
+        end
+    end
+    opt Mot de passe perdu ou expiré
+        Ad->>W: Fiche utilisateur, « Réinitialiser le mot de passe »
+        W->>A: POST /users/{id}/temporary-password (10 par minute)
+        A->>DB: Nouveau temporaire, sessions fermées, invitation en attente supprimée, audit user.password.reset
+        A-->>W: meta.temporary_password, montré une fois
+    end
+```
+
+## 1. Inviter un utilisateur (avant le 2026-12-03 ; liens déjà envoyés encore valables)
 
 ```mermaid
 sequenceDiagram

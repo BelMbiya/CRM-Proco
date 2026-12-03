@@ -1,16 +1,27 @@
 "use client";
 
-import { LogOutIcon, MailIcon, UserCheckIcon, UserXIcon } from "lucide-react";
+import { KeyRoundIcon, LogOutIcon, MailIcon, UserCheckIcon, UserXIcon } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/data/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { isApiError } from "@/lib/api/errors";
 import { cn } from "@/lib/utils";
 
-import { useResendInvitation, useRevokeUserSessions, useSetUserActive } from "../api";
+import { useResendInvitation, useResetUserPassword, useRevokeUserSessions, useSetUserActive } from "../api";
 import { type ManagedUser, invitationDelivery } from "../model";
+
+import { type TemporaryCredentials, TemporaryPasswordReveal } from "./temporary-password-reveal";
 
 const DELIVERY_TONE = {
   neutral: "text-foreground",
@@ -44,16 +55,21 @@ export function UserAccessCard({
   canDeactivate,
   canResend,
   canRevokeSessions,
+  canResetPassword,
 }: {
   user: ManagedUser;
   canDeactivate: boolean;
   canResend: boolean;
   canRevokeSessions: boolean;
+  /** Émettre un mot de passe temporaire (jamais pour soi-même). */
+  canResetPassword: boolean;
 }) {
   const setActive = useSetUserActive(user.id);
   const resend = useResendInvitation(user.id);
   const delivery = invitationDelivery(user.invitation);
   const revoke = useRevokeUserSessions(user.id);
+  const reset = useResetUserPassword(user.id);
+  const [issued, setIssued] = useState<TemporaryCredentials | null>(null);
 
   const run = (action: () => Promise<unknown>, success: string) => async () => {
     try {
@@ -65,7 +81,7 @@ export function UserAccessCard({
     }
   };
 
-  if (!canDeactivate && !(canResend && user.invitation_pending) && !canRevokeSessions) return null;
+  if (!canDeactivate && !(canResend && user.invitation_pending) && !canRevokeSessions && !canResetPassword) return null;
 
   return (
     <Card>
@@ -94,6 +110,43 @@ export function UserAccessCard({
                 <MailIcon data-icon="inline-start" />
                 Renvoyer l&apos;invitation
               </Button>
+            }
+          />
+        )}
+
+        {canResetPassword && user.is_active && (
+          <Row
+            title="Mot de passe"
+            description={
+              user.must_change_password
+                ? "Mot de passe temporaire pas encore changé. Réinitialisez-le s'il a été perdu ou s'il a expiré."
+                : "Génère un mot de passe temporaire à changer à la prochaine connexion ; les sessions ouvertes sont fermées."
+            }
+            action={
+              <ConfirmDialog
+                trigger={
+                  <Button variant="outline">
+                    <KeyRoundIcon data-icon="inline-start" />
+                    Réinitialiser le mot de passe
+                  </Button>
+                }
+                title={`Réinitialiser le mot de passe de ${user.name} ?`}
+                description="Son mot de passe actuel cessera de fonctionner et ses sessions seront fermées. Un mot de passe temporaire vous sera montré une seule fois."
+                confirmLabel="Réinitialiser"
+                onConfirm={async () => {
+                  try {
+                    const { temporary } = await reset.mutateAsync();
+                    setIssued({
+                      login: user.username,
+                      password: temporary.temporary_password,
+                      expiresAt: temporary.temporary_password_expires_at,
+                    });
+                  } catch (error) {
+                    reportError(error);
+                    throw error;
+                  }
+                }}
+              />
             }
           />
         )}
@@ -158,6 +211,18 @@ export function UserAccessCard({
           </>
         )}
       </CardContent>
+      <Dialog open={issued !== null} onOpenChange={(open) => !open && setIssued(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Nouveau mot de passe temporaire</DialogTitle>
+            <DialogDescription>Communiquez-le à {user.name}.</DialogDescription>
+          </DialogHeader>
+          {issued && <TemporaryPasswordReveal credentials={issued} />}
+          <DialogFooter>
+            <Button onClick={() => setIssued(null)}>J&apos;ai noté le mot de passe</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }

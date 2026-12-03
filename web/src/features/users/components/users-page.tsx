@@ -13,7 +13,7 @@ import { can } from "@/lib/auth/permissions";
 import { usersQuery } from "../api";
 import { useUserFilters } from "../hooks/use-user-filters";
 
-import { InviteUserDialog } from "./invite-user-dialog";
+import { CreateUserDialog } from "./create-user-dialog";
 import { UsersTable } from "./users-table";
 import { UsersToolbar } from "./users-toolbar";
 
@@ -28,7 +28,7 @@ export function UsersPage() {
       <PageHeader
         title="Utilisateurs"
         description="Comptes des collaborateurs, rôles et accès."
-        actions={actor && can(actor, "users.create") && <InviteUserDialog actor={actor} />}
+        actions={actor && can(actor, "users.create") && <CreateUserDialog actor={actor} />}
       />
 
       <UsersToolbar filters={filters} onChange={setFilters} />

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Users;
 
-use App\Actions\Users\InviteUser;
+use App\Actions\Users\CreateUser;
 use App\Actions\Users\UpdateUser;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Users\IndexUsersRequest;
@@ -10,6 +10,7 @@ use App\Http\Requests\Users\StoreUserRequest;
 use App\Http\Requests\Users\UpdateUserRequest;
 use App\Http\Resources\User\UserResource;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
 
@@ -29,11 +30,12 @@ class UserController extends Controller
     }
 
     /**
-     * Inviter un utilisateur.
+     * Créer un utilisateur.
      *
-     * Crée le compte sans mot de passe et envoie un lien d'activation valable 48 h.
+     * Le compte reçoit un mot de passe temporaire (`meta.temporary_password`, montré une seule
+     * fois, valable 72 h) qu'il devra remplacer à sa première connexion. Aucun e-mail n'est envoyé.
      */
-    public function store(StoreUserRequest $request, InviteUser $inviteUser): UserResource
+    public function store(StoreUserRequest $request, CreateUser $createUser): JsonResponse
     {
         $data = $request->toData();
 
@@ -41,8 +43,13 @@ class UserController extends Controller
 
         /** @var User $actor */
         $actor = $request->user();
+        [$user, $temporary] = $createUser->handle($actor, $data);
 
-        return new UserResource($inviteUser->handle($actor, $data)->load(['roles', 'pendingInvitation']));
+        return (new UserResource($user->load(['roles', 'pendingInvitation'])))
+            ->additional(['meta' => $temporary->toMeta()])
+            ->response()
+            ->setStatusCode(201)
+            ->header('Cache-Control', 'no-store, private');
     }
 
     /**

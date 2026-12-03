@@ -137,3 +137,19 @@
 - ✅ Démarrage en production refusé si `APP_DEBUG=true` ou `APP_KEY` absent.
 - ✅ Pages d'erreur 403/404/419/429/500 sans détail technique.
 - 🛡️ Test automatisé vérifiant la présence des en-têtes sur chaque type de réponse.
+
+## US-0.10 — Création avec mot de passe temporaire (remplace l'invitation par e-mail, 2026-12-03)
+
+*En tant qu'administrateur, je crée un compte et remets moi-même ses identifiants ; en tant que
+collaborateur, je choisis mon mot de passe à la première connexion.*
+
+- ✅ Création : mot de passe temporaire généré (4 × 4 caractères sans ambiguïté, ≈ 92 bits), montré **une seule
+  fois** (copier), valable **72 h**, jamais stocké en clair ni journalisé ; aucun e-mail.
+- ✅ Première connexion : seul le formulaire « Choisir mon mot de passe » est accessible (403
+  `password-change-required` partout ailleurs, y compris l'enrôlement 2FA) ; nouveau mot de passe conforme à la
+  politique et différent du temporaire ; autres sessions fermées ; puis 2FA si le rôle l'exige.
+- ✅ Réinitialisation par un administrateur (fiche utilisateur) : nouveau temporaire, sessions fermées, invitation
+  en attente supprimée ; jamais sur soi-même ni sur un rang supérieur ; 10 par minute.
+- ✅ Compatibilité : comptes existants inchangés ; liens d'invitation déjà envoyés acceptés jusqu'à expiration.
+- 🛡️ Tests : mot de passe imposé par la requête ignoré, temporaire expiré refusé à la connexion, aucun mot de passe
+  dans l'audit ni dans les lectures suivantes, accès hors droit refusé.

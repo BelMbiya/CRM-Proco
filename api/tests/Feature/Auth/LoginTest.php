@@ -65,8 +65,10 @@ it('renvoie le profil courant sans donnée sensible', function () {
         ->assertJsonStructure(['data' => ['id', 'name', 'email', 'roles', 'permissions', 'two_factor' => ['enabled', 'required']]]);
 
     expect($response->json('data.id'))->not->toBeNumeric();
-    expect($response->getContent())
+    // Seul l'indicateur « mot de passe temporaire » mentionne le mot de passe : ni valeur, ni empreinte.
+    expect(str_replace('"must_change_password":false', '', (string) $response->getContent()))
         ->not->toContain('password')
+        ->not->toMatch('/\$(argon2|2y)\$/')
         ->not->toContain('remember_token')
         ->not->toContain('two_factor_secret');
 });

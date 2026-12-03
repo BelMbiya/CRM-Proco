@@ -5,6 +5,9 @@
  * en attente (aucun worker ?) ou en échec (SMTP mal configuré), au lieu d'un échec silencieux.
  */
 
+use App\Actions\Users\InviteUser;
+use App\Data\Users\InviteUserData;
+use App\Enums\Role;
 use App\Listeners\Users\MarkInvitationMailed;
 use App\Models\User;
 use App\Models\UserInvitation;
@@ -13,13 +16,12 @@ use App\Support\ProductionReadiness;
 use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Support\Facades\Notification;
 
+/** Invitation par e-mail (avant US-0.10) : les liens déjà envoyés restent suivis. */
 function inviteAwa(): User
 {
-    test()->postJson('/v1/users', [
-        'name' => 'Awa Diallo', 'username' => 'a.diallo', 'email' => 'awa@proco.test', 'role' => 'agent',
-    ])->assertCreated();
+    $actor = User::query()->role('admin')->firstOrFail();
 
-    return User::query()->where('username', 'a.diallo')->sole();
+    return app(InviteUser::class)->handle($actor, new InviteUserData('Awa Diallo', 'a.diallo', 'awa@proco.test', Role::Agent));
 }
 
 it('marque l\'invitation « en attente d\'envoi » tant que la file ne l\'a pas traitée', function () {

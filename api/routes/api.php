@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\Administration\TeamController;
 use App\Http\Controllers\Api\V1\Audit\AuditLogController;
 use App\Http\Controllers\Api\V1\Auth\ActiveSessionController;
 use App\Http\Controllers\Api\V1\Auth\CurrentUserController;
+use App\Http\Controllers\Api\V1\Auth\InitialPasswordController;
 use App\Http\Controllers\Api\V1\Auth\PasswordController;
 use App\Http\Controllers\Api\V1\Auth\SessionController;
 use App\Http\Controllers\Api\V1\Auth\TwoFactorController;
@@ -46,6 +47,7 @@ use App\Http\Controllers\Api\V1\Users\UserController;
 use App\Http\Controllers\Api\V1\Users\UserInvitationController;
 use App\Http\Controllers\Api\V1\Users\UserSessionController;
 use App\Http\Controllers\Api\V1\Users\UserStatusController;
+use App\Http\Controllers\Api\V1\Users\UserTemporaryPasswordController;
 use Illuminate\Support\Facades\Route;
 
 // --- Authentification (publique) ---------------------------------------------
@@ -76,16 +78,24 @@ Route::middleware(['auth:sanctum', 'account.active'])->prefix('auth')->name('aut
     Route::get('me', CurrentUserController::class)->name('me');
     Route::post('logout', [SessionController::class, 'destroy'])->block(5, 5)->name('logout');
 
-    Route::post('two-factor', [TwoFactorController::class, 'store'])->name('two-factor.store');
-    Route::post('two-factor/confirm', [TwoFactorController::class, 'confirm'])
-        ->middleware('throttle:two-factor')
+    // Première connexion : choisir son mot de passe (avant tout, y compris la 2FA).
+    Route::post('password/initial', InitialPasswordController::class)
+        ->middleware('throttle:password-change')
         ->block(5, 5)
-        ->name('two-factor.confirm');
+        ->name('password.initial');
+
+    Route::middleware('password.changed')->group(function () {
+        Route::post('two-factor', [TwoFactorController::class, 'store'])->name('two-factor.store');
+        Route::post('two-factor/confirm', [TwoFactorController::class, 'confirm'])
+            ->middleware('throttle:two-factor')
+            ->block(5, 5)
+            ->name('two-factor.confirm');
+    });
 });
 
-// --- Authentifié + 2FA conforme au rôle ---------------------------------------
+// --- Authentifié, mot de passe personnel choisi, 2FA conforme au rôle ---------------------------------------
 
-Route::middleware(['auth:sanctum', 'account.active', 'two-factor.enrolled'])->group(function () {
+Route::middleware(['auth:sanctum', 'account.active', 'password.changed', 'two-factor.enrolled'])->group(function () {
     Route::prefix('auth')->name('auth.')->group(function () {
         Route::delete('two-factor', [TwoFactorController::class, 'destroy'])->name('two-factor.destroy');
         Route::post('two-factor/recovery-codes', [TwoFactorController::class, 'regenerateRecoveryCodes'])
@@ -258,6 +268,9 @@ Route::middleware(['auth:sanctum', 'account.active', 'two-factor.enrolled'])->gr
         Route::post('{user}/deactivate', [UserStatusController::class, 'deactivate'])->name('deactivate');
         Route::post('{user}/activate', [UserStatusController::class, 'activate'])->name('activate');
         Route::post('{user}/invitation', [UserInvitationController::class, 'store'])->name('invitation.store');
+        Route::post('{user}/temporary-password', UserTemporaryPasswordController::class)
+            ->middleware('throttle:10,1,user-password-reset')
+            ->name('temporary-password.store');
         Route::get('{user}/activity', UserActivityController::class)->name('activity');
         Route::post('{user}/sessions/revoke', [UserSessionController::class, 'revokeAll'])->name('sessions.revoke');
     });

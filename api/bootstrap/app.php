@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureAccountIsActive;
+use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureTwoFactorEnrolled;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Problems\ProblemDetailsRenderer;
@@ -31,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'account.active' => EnsureAccountIsActive::class,
             'two-factor.enrolled' => EnsureTwoFactorEnrolled::class,
+            'password.changed' => EnsurePasswordChanged::class,
         ]);
         // API pure, sans page de connexion : un invité reçoit un 401 problem+json, jamais une
         // redirection (sinon « Route [login] not defined » → 500 sur une navigation directe).

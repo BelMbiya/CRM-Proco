@@ -28,6 +28,8 @@ describe("statut d'un utilisateur", () => {
     [{ is_active: true, invitation_pending: true }, "invited"],
     [{ is_active: false, invitation_pending: false }, "inactive"],
     [{ is_active: false, invitation_pending: true }, "inactive"],
+    [{ is_active: true, invitation_pending: false, must_change_password: true }, "invited"],
+    [{ is_active: false, invitation_pending: false, must_change_password: true }, "inactive"],
   ] as const)("%o → %s", (user, expected) => {
     expect(userStatus(user)).toBe(expected);
   });

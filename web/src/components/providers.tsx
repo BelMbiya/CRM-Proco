@@ -11,11 +11,12 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ApiError } from "@/lib/api/errors";
 import type { Theme } from "@/lib/theme";
 
-const ENROLLMENT_PATH = "/securite/double-authentification";
+import { ENROLLMENT_PATH, INITIAL_PASSWORD_PATH } from "@/lib/auth/permissions";
 
 /**
  * Fournisseurs globaux. Réactions transverses aux erreurs d'API, en un seul point :
  *  - 401 → retour à la connexion (session expirée, compte désactivé) ;
+ *  - 403 « password-change-required » → choix du mot de passe (première connexion) ;
  *  - 403 « two-factor-enrollment-required » → enrôlement 2FA.
  */
 export function Providers({
@@ -42,6 +43,10 @@ export function Providers({
       if (error.status === 401 && !window.location.pathname.startsWith("/connexion")) {
         const redirect = encodeURIComponent(window.location.pathname + window.location.search);
         router.replace(`/connexion?redirect=${redirect}`);
+      }
+
+      if (error.is("password-change-required") && window.location.pathname !== INITIAL_PASSWORD_PATH) {
+        router.replace(INITIAL_PASSWORD_PATH);
       }
 
       if (error.is("two-factor-enrollment-required") && window.location.pathname !== ENROLLMENT_PATH) {

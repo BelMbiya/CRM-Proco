@@ -53,6 +53,17 @@ export function useTwoFactorChallenge() {
   });
 }
 
+/** Première connexion : remplacer le mot de passe temporaire par le sien. */
+export function useSetInitialPassword() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: { current_password: string; password: string; password_confirmation: string }) =>
+      unwrap(api.POST("/auth/password/initial", { body: payload })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: authKeys.me }),
+  });
+}
+
 export function useLogout() {
   const queryClient = useQueryClient();
 

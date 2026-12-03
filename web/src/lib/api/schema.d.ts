@@ -745,6 +745,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/password/initial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choisir son mot de passe à la première connexion (remplace le mot de passe temporaire)
+         * @description 409 si le compte n'a pas de mot de passe temporaire. Les autres sessions sont fermées.
+         */
+        post: operations["auth.password.initial"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notifications": {
         parameters: {
             query?: never;
@@ -1617,8 +1637,9 @@ export interface paths {
         get: operations["users.index"];
         put?: never;
         /**
-         * Inviter un utilisateur
-         * @description Crée le compte sans mot de passe et envoie un lien d'activation valable 48 h.
+         * Créer un utilisateur
+         * @description Le compte reçoit un mot de passe temporaire (`meta.temporary_password`, montré une seule
+         *     fois, valable 72 h) qu'il devra remplacer à sa première connexion. Aucun e-mail n'est envoyé.
          */
         post: operations["users.store"];
         delete?: never;
@@ -1757,6 +1778,26 @@ export interface paths {
         put?: never;
         /** Réactiver un compte */
         post: operations["users.activate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/{user}/temporary-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Réinitialiser le mot de passe : émet un mot de passe temporaire (`meta.temporary_password`,
+         *     montré une seule fois), à changer à la prochaine connexion. Les sessions du compte sont fermées
+         */
+        post: operations["users.temporary-password.store"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2084,6 +2125,8 @@ export interface components {
             email: string;
             roles: string[];
             permissions: string[];
+            /** @description Mot de passe temporaire : seul le formulaire de changement est accessible. */
+            must_change_password: boolean;
             two_factor: {
                 enabled: boolean;
                 required: boolean;
@@ -2339,6 +2382,16 @@ export interface components {
                 }[];
             };
             lock_version: number;
+        };
+        /**
+         * SetInitialPasswordRequest
+         * @description Choix du mot de passe à la première connexion : le temporaire en preuve, un nouveau conforme
+         *     à la politique et différent du temporaire.
+         */
+        SetInitialPasswordRequest: {
+            current_password: string;
+            password: string;
+            password_confirmation: string;
         };
         /**
          * StoreCampaignContactRequest
@@ -2851,6 +2904,8 @@ export interface components {
                 mail_status: "queued" | "sent" | "failed";
                 mailed_at: string | null;
             } | null;
+            /** @description Mot de passe temporaire : le compte doit en choisir un à sa prochaine connexion. */
+            must_change_password: boolean;
             two_factor_enabled: boolean;
             last_login_at: string | null;
             created_at: string | null;
@@ -4876,6 +4931,43 @@ export interface operations {
                         };
                     };
                 };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "auth.password.initial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetInitialPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
@@ -6970,13 +7062,17 @@ export interface operations {
         };
         responses: {
             /** @description `UserResource` */
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
                         data: components["schemas"]["UserResource"];
+                        meta: {
+                            temporary_password: string;
+                            temporary_password_expires_at: string;
+                        };
                     };
                 };
             };
@@ -7222,6 +7318,50 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "users.temporary-password.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The user ulid */
+                user: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `UserResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["UserResource"];
+                        meta: {
+                            temporary_password: string;
+                            temporary_password_expires_at: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
 }
