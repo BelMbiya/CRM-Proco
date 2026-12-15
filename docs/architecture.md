@@ -20,11 +20,11 @@
 
 ```
  Navigateur
-   │  Next.js (React 19, TypeScript)  ── crm.entreprise.com
+   │  Next.js (React 19, TypeScript)  ── crm-proco.com
    │
    │  HTTPS · cookie de session HttpOnly + jeton XSRF  (Sanctum, mode SPA)
    ▼
- API Laravel 13  ── api.crm.entreprise.com/v1/…
+ API Laravel 13  ── api.crm-proco.com/v1/…
    ├─ Middleware : CORS restreint, Sanctum, 2FA, limites de débit, en-têtes
    ├─ Contrôleurs API → orchestration seulement
    ├─ Form Requests + Policies → validation et droits

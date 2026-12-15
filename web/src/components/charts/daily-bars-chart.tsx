@@ -4,6 +4,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 
 import { niceMax } from "@/lib/charts";
 
+import { ChartDataDialog, type DataColumn } from "./chart-data-dialog";
+
 const WIDTH = 720;
 const HEIGHT = 200;
 const AXIS = 28; // marge gauche (graduations)
@@ -50,12 +52,26 @@ export function DailyBarsChart<K extends string>({
   daily,
   series,
   label: chartLabel,
+  explanation,
 }: {
   daily: ReadonlyArray<{ date: string } & Record<K, number>>;
   series: DailySeries<K>;
   label: string;
+  /** Comment lire l'indicateur : repris dans la fenêtre « Données détaillées ». */
+  explanation?: React.ReactNode;
 }) {
   const [a, b] = series;
+  const columns: DataColumn[] = series.map((serie) => ({
+    key: serie.key,
+    label: serie.label,
+    format: (value: number) => count(value, serie.unit),
+    integer: true,
+  }));
+  const rows = daily.map((day) => ({
+    id: day.date,
+    period: label(day.date, fullDay),
+    values: { [a.key]: day[a.key], [b.key]: day[b.key] },
+  }));
   const max = niceMax(Math.max(1, ...daily.flatMap((day) => [day[a.key], day[b.key]])));
   const slot = (WIDTH - AXIS) / Math.max(1, daily.length);
   const bar = Math.max(2, Math.min(12, (slot - 6) / 2));
@@ -141,27 +157,7 @@ export function DailyBarsChart<K extends string>({
         )}
       </svg>
 
-      <details className="text-sm">
-        <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Afficher les données</summary>
-        <table className="mt-2 w-full max-w-md text-left tabular-nums">
-          <thead className="text-muted-foreground">
-            <tr>
-              <th className="py-1 font-medium">Jour</th>
-              <th className="py-1 text-right font-medium">{a.label}</th>
-              <th className="py-1 text-right font-medium">{b.label}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {daily.map((day) => (
-              <tr key={day.date} className="border-t">
-                <td className="py-1">{label(day.date, dayFormat)}</td>
-                <td className="py-1 text-right">{day[a.key]}</td>
-                <td className="py-1 text-right">{day[b.key]}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
+      <ChartDataDialog title={chartLabel} explanation={explanation} periodLabel="Jour" columns={columns} rows={rows} />
     </div>
   );
 }

@@ -29,6 +29,7 @@ import { can } from "@/lib/auth/permissions";
 import { type Campaign, campaignQuery, useCampaignTransition, useDeleteCampaign } from "../api";
 import { callNotice, formatRetryDelay } from "../model";
 
+import { AgentBasesCard } from "./agent-bases-card";
 import { CallListCard } from "./call-list-card";
 import { CampaignResults } from "./campaign-results";
 import { CampaignFormDialog } from "./campaign-form-dialog";
@@ -209,6 +210,13 @@ export function CampaignDetail({ id }: { id: string }) {
       )}
 
       {manages && <CallListCard campaignId={data.id} editable={data.can_edit} />}
+      {manages && (
+        <AgentBasesCard
+          campaignId={data.id}
+          editable={["draft", "active", "paused"].includes(data.status.value)}
+          active={data.status.value === "active"}
+        />
+      )}
 
       <div className="grid gap-4 md:grid-cols-3">
         <Card className="md:col-span-2">

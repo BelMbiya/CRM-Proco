@@ -129,7 +129,7 @@ export function NewTicketPage() {
                 <AlertDescription>
                   {canCreateCustomer ? (
                     <>
-                      Aucun client n&apos;a ce numéro. Créez sa fiche pour continuer.
+                      Aucun client n&apos;a ce numéro. Créez sa fiche pour continuer.{" "}
                       <Button variant="link" className="h-auto p-0" onClick={() => setCreatingOpen(true)}>
                         Créer la fiche client
                       </Button>

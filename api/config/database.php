@@ -97,6 +97,35 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // Sauvegardes (US-4.5) : pg_dump au format custom (restauration sélective, compressée).
+            // Mot de passe transmis par un fichier .pgpass temporaire, jamais en argument de commande.
+            'dump' => [
+                'dump_binary_path' => env('DB_DUMP_BINARY_PATH', ''),
+                'add_extra_option' => '--format=custom',
+                'timeout' => (int) env('DB_DUMP_TIMEOUT', 3600),
+            ],
+        ],
+
+        // Accès DIRECT à PostgreSQL (jamais via PgBouncer) : sauvegarde pg_dump, restauration
+        // d'essai (CREATE/DROP DATABASE), opérations de session. Identique à « pgsql » sans pooler.
+        'pgsql_direct' => [
+            'driver' => 'pgsql',
+            'url' => env('DB_DIRECT_URL'),
+            'host' => env('DB_DIRECT_HOST', env('DB_HOST', '127.0.0.1')),
+            'port' => env('DB_DIRECT_PORT', env('DB_PORT', '5432')),
+            'database' => env('DB_DIRECT_DATABASE', env('DB_DATABASE', 'laravel')),
+            'username' => env('DB_USERNAME', 'root'),
+            'password' => env('DB_PASSWORD', ''),
+            'charset' => env('DB_CHARSET', 'utf8'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => 'public',
+            'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'dump' => [
+                'dump_binary_path' => env('DB_DUMP_BINARY_PATH', ''),
+                'add_extra_option' => '--format=custom',
+                'timeout' => (int) env('DB_DUMP_TIMEOUT', 3600),
+            ],
         ],
 
         'sqlsrv' => [

@@ -1,0 +1,77 @@
+WEBVTT
+
+1
+00:00:04.600 --> 00:00:15.298
+La file des tickets se met à jour toute seule. Les onglets donnent la file ouverte, vos tickets, ceux qui ne sont encore assignés à personne, ou tous les tickets.
+
+2
+00:00:16.248 --> 00:00:28.705
+Cherchez par référence, objet ou téléphone, et filtrez par statut, priorité, catégorie ou équipe. Les filtres restent dans l'adresse de la page : vous pouvez la partager.
+
+3
+00:00:29.655 --> 00:00:40.373
+Un ticket passe par ces statuts : nouveau, assigné, en cours, en attente du client ou d'un tiers, résolu, puis clos. Il peut aussi être annulé.
+
+4
+00:00:41.323 --> 00:00:47.287
+Le bouton Vues enregistre la combinaison de filtres en cours, pour la retrouver en un clic.
+
+5
+00:00:48.237 --> 00:00:59.380
+Chaque ligne montre la priorité, le client, le statut et l'échéance à tenir : une échéance dépassée s'affiche en rouge. Cliquez sur le ticket pour l'ouvrir.
+
+6
+00:01:00.330 --> 00:01:12.337
+Les boutons proposés dépendent du statut et de vos droits. Ici, Prendre en charge vous assigne le ticket. Un superviseur peut aussi l'assigner à un agent de l'équipe.
+
+7
+00:01:13.287 --> 00:01:18.971
+Le ticket est maintenant assigné. Cliquez sur Démarrer le traitement.
+
+8
+00:01:19.921 --> 00:01:26.310
+Chaque changement de statut se confirme dans une fenêtre, avec un motif lorsque c'est utile.
+
+9
+00:01:27.260 --> 00:01:33.178
+En cours, vous pouvez mettre le ticket en attente du client ou d'un tiers, ou le résoudre.
+
+10
+00:01:34.128 --> 00:01:47.446
+Dans Activité, notez chaque échange avec le client : ce qui lui a été dit, ou fait pour lui. Il figure dans le procès-verbal, mais rien ne lui est envoyé. Contrôle Entrée enregistre.
+
+11
+00:01:48.396 --> 00:01:56.729
+Une note interne n'est visible que par l'équipe. Joindre permet d'ajouter un fichier : un relevé, une capture.
+
+12
+00:01:57.679 --> 00:02:05.528
+La chronologie retrace tout : échanges, notes en orange, changements de statut, et le temps passé dans chaque statut.
+
+13
+00:02:06.478 --> 00:02:12.391
+Si vous attendez quelque chose du client, mettez le ticket en attente et indiquez le motif.
+
+14
+00:02:13.341 --> 00:02:22.419
+Pendant l'attente du client, le délai de résolution est suspendu. Quand il revient vers vous, cliquez sur Reprendre le traitement.
+
+15
+00:02:23.369 --> 00:02:29.647
+Une fois le problème réglé, cliquez sur Résoudre, et décrivez ce qui a été fait pour le client.
+
+16
+00:02:30.597 --> 00:02:35.871
+Le panneau Détails indique si le délai a été tenu, et la date de résolution.
+
+17
+00:02:36.821 --> 00:02:44.904
+Si le client n'est pas satisfait, rouvrez le ticket : la réouverture est comptée. Sinon, clôturez-le.
+
+18
+00:02:45.854 --> 00:02:52.548
+À tout moment, le menu PV télécharge le procès-verbal du ticket, en PDF ou en Excel.
+
+19
+00:02:53.498 --> 00:03:00.641
+La clôture est définitive : si le client revient avec un nouveau problème, il fera l'objet d'un nouveau ticket.

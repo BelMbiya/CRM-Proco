@@ -1,0 +1,36 @@
+{
+  "slug": "15-donnees-detaillees",
+  "title": "Supervision : lire les données détaillées",
+  "scenes": [
+    {
+      "shot": "1-haut.png", "focus": [1455, 98, 161, 38],
+      "caption": "Administration › Supervision : choisissez 24 heures ou 7 jours.",
+      "narration": "Dans Administration, Supervision, choisissez d'abord la période observée : les dernières 24 heures, ou les 7 derniers jours."
+    },
+    {
+      "shot": "2-metriques.png", "focus": [440, 363, 632, 292],
+      "caption": "Métriques : un graphique par indicateur, par tranche de 5 min.",
+      "narration": "La section Métriques présente un graphique par indicateur : requêtes, erreurs serveur, temps de réponse et traitements en attente. Survolez une courbe pour lire une valeur."
+    },
+    {
+      "shot": "2-metriques.png", "focus": [448, 612, 150, 28],
+      "caption": "Sous chaque graphique : Données détaillées.",
+      "narration": "Pour les chiffres exacts, cliquez sur Données détaillées, sous le graphique."
+    },
+    {
+      "shot": "3-fenetre.png", "focus": [592, 172, 736, 238],
+      "caption": "Comment lire l'indicateur, puis total, moyenne et pic.",
+      "narration": "La fenêtre explique d'abord comment lire l'indicateur, puis résume la période : total, moyenne par tranche, et le pic, avec son heure."
+    },
+    {
+      "shot": "3-fenetre.png", "focus": [592, 426, 736, 28],
+      "caption": "Masquer les tranches sans activité · Exporter (CSV).",
+      "narration": "Les tranches sans activité sont masquées par défaut. Le bouton Exporter télécharge le tableau complet, au format CSV, pour Excel."
+    },
+    {
+      "shot": "4-tri.png", "focus": [593, 470, 719, 406],
+      "caption": "Cliquez un en-tête pour trier ; le pic est signalé.",
+      "narration": "Cliquez sur un en-tête de colonne pour trier : ici, les tranches les plus chargées remontent en tête, et le pic est signalé."
+    }
+  ]
+}

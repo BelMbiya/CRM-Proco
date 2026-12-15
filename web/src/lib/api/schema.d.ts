@@ -107,6 +107,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/campaigns/{campaign}/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Numéros non attribués et base de chaque agent (éligible, ou ayant encore des numéros) */
+        get: operations["campaigns.assignments.index"];
+        put?: never;
+        /**
+         * Répartir les numéros non attribués entre des agents (parts égales ou équilibrage).
+         *     `dry_run` : aperçu, rien n'est modifié
+         */
+        post: operations["campaigns.assignments.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{campaign}/assignments/{agent}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer la base restante d'un agent : ses numéros non terminés redeviennent non attribués */
+        delete: operations["campaigns.assignments.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/audit-logs": {
         parameters: {
             query?: never;
@@ -173,9 +211,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Appel suivant : reprend l'appel en cours de l'agent, sinon réserve le prochain contact
-         *     (ses rappels échus d'abord). `data` vaut null quand rien n'est à appeler pour l'instant
-         *     (`meta.next_due_at` : prochaine échéance connue)
+         * Appel suivant : reprend l'appel en cours de l'agent, sinon réserve le prochain numéro de SA
+         *     base (ses rappels échus d'abord). `data` vaut null quand rien n'est à appeler ; `meta.reason` :
+         *     `nothing_due` (relances à venir, `meta.next_due_at`), `base_finished` (base traitée),
+         *     `no_base` (aucun numéro attribué). `meta.base` : compteurs de la base
          */
         post: operations["campaigns.calls.next"];
         delete?: never;
@@ -213,6 +252,23 @@ export interface paths {
         };
         /** Mes rappels prévus sur cette campagne */
         get: operations["campaigns.calls.callbacks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{campaign}/calls/base": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compteurs de ma base sur cette campagne : à appeler, rappels, terminés */
+        get: operations["campaigns.calls.base"];
         put?: never;
         post?: never;
         delete?: never;
@@ -374,6 +430,40 @@ export interface paths {
         get: operations["campaigns.progress"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{campaign}/customer-imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Clients du CRM : nombre de numéros concernés par les filtres, dont ceux déjà dans la campagne */
+        post: operations["campaigns.customer-imports.preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{campaign}/customer-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ajouter des clients du CRM (filtres en liste blanche) : en file d'attente, suivi comme un import */
+        post: operations["campaigns.customer-imports.store"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1134,6 +1224,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/branding/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Logo de l'instance (public), pour l'insérer dans les PDF générés par le navigateur
+         * @description `variant` : `light` (défaut) ou `dark` ; sans logo sombre, le logo clair. 404 sans logo.
+         */
+        get: operations["branding.logo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/settings": {
         parameters: {
             query?: never;
@@ -1168,6 +1278,22 @@ export interface paths {
         post: operations["settings.logo.store"];
         /** Retirer un logo (`variant` : `light` par défaut, ou `dark`) */
         delete: operations["settings.logo.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["system.health"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2102,6 +2228,8 @@ export interface components {
         /** ContactImportResource */
         ContactImportResource: {
             id: string;
+            /** @enum {string} */
+            source: "file" | "customers";
             file_name: string;
             /** @enum {string} */
             status: "pending" | "processing" | "done" | "failed";
@@ -2110,6 +2238,13 @@ export interface components {
             duplicate_count: number;
             invalid_count: number;
             recognized_count: number;
+            /** @description Numéros attribués par agent (colonne « Agent » ou option choisie). Ordre des clés fixé ici : PostgreSQL réordonne celles d'un jsonb. */
+            assigned: {
+                agent_id: string;
+                name: string;
+                count: number;
+            }[];
+            unassigned_count: number;
             errors: {
                 line: number;
                 reason: string;
@@ -2175,6 +2310,19 @@ export interface components {
             name?: string | null;
         };
         /**
+         * DistributeContactsRequest
+         * @description Répartir les numéros non attribués (US-B2) : agents éligibles et/ou équipes de la campagne
+         *     (chaque équipe vaut ses membres éligibles au moment de la répartition), mode connu.
+         *     `dry_run` : aperçu sans effet.
+         */
+        DistributeContactsRequest: {
+            agents?: string[];
+            teams?: string[];
+            /** @enum {string} */
+            mode: "equal" | "balance";
+            dry_run?: boolean;
+        };
+        /**
          * ExportCampaignStatisticsRequest
          * @description Export des statistiques : mêmes filtres et même périmètre que l'écran. Le pilotage doit en plus
          *     détenir `campaigns.export` ; un agent n'exporte que ses propres chiffres (filtre imposé).
@@ -2190,7 +2338,7 @@ export interface components {
         };
         /**
          * ImportContactsRequest
-         * @description Importer une liste d'appels : CSV (séparateur « ; », « , » ou tabulation) ou Excel .xlsx, 5 Mo au plus.
+         * @description Importer une liste d'appels, attribuée ou non (US-B3) : CSV (séparateur « ; », « , » ou tabulation) ou Excel .xlsx, 5 Mo au plus.
          *     🛡️ Extension ET type réel contrôlés (un exécutable renommé est refusé).
          */
         ImportContactsRequest: {
@@ -2199,6 +2347,32 @@ export interface components {
              * @description Maximum file size: 5120 kilobytes.
              */
             file: string;
+            /** @enum {string} */
+            assignment_mode?: "none" | "agent" | "distribute";
+            agents?: string[];
+        };
+        /**
+         * ImportCustomersRequest
+         * @description Ajouter des clients du CRM à une campagne (US-B4). 🛡️ Filtres en liste blanche : toute autre clé
+         *     est refusée ; valeurs typées (code langue, ULID, dates).
+         */
+        ImportCustomersRequest: {
+            filters: {
+                language?: string;
+                ticket_category?: string;
+                ticket_open?: boolean;
+                /** Format: date */
+                ticket_from?: string;
+                /** Format: date */
+                ticket_to?: string;
+                /** Format: date */
+                created_from?: string;
+                /** Format: date */
+                created_to?: string;
+            };
+            /** @enum {string} */
+            assignment_mode?: "none" | "agent" | "distribute";
+            agents?: string[];
         };
         /** LoginRequest */
         LoginRequest: {
@@ -2238,7 +2412,7 @@ export interface components {
          * @description Permissions fines, nommées `{module}.{action}`. Toute nouvelle permission est ajoutée ici puis synchronisée par RolesAndPermissionsSeeder.
          * @enum {string}
          */
-        Permission: "users.view" | "users.create" | "users.update" | "users.deactivate" | "users.sessions-revoke" | "roles.view" | "roles.manage" | "audit.view" | "settings.view" | "settings.manage" | "customers.view" | "customers.create" | "customers.update" | "tickets.view" | "tickets.view-all" | "tickets.create" | "tickets.comment" | "tickets.transition" | "tickets.assign" | "tickets.export" | "categories.manage" | "teams.manage" | "campaigns.view" | "campaigns.manage" | "campaigns.call" | "campaigns.export";
+        Permission: "users.view" | "users.create" | "users.update" | "users.deactivate" | "users.sessions-revoke" | "roles.view" | "roles.manage" | "audit.view" | "settings.view" | "settings.manage" | "customers.view" | "customers.create" | "customers.update" | "tickets.view" | "tickets.view-all" | "tickets.create" | "tickets.comment" | "tickets.transition" | "tickets.assign" | "tickets.export" | "categories.manage" | "teams.manage" | "campaigns.view" | "campaigns.manage" | "campaigns.call" | "campaigns.export" | "system.monitor";
         /**
          * ProfileField
          * @description Champs de la fiche client qu'une question peut alimenter (US-3.9). 🛡️ Liste blanche : un questionnaire ne peut écrire QUE ces champs (jamais le nom, l'e-mail…). Ouvert à l'extension (OCP) : un nouveau champ = un cas ici + sa règle de valeur.
@@ -2547,6 +2721,42 @@ export interface components {
         SyncTeamMembersRequest: {
             user_ids: string[];
         };
+        /** SystemHealthResource */
+        SystemHealthResource: {
+            /** @enum {string} */
+            status: "ok" | "warning" | "critical";
+            checked_at: string;
+            checks: {
+                /** @enum {string} */
+                key: "database" | "queues" | "scheduler" | "backups" | "disk" | "realtime";
+                label: string;
+                /** @enum {string} */
+                status: "ok" | "warning" | "critical";
+                summary: string;
+                details: {
+                    [key: string]: unknown;
+                };
+            }[];
+            environment: {
+                app_version: string;
+                php_version: string;
+                environment: string;
+            };
+            series: {
+                /** @enum {string} */
+                range: "24h" | "7d";
+                step_seconds: number;
+                points: {
+                    t: string;
+                    requests: number;
+                    errors_4xx: number;
+                    errors_5xx: number;
+                    p50_ms: number | null;
+                    p95_ms: number | null;
+                    queue_depth: number;
+                }[];
+            };
+        };
         /** TeamResource */
         TeamResource: {
             id: string;
@@ -2627,6 +2837,7 @@ export interface components {
                 id: string;
                 name: string;
                 phone: string | null;
+                phone_display: string | null;
             };
             version: number;
             reopened_count: number;
@@ -2722,6 +2933,7 @@ export interface components {
                 id: string;
                 name: string;
                 phone: string | null;
+                phone_display: string | null;
             };
             version: number;
             reopened_count: number;
@@ -2946,6 +3158,18 @@ export interface components {
                 };
             };
         };
+        /** @description Not found */
+        NotFoundHttpException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview. */
+                    message: string;
+                };
+            };
+        };
         /** @description Authorization error */
         AuthorizationException: {
             headers: {
@@ -2960,18 +3184,6 @@ export interface components {
         };
         /** @description Not found */
         ModelNotFoundException: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": {
-                    /** @description Error overview. */
-                    message: string;
-                };
-            };
-        };
-        /** @description Not found */
-        NotFoundHttpException: {
             headers: {
                 [name: string]: unknown;
             };
@@ -3211,6 +3423,136 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "campaigns.assignments.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The campaign ulid */
+                campaign: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            unassigned: number;
+                            teams: {
+                                id: string;
+                                name: string;
+                                eligible: number;
+                            }[];
+                            agents: {
+                                id: string;
+                                name: string;
+                                username: string;
+                                team: {
+                                    id: string;
+                                    name: string;
+                                } | null;
+                                eligible: boolean;
+                                total: number;
+                                remaining: number;
+                                callbacks: number;
+                                done: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "campaigns.assignments.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The campaign ulid */
+                campaign: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DistributeContactsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            applied: boolean;
+                            allocations: {
+                                agent_id: string;
+                                name: string;
+                                count: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "campaigns.assignments.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The campaign ulid */
+                campaign: string;
+                /** @description The agent ulid */
+                agent: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            released: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     "audit-logs.index": {
         parameters: {
             query?: {
@@ -3403,9 +3745,15 @@ export interface operations {
                             };
                         } | null;
                         meta?: {
-                            /** @constant */
-                            reason: "nothing_due";
+                            /** @enum {string} */
+                            reason: "nothing_due" | "base_finished" | "no_base";
                             next_due_at: string | null;
+                            base: {
+                                total: number;
+                                to_call: number;
+                                callbacks: number;
+                                done: number;
+                            };
                         };
                     };
                 };
@@ -3553,6 +3901,38 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["CampaignContactResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "campaigns.calls.base": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The campaign ulid */
+                campaign: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            total: number;
+                            to_call: number;
+                            callbacks: number;
+                            done: number;
+                        };
                     };
                 };
             };
@@ -3959,6 +4339,98 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
+    "campaigns.customer-imports.preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The campaign ulid */
+                campaign: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportCustomersRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            count: number;
+                            already_in_campaign: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "campaigns.customer-imports.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The campaign ulid */
+                campaign: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportCustomersRequest"];
+            };
+        };
+        responses: {
+            /** @description `ContactImportResource` */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ContactImportResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "campaigns.exports.store": {
         parameters: {
             query?: never;
@@ -4280,6 +4752,10 @@ export interface operations {
                                     count: number;
                                 }[];
                                 average: number | null;
+                                distribution: {
+                                    value: number;
+                                    count: number;
+                                }[];
                             }[];
                             agents: {
                                 id: string;
@@ -5735,6 +6211,42 @@ export interface operations {
             };
         };
     };
+    "branding.logo": {
+        parameters: {
+            query?: {
+                variant?: "light" | "dark";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Transfer-Encoding": "chunked";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            404: components["responses"]["NotFoundHttpException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "settings.show": {
         parameters: {
             query?: never;
@@ -5881,6 +6393,46 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "system.health": {
+        parameters: {
+            query?: {
+                /** @description Plage des courbes : liste blanche. */
+                range?: "24h" | "7d";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SystemHealthResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SystemHealthResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "admin.teams.index": {

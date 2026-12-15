@@ -32,4 +32,36 @@ final class PostgresSessionSettings
 
         return $options;
     }
+
+    /**
+     * Surcharges de la connexion `pgsql` selon le mode d'accès.
+     *
+     * - Connexion directe : garde-fous dans le paquet d'ouverture (`options`).
+     * - PgBouncer (mode transaction) : il refuse le paramètre `options` ; les garde-fous sont posés
+     *   par PgBouncer (`connect_query`) sur deux bases logiques, une par profil. Les workers et
+     *   commandes utilisent la base logique « console », sans délai court sur les traitements longs.
+     *
+     * @param  'web'|'console'  $profile
+     * @return array{server_options: array<string, int|string>, database?: string}
+     */
+    public static function connectionOverrides(string $profile, ?string $pooler, ?string $consoleDatabase): array
+    {
+        if ($pooler === null || $pooler === '') {
+            return ['server_options' => self::serverOptions($profile)];
+        }
+
+        if ($pooler !== 'pgbouncer') {
+            throw new \LogicException("DB_POOLER inconnu : « {$pooler} » (valeur acceptée : pgbouncer).");
+        }
+
+        if ($profile === 'web') {
+            return ['server_options' => []];
+        }
+
+        if ($consoleDatabase === null || $consoleDatabase === '') {
+            throw new \LogicException('DB_POOLER=pgbouncer exige DB_CONSOLE_DATABASE (base logique PgBouncer des workers et commandes).');
+        }
+
+        return ['server_options' => [], 'database' => $consoleDatabase];
+    }
 }

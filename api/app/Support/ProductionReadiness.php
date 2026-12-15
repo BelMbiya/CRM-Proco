@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Console\Commands\RunBackup;
 use App\Services\Tickets\AttachmentInspector;
 use RuntimeException;
 
@@ -125,6 +126,50 @@ class ProductionReadiness
                     (string) ini_get($directive),
                 );
             }
+        }
+
+        return [...$warnings, ...$this->backupWarnings(), ...$this->deploymentWarnings()];
+    }
+
+    /**
+     * Sauvegardes (US-4.5) : signalées sans bloquer le service (une sauvegarde mal réglée ne doit pas
+     * rendre le CRM indisponible), mais affichées par crm:check-production et l'écran Supervision.
+     *
+     * @return list<string>
+     */
+    private function backupWarnings(): array
+    {
+        $warnings = [];
+
+        if (mb_strlen((string) config('backup.backup.password')) < RunBackup::MIN_PASSWORD_LENGTH) {
+            $warnings[] = 'BACKUP_ARCHIVE_PASSWORD absent ou trop court (24 caractères minimum) : aucune sauvegarde n\'est produite.';
+        }
+
+        $disks = (array) config('backup.backup.destination.disks', []);
+        $offsite = collect($disks)->contains(fn ($disk) => config("filesystems.disks.{$disk}.driver") === 's3');
+
+        if (! $offsite) {
+            $warnings[] = 'Aucune copie de sauvegarde hors site (BACKUP_DISKS sans destination S3) : la perte du serveur emporterait les sauvegardes.';
+        }
+
+        return $warnings;
+    }
+
+    /**
+     * Exploitation (US-4.4) : traitements de fond réellement asynchrones, version identifiable.
+     *
+     * @return list<string>
+     */
+    private function deploymentWarnings(): array
+    {
+        $warnings = [];
+
+        if (config('queue.default') === 'sync') {
+            $warnings[] = 'QUEUE_CONNECTION=sync : exports, imports et e-mails s\'exécutent pendant la requête (lenteurs, délais dépassés). Choisir database ou redis et lancer les workers (deploy/supervisor).';
+        }
+
+        if (in_array((string) config('crm.version'), ['', 'dev'], true)) {
+            $warnings[] = 'APP_VERSION non renseignée : la version déployée n\'apparaît ni dans la Supervision ni dans les logs (posée par deploy/deploy.sh).';
         }
 
         return $warnings;

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\TracksBackgroundWork;
 use App\Models\Concerns\UsesTimestampTz;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
@@ -27,7 +28,7 @@ use Illuminate\Support\Carbon;
  */
 class TicketExport extends Model
 {
-    use HasUlids, UsesTimestampTz;
+    use HasUlids, TracksBackgroundWork, UsesTimestampTz;
 
     public const PENDING = 'pending';
 
@@ -71,5 +72,11 @@ class TicketExport extends Model
     public function isDownloadable(): bool
     {
         return $this->status === self::READY && $this->path !== null && $this->expires_at->isFuture();
+    }
+
+    /** @return array<string, mixed> */
+    public static function failureAttributes(string $reason): array
+    {
+        return ['status' => self::FAILED, 'error' => $reason];
     }
 }

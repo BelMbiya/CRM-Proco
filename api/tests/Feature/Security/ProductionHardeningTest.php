@@ -123,6 +123,15 @@ it('🛡️ n\'expose pas la documentation OpenAPI hors environnement local', fu
 });
 
 it('signale des limites d\'envoi PHP trop basses pour les pièces jointes de 10 Mo', function (string $upload, string $post, int $expected) {
+    // Isoler ce contrôle : sauvegardes et exploitation réglées (leurs avertissements sont testés ailleurs).
+    config([
+        'backup.backup.password' => str_repeat('x', 32),
+        'backup.backup.destination.disks' => ['backups_s3'],
+        'filesystems.disks.backups_s3.driver' => 's3',
+        'queue.default' => 'database',
+        'crm.version' => '2026.12.13',
+    ]);
+
     $readiness = new class($upload, $post) extends ProductionReadiness
     {
         public function __construct(private string $upload, private string $post) {}

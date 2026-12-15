@@ -81,7 +81,7 @@ function languageLogin(User $user): void
 /** Réserve le contact puis enregistre l'issue avec les réponses données. */
 function languageCall(Campaign $campaign, array $answers, string $outcome = 'completed'): CallAttempt
 {
-    CampaignContact::query()->create(['campaign_id' => $campaign->id, 'phone' => LANGUAGE_PHONE]);
+    CampaignContact::query()->create(['campaign_id' => $campaign->id, 'phone' => LANGUAGE_PHONE, 'assigned_to' => auth()->id()]);
     $contact = test()->postJson("/v1/campaigns/{$campaign->ulid}/calls/next")->assertOk()->json('data.contact.id');
 
     $call = test()->postJson("/v1/campaigns/{$campaign->ulid}/calls/{$contact}/outcome", [
@@ -293,7 +293,7 @@ describe('fin d\'appel', function () {
 
     it('le poste d\'appel affiche la langue du client et la propose au script', function () {
         languageCustomer('sw');
-        CampaignContact::query()->create(['campaign_id' => $this->campaign->id, 'phone' => LANGUAGE_PHONE]);
+        CampaignContact::query()->create(['campaign_id' => $this->campaign->id, 'phone' => LANGUAGE_PHONE, 'assigned_to' => auth()->id()]);
 
         $this->postJson("/v1/campaigns/{$this->campaign->ulid}/calls/next")
             ->assertOk()

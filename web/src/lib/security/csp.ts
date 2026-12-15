@@ -20,12 +20,14 @@ export const EMPTY_STYLE_HASH = "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hS
 
 export function buildContentSecurityPolicy(options: {
   nonce: string;
-  apiOrigin: string;
+  /** Origine de l'API si distincte du front ; null quand elle est servie sur la même adresse ('self'). */
+  apiOrigin: string | null;
   isDev: boolean;
   /** WebSocket du temps réel (ws:// ou wss://), si configuré. */
   realtimeOrigin?: string | null;
 }): string {
   const { nonce, apiOrigin, isDev, realtimeOrigin } = options;
+  const api = apiOrigin ? [apiOrigin] : [];
 
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
@@ -36,9 +38,9 @@ export function buildContentSecurityPolicy(options: {
       ? ["'self'", "'unsafe-inline'"]
       : ["'self'", `'nonce-${nonce}'`, `'${SONNER_STYLE_HASH}'`, `'${EMPTY_STYLE_HASH}'`],
     "style-src-attr": ["'unsafe-inline'"],
-    "img-src": ["'self'", "data:", "blob:", apiOrigin],
+    "img-src": ["'self'", "data:", "blob:", ...api],
     "font-src": ["'self'"],
-    "connect-src": ["'self'", apiOrigin, ...(realtimeOrigin ? [realtimeOrigin] : [])],
+    "connect-src": ["'self'", ...api, ...(realtimeOrigin ? [realtimeOrigin] : [])],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
     "form-action": ["'self'"],

@@ -1,6 +1,7 @@
 import createClient, { type Middleware } from "openapi-fetch";
 
 import { API_URL } from "@/lib/env";
+import { REQUEST_ID_HEADER } from "@/lib/observability/request-id";
 
 import { XSRF_COOKIE, XSRF_HEADER, ensureCsrfCookie, readCookie, refreshCsrfCookie } from "./csrf";
 import { ApiError } from "./errors";
@@ -14,6 +15,7 @@ import type { paths } from "./schema";
  * Responsabilités centralisées ici, jamais dans les écrans :
  *  - cookies de session (credentials: include) + jeton CSRF ;
  *  - relance unique après un 419 (jeton CSRF expiré) ;
+ *  - identifiant de requête (X-Request-Id) pour corréler l'appel avec les logs de l'API ;
  *  - conversion des erreurs RFC 9457 en ApiError (voir unwrap).
  */
 const RETRY_MARKER = "X-CRM-Retried";
@@ -30,6 +32,7 @@ const sanctum: Middleware = {
     const token = readCookie(XSRF_COOKIE);
     if (token) request.headers.set(XSRF_HEADER, token);
     request.headers.set("Accept", "application/json");
+    if (!request.headers.has(REQUEST_ID_HEADER)) request.headers.set(REQUEST_ID_HEADER, crypto.randomUUID());
 
     // Copie conservée pour pouvoir rejouer le corps de la requête après un 419.
     pendingBodies.set(request, request.clone());

@@ -34,12 +34,13 @@ export function SlaIndicator({
       <TooltipTrigger asChild>
         <span
           className={cn(
-            "relative z-10 inline-flex items-center gap-1.5 whitespace-nowrap",
-            compact ? "text-xs" : "text-sm",
+            "relative z-10 inline-flex gap-1.5",
+            // Ligne de tableau : une seule ligne ; panneau de détails (étroit) : le texte passe à la ligne.
+            compact ? "items-center text-xs whitespace-nowrap" : "items-start text-sm",
             className,
           )}
         >
-          <Icon className="size-3.5 shrink-0" aria-hidden />
+          <Icon className={cn("size-3.5 shrink-0", !compact && "mt-0.5")} aria-hidden />
           {label && <span className="text-muted-foreground">{label} :</span>}
           {text}
         </span>

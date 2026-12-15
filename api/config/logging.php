@@ -1,5 +1,7 @@
 <?php
 
+use App\Logging\StructuredLogging;
+use Monolog\Formatter\JsonFormatter;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -63,6 +65,20 @@ return [
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
             'replace_placeholders' => true,
+            'tap' => [StructuredLogging::class],
+        ],
+
+        // Production (US-4.1) : une ligne JSON par événement, rotation journalière, secrets masqués.
+        // Activer avec LOG_STACK=json ; lisible par Loki, ELK, jq…
+        'json' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/api.json.log'),
+            'level' => env('LOG_LEVEL', 'info'),
+            'days' => (int) env('LOG_DAILY_DAYS', 14),
+            'formatter' => JsonFormatter::class,
+            'formatter_with' => ['includeStacktraces' => true],
+            'replace_placeholders' => true,
+            'tap' => [StructuredLogging::class],
         ],
 
         'daily' => [
@@ -71,6 +87,7 @@ return [
             'level' => env('LOG_LEVEL', 'debug'),
             'max_files' => env('LOG_DAILY_DAYS', 14),
             'replace_placeholders' => true,
+            'tap' => [StructuredLogging::class],
         ],
 
         'monthly' => [
@@ -111,6 +128,7 @@ return [
             ],
             'formatter' => env('LOG_STDERR_FORMATTER'),
             'processors' => [PsrLogMessageProcessor::class],
+            'tap' => [StructuredLogging::class],
         ],
 
         'syslog' => [

@@ -1,0 +1,13 @@
+# RoadRunner pour Laravel Octane : Octane fournit adresse, workers et commande (-o au démarrage).
+# Aucun plugin en plus (jobs, kv, métriques) : les files restent celles de Laravel.
+version: '3'
+http:
+    middleware: [static]
+    static:
+        dir: public
+        forbid: ['.php', '.htaccess', '.env']
+    # Pièces jointes de 10 Mo + enveloppe multipart (Mo), comme Nginx et PHP.
+    max_request_size: 12
+    pool:
+        # Arrêt propre : les requêtes en cours finissent avant l'arrêt d'un worker.
+        destroy_timeout: 35s

@@ -17,8 +17,8 @@ import { type CallSession, useDialNumber } from "../api";
 
 /**
  * Saisir un numéro au poste d'appel : un numéro hors liste, ou un autre numéro donné par le client.
- * Le serveur l'ajoute à la campagne s'il n'y est pas, refuse un numéro clos ou en cours chez un
- * collègue, et l'ouvre pour l'agent comme « Appel suivant ».
+ * Le serveur l'ajoute à la base de l'agent s'il n'y est pas (celui d'un collègue reste au collègue),
+ * refuse un numéro clos ou en ligne chez un collègue, et l'ouvre pour l'agent comme « Appel suivant ».
  * Numéro connu du CRM : l'identité de la fiche est reconnue pendant la frappe et reprise
  * automatiquement (le serveur la fait foi de toute façon).
  */

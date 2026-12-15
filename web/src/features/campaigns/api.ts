@@ -242,11 +242,16 @@ export const contactImportQuery = (campaignId: string, importId: string) =>
       query.state.data?.status === "done" || query.state.data?.status === "failed" ? false : 2_000,
   });
 
+/** Attribution des numéros importés (US-B3, B4) : aucun agent, un agent, ou répartition. */
+export type ImportAssignment = { mode: "none" } | { mode: "agent" | "distribute"; agents: string[] };
+
 export function useImportContacts(campaignId: string) {
   return useMutation({
-    mutationFn: async (file: File) => {
+    mutationFn: async ({ file, assignment }: { file: File; assignment: ImportAssignment }) => {
       const form = new FormData();
       form.append("file", file);
+      form.append("assignment_mode", assignment.mode);
+      if (assignment.mode !== "none") assignment.agents.forEach((agent) => form.append("agents[]", agent));
 
       return (
         await unwrap(
@@ -276,6 +281,112 @@ export function useAddContact(campaignId: string) {
   });
 }
 
+// --- Bases d'appel par agent (US-B1 à B4) -----------------------------------------------------
+
+export type AgentBases =
+  operations["campaigns.assignments.index"]["responses"][200]["content"]["application/json"]["data"];
+export type AgentBase = AgentBases["agents"][number];
+export type CampaignTeam = AgentBases["teams"][number];
+export type DistributeMode = "equal" | "balance";
+export type Allocation = { agent_id: string; name: string; count: number };
+export type CustomerFilters = components["schemas"]["ImportCustomersRequest"]["filters"];
+export type MyBase = operations["campaigns.calls.base"]["responses"][200]["content"]["application/json"]["data"];
+
+const basesKey = (campaignId: string) => [...campaignKeys.campaign(campaignId), "bases"] as const;
+
+/** Vue du pilotage : numéros non attribués et base de chaque agent. */
+export const agentBasesQuery = (campaignId: string) =>
+  queryOptions({
+    queryKey: basesKey(campaignId),
+    queryFn: async () =>
+      (await unwrap(api.GET("/campaigns/{campaign}/assignments", { params: { path: { campaign: campaignId } } }))).data,
+    refetchInterval: 30_000,
+  });
+
+/** Compteurs de MA base (poste d'appel). */
+export const myBaseQuery = (campaignId: string) =>
+  queryOptions({
+    queryKey: [...campaignKeys.campaign(campaignId), "my-base"] as const,
+    queryFn: async () =>
+      (await unwrap(api.GET("/campaigns/{campaign}/calls/base", { params: { path: { campaign: campaignId } } }))).data,
+  });
+
+function useInvalidateBases(campaignId: string) {
+  const queryClient = useQueryClient();
+
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: basesKey(campaignId) });
+    void queryClient.invalidateQueries({ queryKey: [...campaignKeys.campaign(campaignId), "progress"] });
+  };
+}
+
+/** Répartir les numéros non attribués ; `dry_run` : aperçu sans effet. */
+export function useDistribute(campaignId: string) {
+  const invalidate = useInvalidateBases(campaignId);
+
+  return useMutation({
+    mutationFn: async (body: { agents: string[]; teams: string[]; mode: DistributeMode; dry_run: boolean }) =>
+      (
+        await unwrap(
+          api.POST("/campaigns/{campaign}/assignments", { params: { path: { campaign: campaignId } }, body }),
+        )
+      ).data,
+    onSuccess: (result) => {
+      if (result.applied) invalidate();
+    },
+  });
+}
+
+/** Retirer la base restante d'un agent (ses numéros redeviennent non attribués). */
+export function useReleaseBase(campaignId: string) {
+  const invalidate = useInvalidateBases(campaignId);
+
+  return useMutation({
+    mutationFn: async (agentId: string) =>
+      (
+        await unwrap(
+          api.DELETE("/campaigns/{campaign}/assignments/{agent}", {
+            params: { path: { campaign: campaignId, agent: agentId } },
+          }),
+        )
+      ).data,
+    onSuccess: invalidate,
+  });
+}
+
+/** Clients du CRM : aperçu (nombre de numéros) puis ajout en arrière-plan. */
+export function useCustomerPreview(campaignId: string) {
+  return useMutation({
+    mutationFn: async (filters: CustomerFilters) =>
+      (
+        await unwrap(
+          api.POST("/campaigns/{campaign}/customer-imports/preview", {
+            params: { path: { campaign: campaignId } },
+            body: { filters },
+          }),
+        )
+      ).data,
+  });
+}
+
+export function useImportCustomers(campaignId: string) {
+  return useMutation({
+    mutationFn: async ({ filters, assignment }: { filters: CustomerFilters; assignment: ImportAssignment }) =>
+      (
+        await unwrap(
+          api.POST("/campaigns/{campaign}/customer-imports", {
+            params: { path: { campaign: campaignId } },
+            body: {
+              filters,
+              assignment_mode: assignment.mode,
+              ...(assignment.mode === "none" ? {} : { agents: assignment.agents }),
+            },
+          }),
+        )
+      ).data,
+  });
+}
+
 // --- Poste d'appel (US-3.5) ------------------------------------------------------------------
 
 export type CallSession = NonNullable<
@@ -301,10 +412,14 @@ export function useNextCall(campaignId: string) {
 
 /** Numéro saisi par l'agent (hors liste ou donné par le client) : ajouté au besoin et ouvert pour lui. */
 export function useDialNumber(campaignId: string) {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: async (body: { phone: string; name?: string | null }) =>
       (await unwrap(api.POST("/campaigns/{campaign}/calls/dial", { params: { path: { campaign: campaignId } }, body })))
         .data,
+    // Le numéro composé rejoint la base de l'agent (US-B1).
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [...campaignKeys.campaign(campaignId), "my-base"] }),
   });
 }
 
@@ -323,6 +438,7 @@ export function useFinishCall(campaignId: string) {
       ).data,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [...campaignKeys.campaign(campaignId), "callbacks"] });
+      void queryClient.invalidateQueries({ queryKey: [...campaignKeys.campaign(campaignId), "my-base"] });
       void queryClient.invalidateQueries({ queryKey: [...campaignKeys.campaign(campaignId), "progress"] });
       void queryClient.invalidateQueries({ queryKey: [...campaignKeys.campaign(campaignId), "calls"] });
       void queryClient.invalidateQueries({ queryKey: [...campaignKeys.campaign(campaignId), "report"] });

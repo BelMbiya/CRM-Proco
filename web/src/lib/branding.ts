@@ -2,6 +2,7 @@ import "server-only";
 
 import { DEFAULT_LANGUAGES, type Language, sanitizeLanguages } from "@/features/customers/languages";
 import { API_INTERNAL_URL } from "@/lib/env";
+import { safeImageUrl } from "@/lib/safe-image-url";
 
 export type Branding = {
   companyName: string;
@@ -66,9 +67,8 @@ export async function getBranding(): Promise<Branding> {
           : DEFAULT_BRANDING.primaryColor,
       accentColor:
         typeof data?.accent_color === "string" && HEX_COLOR.test(data.accent_color) ? data.accent_color : null,
-      logoUrl: typeof data?.logo_url === "string" && data.logo_url.startsWith("http") ? data.logo_url : null,
-      logoDarkUrl:
-        typeof data?.logo_dark_url === "string" && data.logo_dark_url.startsWith("http") ? data.logo_dark_url : null,
+      logoUrl: safeImageUrl(data?.logo_url),
+      logoDarkUrl: safeImageUrl(data?.logo_dark_url),
       customerLanguages: sanitizeLanguages(data?.customer_languages),
     };
   } catch {

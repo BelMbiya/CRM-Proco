@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileUpIcon, ListChecksIcon, PhoneIcon, PlusIcon, TriangleAlertIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,8 @@ import { Spinner } from "@/components/ui/spinner";
 import { isApiError } from "@/lib/api/errors";
 import { cn } from "@/lib/utils";
 
-import { campaignKeys, campaignProgressQuery, contactImportQuery, useAddContact, useImportContacts } from "../api";
+import { campaignKeys, campaignProgressQuery, contactImportQuery, useAddContact } from "../api";
+import { ContactImportDialog } from "./contact-import-dialog";
 
 /** Statuts de contact (miroir de App\Domain\Campaign\ContactStatus), dans l'ordre de lecture. */
 const STATUSES: { value: string; label: string; tone: string; fill: string; final: boolean }[] = [
@@ -96,13 +97,16 @@ function ImportReport({ campaignId, importId }: { campaignId: string; importId: 
   if (data && (data.status === "done" || data.status === "failed") && !notified) {
     setNotified(true);
     void queryClient.invalidateQueries({ queryKey: [...campaignKeys.campaign(campaignId), "progress"] });
+    void queryClient.invalidateQueries({ queryKey: [...campaignKeys.campaign(campaignId), "bases"] });
   }
+
+  const label = data?.source === "customers" ? "Clients du CRM" : `« ${data?.file_name ?? "la liste"} »`;
 
   if (!data || data.status === "pending" || data.status === "processing") {
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
         <Spinner className="size-4" />
-        Import de « {data?.file_name ?? "la liste"} » en cours…
+        Ajout de {label} en cours…
       </p>
     );
   }
@@ -116,10 +120,21 @@ function ImportReport({ campaignId, importId }: { campaignId: string; importId: 
         </p>
       ) : (
         <p>
-          <span className="font-medium">« {data.file_name} » :</span> {data.created_count} ajouté
+          <span className="font-medium">{label} :</span> {data.created_count} ajouté
           {data.created_count > 1 ? "s" : ""} · {data.duplicate_count} doublon{data.duplicate_count > 1 ? "s" : ""} ·{" "}
           {data.invalid_count} invalide{data.invalid_count > 1 ? "s" : ""} · {data.recognized_count} client
           {data.recognized_count > 1 ? "s" : ""} reconnu{data.recognized_count > 1 ? "s" : ""}
+        </p>
+      )}
+      {data.status === "done" && (data.assigned.length > 0 || data.unassigned_count > 0) && (
+        <p className="text-muted-foreground">
+          Attribution : {data.assigned.map((row) => `${row.name} ${row.count}`).join(" · ")}
+          {data.assigned.length > 0 && data.unassigned_count > 0 && " · "}
+          {data.unassigned_count > 0 && (
+            <span className="text-foreground">
+              {data.unassigned_count} non attribué{data.unassigned_count > 1 ? "s" : ""}
+            </span>
+          )}
         </p>
       )}
       {data.status === "done" && data.errors.length > 0 && (
@@ -221,27 +236,13 @@ function AddContactDialog({
  */
 export function CallListCard({ campaignId, editable }: { campaignId: string; editable: boolean }) {
   const progress = useQuery(campaignProgressQuery(campaignId));
-  const importContacts = useImportContacts(campaignId);
-  const picker = useRef<HTMLInputElement>(null);
   const [importId, setImportId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [importing, setImporting] = useState(false);
 
   const data = progress.data;
   const total = data?.total ?? 0;
   const done = STATUSES.filter((s) => s.final).reduce((sum, s) => sum + (data?.by_status[s.value] ?? 0), 0);
-
-  const upload = async (file: File | undefined) => {
-    if (picker.current) picker.current.value = "";
-    if (!file) return;
-    try {
-      const created = await importContacts.mutateAsync(file);
-      setImportId(created.id);
-    } catch (cause) {
-      toast.error(
-        isApiError(cause) ? (cause.firstFieldError("file") ?? cause.detail ?? cause.message) : "Import impossible.",
-      );
-    }
-  };
 
   return (
     <Card>
@@ -257,25 +258,12 @@ export function CallListCard({ campaignId, editable }: { campaignId: string; edi
         </CardDescription>
         {editable && (
           <CardAction className="flex gap-2">
-            <input
-              ref={picker}
-              type="file"
-              accept=".csv,.txt,.xlsx"
-              className="sr-only"
-              tabIndex={-1}
-              aria-hidden
-              onChange={(event) => void upload(event.target.files?.[0])}
-            />
             <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
               <PlusIcon data-icon="inline-start" />
               Numéro
             </Button>
-            <Button size="sm" disabled={importContacts.isPending} onClick={() => picker.current?.click()}>
-              {importContacts.isPending ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <FileUpIcon data-icon="inline-start" />
-              )}
+            <Button size="sm" onClick={() => setImporting(true)}>
+              <FileUpIcon data-icon="inline-start" />
               Importer
             </Button>
           </CardAction>
@@ -291,7 +279,8 @@ export function CallListCard({ campaignId, editable }: { campaignId: string; edi
             <PhoneIcon className="size-5 shrink-0" aria-hidden />
             <p>
               Aucun numéro pour l&apos;instant.{" "}
-              {editable && "Importez un fichier CSV ou Excel : une colonne « Téléphone » (et « Nom » si vous l'avez)."}
+              {editable &&
+                "Importez un fichier CSV ou Excel, ou ajoutez des clients du CRM, puis attribuez-les aux agents."}
             </p>
           </div>
         ) : (
@@ -311,6 +300,14 @@ export function CallListCard({ campaignId, editable }: { campaignId: string; edi
       </CardContent>
 
       {editable && <AddContactDialog campaignId={campaignId} open={adding} onOpenChange={setAdding} />}
+      {editable && (
+        <ContactImportDialog
+          campaignId={campaignId}
+          open={importing}
+          onOpenChange={setImporting}
+          onStarted={setImportId}
+        />
+      )}
     </Card>
   );
 }

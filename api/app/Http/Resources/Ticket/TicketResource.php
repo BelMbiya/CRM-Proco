@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Ticket;
 
 use App\Domain\Shared\HasLabel;
+use App\Domain\Shared\PhoneNumber;
 use App\Domain\Sla\SlaSnapshot;
 use App\Models\Ticket;
 use App\Models\User;
@@ -51,6 +52,9 @@ class TicketResource extends JsonResource
                 'id' => $this->customer->ulid,
                 'name' => $this->customer->name,
                 'phone' => $this->customer->primaryPhone?->phone,
+                'phone_display' => $this->customer->primaryPhone === null
+                    ? null
+                    : PhoneNumber::fromE164($this->customer->primaryPhone->phone)->international(),
             ]),
             'version' => $this->version,
             'reopened_count' => $this->reopened_count,

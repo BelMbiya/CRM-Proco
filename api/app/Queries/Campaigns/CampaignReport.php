@@ -7,6 +7,7 @@ use App\Domain\Campaign\QuestionType;
 use App\Models\CallAttempt;
 use App\Models\Campaign;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -19,7 +20,7 @@ final class CampaignReport
     public function __construct(private readonly Campaign $campaign, private readonly CampaignCallsQuery $calls) {}
 
     /**
-     * @return array{calls: int, outcomes: array<string, int>, questions: list<array{key: string, label: string, type: string, answered: int, options: list<array{key: string, label: string, count: int}>, average: float|null}>, agents: list<array{id: string, name: string, calls: int, completed: int, average_duration_seconds: int}>}
+     * @return array{calls: int, outcomes: array<string, int>, questions: list<array{key: string, label: string, type: string, answered: int, options: list<array{key: string, label: string, count: int}>, average: float|null, distribution: list<array{value: int|float, count: int}>}>, agents: list<array{id: string, name: string, calls: int, completed: int, average_duration_seconds: int}>}
      */
     public function run(): array
     {
@@ -42,7 +43,7 @@ final class CampaignReport
 
     /**
      * @param  Builder<CallAttempt>  $attempts
-     * @return list<array{key: string, label: string, type: string, answered: int, options: list<array{key: string, label: string, count: int}>, average: float|null}>
+     * @return list<array{key: string, label: string, type: string, answered: int, options: list<array{key: string, label: string, count: int}>, average: float|null, distribution: list<array{value: int|float, count: int}>}>
      */
     private function questions($attempts): array
     {
@@ -75,11 +76,22 @@ final class CampaignReport
             ->get()
             ->keyBy('question_key');
 
+        // Notes et nombres : combien de fois chaque valeur (une requête pour toutes les questions).
+        $values = DB::table('call_answers')
+            ->whereIn('call_attempt_id', $attempts)
+            ->whereRaw("jsonb_typeof(value) = 'number'")
+            ->selectRaw("question_key, (value #>> '{}')::numeric as value, count(*) as total")
+            ->groupBy('question_key', 'value')
+            ->orderBy('value')
+            ->get()
+            ->groupBy('question_key');
+
         $result = [];
         foreach ($definition['questions'] as $question) {
             $counted = collect($choices->get($question['key'], []))->pluck('total', 'choice');
             $stat = $stats->get($question['key']);
-            $numeric = in_array(QuestionType::from($question['type']), [QuestionType::Nps, QuestionType::Number], true);
+            $type = QuestionType::from($question['type']);
+            $numeric = in_array($type, [QuestionType::Nps, QuestionType::Number], true);
 
             $result[] = [
                 'key' => $question['key'],
@@ -92,10 +104,31 @@ final class CampaignReport
                     'count' => (int) ($counted[$option['key']] ?? 0),
                 ], $question['options']),
                 'average' => $numeric && isset($stat->average) ? round((float) $stat->average, 1) : null,
+                'distribution' => $numeric ? $this->distribution($type, collect($values->get($question['key'], []))) : [],
             ];
         }
 
         return $result;
+    }
+
+    /**
+     * Répartition des valeurs : pour un NPS, toujours les 11 notes de 0 à 10 (zéros compris) afin
+     * que l'écran montre aussi les notes que personne n'a données.
+     *
+     * @param  Collection<int, object{value: string, total: int|string}>  $rows
+     * @return list<array{value: int|float, count: int}>
+     */
+    private function distribution(QuestionType $type, Collection $rows): array
+    {
+        $number = fn (mixed $value): int|float => fmod((float) $value, 1.0) === 0.0 ? (int) $value : (float) $value;
+
+        if ($type === QuestionType::Nps) {
+            $counts = $rows->mapWithKeys(fn (object $row) => [(int) $row->value => (int) $row->total]);
+
+            return array_map(fn (int $score): array => ['value' => $score, 'count' => (int) ($counts[$score] ?? 0)], range(0, 10));
+        }
+
+        return array_values($rows->map(fn (object $row): array => ['value' => $number($row->value), 'count' => (int) $row->total])->all());
     }
 
     /**

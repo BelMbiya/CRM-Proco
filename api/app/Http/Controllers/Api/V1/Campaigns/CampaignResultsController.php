@@ -84,7 +84,7 @@ class CampaignResultsController extends Controller
     /**
      * Rapport : issues, répartition des réponses par question, note moyenne, productivité par agent.
      *
-     * @response array{data: array{calls: int, outcomes: array<string, int>, questions: list<array{key: string, label: string, type: string, answered: int, options: list<array{key: string, label: string, count: int}>, average: float|null}>, agents: list<array{id: string, name: string, calls: int, completed: int, average_duration_seconds: int}>}}
+     * @response array{data: array{calls: int, outcomes: array<string, int>, questions: list<array{key: string, label: string, type: string, answered: int, options: list<array{key: string, label: string, count: int}>, average: float|null, distribution: list<array{value: int|float, count: int}>}>, agents: list<array{id: string, name: string, calls: int, completed: int, average_duration_seconds: int}>}}
      */
     public function report(CampaignResultsRequest $request, Campaign $campaign): JsonResponse
     {

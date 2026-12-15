@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\EnsureFrontendRequestsAreStateful;
 use App\Infrastructure\Database\PostgresSessionSettings;
 use App\Infrastructure\Security\HibpPasswordVerifier;
 use App\Models\Campaign;
@@ -16,6 +17,7 @@ use App\Models\User;
 use App\Services\Auth\TwoFactorChallenge;
 use App\Support\ProductionReadiness;
 use App\Support\QueueTopology;
+use App\Support\Runtime;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Validation\UncompromisedVerifier;
 use Illuminate\Database\Eloquent\Model;
@@ -27,11 +29,15 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful as SanctumStateful;
 
 class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // Session de même origine sans Referer (front en no-referrer) : voir la classe.
+        $this->app->bind(SanctumStateful::class, EnsureFrontendRequestsAreStateful::class);
+
         // `extend` (et non `singleton`) : ValidationServiceProvider est différé et écraserait un binding simple.
         $this->app->extend(UncompromisedVerifier::class, fn ($verifier, $app) => new HibpPasswordVerifier(
             $app->make(HttpFactory::class),
@@ -45,7 +51,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // En production, une instance mal configurée refuse de servir des requêtes HTTP.
         // La console reste disponible pour diagnostiquer (`php artisan crm:check-production`).
-        if (! $this->app->runningInConsole()) {
+        if (Runtime::servesHttp(console: $this->app->runningInConsole(), octane: Runtime::isOctane())) {
             $this->app->make(ProductionReadiness::class)->enforce();
         }
 
@@ -63,7 +69,7 @@ class AppServiceProvider extends ServiceProvider
      */
     private function configureDevProcesses(): void
     {
-        if (! $this->app->runningInConsole() || $this->app->isProduction()) {
+        if (Runtime::servesHttp(console: $this->app->runningInConsole(), octane: Runtime::isOctane()) || $this->app->isProduction()) {
             return;
         }
 
@@ -85,9 +91,25 @@ class AppServiceProvider extends ServiceProvider
      */
     private function configureDatabaseGuardrails(): void
     {
-        $profile = $this->app->runningInConsole() && ! $this->app->runningUnitTests() ? 'console' : 'web';
+        // Un worker Octane est un processus console qui sert du HTTP : profil « web ».
+        $profile = Runtime::databaseProfile(
+            console: $this->app->runningInConsole(),
+            unitTests: $this->app->runningUnitTests(),
+            octane: Runtime::isOctane(),
+        );
 
-        config(['database.connections.pgsql.server_options' => PostgresSessionSettings::serverOptions($profile)]);
+        $overrides = PostgresSessionSettings::connectionOverrides(
+            $profile,
+            pooler: config('crm.database.pooler'),
+            consoleDatabase: config('crm.database.console_database'),
+        );
+
+        foreach ($overrides as $key => $value) {
+            config(["database.connections.pgsql.{$key}" => $value]);
+        }
+
+        // Accès direct (sauvegardes, restauration d'essai) : garde-fous du profil, jamais de pooler.
+        config(['database.connections.pgsql_direct.server_options' => PostgresSessionSettings::serverOptions($profile)]);
     }
 
     /**

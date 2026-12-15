@@ -31,6 +31,11 @@ use InvalidArgumentException;
 /**
  * Poste d'appel (US-3.5) — Facade sur la file d'appels d'une campagne.
  *
+ * Bases d'appel (US-B1) : « appel suivant » ne sert QUE la base de l'agent (`assigned_to`) ; un numéro
+ * non attribué n'est servi à personne. Ses rappels et ses appels abandonnés lui reviennent.
+ * Appel hors base (US-B5) : l'agent peut aussi composer un numéro ou appeler un client du CRM ; un
+ * numéro libre rejoint sa base, celui d'un collègue y reste (appel tracé « hors base » dans l'audit).
+ *
  * Concurrence : « appel suivant » réserve UN contact par une requête `FOR UPDATE SKIP LOCKED`
  * (deux agents simultanés ne reçoivent jamais le même numéro) ; la réservation est un BAIL de
  * 30 min, libéré d'office si l'agent disparaît. Conclure un appel exige de détenir la réservation
@@ -39,9 +44,6 @@ use InvalidArgumentException;
 class CallDesk
 {
     public const LEASE_MINUTES = 30;
-
-    /** Un rappel attribué à un agent absent revient à l'équipe après ce délai. */
-    public const CALLBACK_GRACE_HOURS = 2;
 
     /** Durée d'appel plausible : au-delà, l'heure de début envoyée par le navigateur est bornée. */
     private const MAX_CALL_HOURS = 4;
@@ -76,9 +78,8 @@ class CallDesk
 
             $row = DB::selectOne(<<<'SQL'
                 SELECT id FROM campaign_contacts
-                WHERE campaign_id = :campaign AND (
-                       (status = 'callback' AND callback_at <= :now1 AND (callback_by IS NULL OR callback_by = :agent))
-                    OR (status = 'callback' AND callback_at <= :grace)
+                WHERE campaign_id = :campaign AND assigned_to = :agent AND (
+                       (status = 'callback' AND callback_at <= :now1)
                     OR (status = 'pending' AND (next_attempt_at IS NULL OR next_attempt_at <= :now2))
                     OR (status = 'in_progress' AND reserved_until < :now3)
                 )
@@ -89,7 +90,6 @@ class CallDesk
                 'campaign' => $campaign->id,
                 'now1' => $now, 'now2' => $now, 'now3' => $now,
                 'agent' => $agent->id,
-                'grace' => $now->subHours(self::CALLBACK_GRACE_HOURS),
             ]);
 
             if ($row === null) {
@@ -140,6 +140,8 @@ class CallDesk
                 'name' => $name,
                 'status' => ContactStatus::Pending->value,
                 'attempts' => 0,
+                'assigned_to' => $agent->id,
+                'assigned_at' => $now,
                 'created_at' => $now,
                 'updated_at' => $now,
             ]) === 1;
@@ -150,6 +152,10 @@ class CallDesk
                 ->where('phone', $phone->e164)
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            // Appel hors base : l'agent peut composer le numéro de la base d'un collègue ; ce numéro
+            // RESTE dans la base du collègue (rappels, suite du suivi), l'appel est tracé à son nom.
+            $outsideBase = $contact->assigned_to !== null && $contact->assigned_to !== $agent->id;
 
             if ($contact->status->isFinal() && $contact->status !== ContactStatus::Exhausted) {
                 throw ProblemException::contactClosed($contact->status->label());
@@ -166,24 +172,28 @@ class CallDesk
                 'reserved_by' => $agent->id,
                 'reserved_until' => $now->addMinutes(self::LEASE_MINUTES),
                 'name' => $contact->name ?? $name,
+                // Un numéro sans agent rejoint la base de celui qui l'appelle ; jamais celui d'un collègue.
+                'assigned_to' => $outsideBase ? $contact->assigned_to : $agent->id,
+                'assigned_at' => $contact->assigned_at ?? $now,
             ]);
             $this->recognize($contact);
             $contact->save();
 
-            $this->audit->record('campaign.contact-dialed', target: $campaign, metadata: ['phone' => $phone->e164, 'added' => $added], actor: $agent);
+            $this->audit->record('campaign.contact-dialed', target: $campaign, metadata: ['phone' => $phone->e164, 'added' => $added, 'outside_base' => $outsideBase], actor: $agent);
 
             return $contact;
         });
     }
 
-    /** Prochaine échéance de la file (relance ou rappel de l'agent), pour l'afficher quand elle est vide. */
+    /** Prochaine échéance de la base de l'agent (relance ou rappel), pour l'afficher quand rien n'est dû. */
     public function nextDueAt(User $agent, Campaign $campaign): ?CarbonImmutable
     {
         $at = DB::table('campaign_contacts')
             ->where('campaign_id', $campaign->id)
+            ->where('assigned_to', $agent->id)
             ->where(fn ($query) => $query
                 ->where(fn ($q) => $q->where('status', 'pending')->whereNotNull('next_attempt_at'))
-                ->orWhere(fn ($q) => $q->where('status', 'callback')->where('callback_by', $agent->id)))
+                ->orWhere('status', 'callback'))
             ->selectRaw('min(coalesce(next_attempt_at, callback_at)) as due')
             ->value('due');
 
@@ -312,7 +322,7 @@ class CallDesk
         return CampaignContact::query()
             ->where('campaign_id', $campaign->id)
             ->where('status', ContactStatus::Callback)
-            ->where('callback_by', $agent->id)
+            ->where('assigned_to', $agent->id)
             ->orderBy('callback_at')
             ->limit(50)
             ->get();

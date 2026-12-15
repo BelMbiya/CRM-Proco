@@ -1,0 +1,215 @@
+{
+  "slug": "03-traiter-un-ticket",
+  "title": "Traiter un ticket",
+  "scenes": [
+    {
+      "shot": "01-file.png",
+      "focus": [
+        448,
+        160,
+        1280,
+        38
+      ],
+      "caption": "File ouverte, Mes tickets, Non assignés, Tous.",
+      "narration": "La file des tickets se met à jour toute seule. Les onglets donnent la file ouverte, vos tickets, ceux qui ne sont encore assignés à personne, ou tous les tickets."
+    },
+    {
+      "shot": "01-file.png",
+      "focus": [
+        448,
+        210,
+        1280,
+        32
+      ],
+      "caption": "Recherche et filtres : statut, priorité, catégorie, équipe.",
+      "narration": "Cherchez par référence, objet ou téléphone, et filtrez par statut, priorité, catégorie ou équipe. Les filtres restent dans l'adresse de la page : vous pouvez la partager."
+    },
+    {
+      "shot": "02-statuts.png",
+      "focus": [
+        820,
+        205,
+        210,
+        300
+      ],
+      "caption": "Les statuts d'un ticket, de Nouveau à Clos.",
+      "narration": "Un ticket passe par ces statuts : nouveau, assigné, en cours, en attente du client ou d'un tiers, résolu, puis clos. Il peut aussi être annulé."
+    },
+    {
+      "shot": "03-vues.png",
+      "focus": [
+        740,
+        205,
+        300,
+        145
+      ],
+      "caption": "Vues : enregistrez vos filtres favoris.",
+      "narration": "Le bouton Vues enregistre la combinaison de filtres en cours, pour la retrouver en un clic."
+    },
+    {
+      "shot": "01-file.png",
+      "focus": [
+        449,
+        267,
+        1278,
+        97
+      ],
+      "caption": "Priorité, client, statut et échéance d'un coup d'œil.",
+      "narration": "Chaque ligne montre la priorité, le client, le statut et l'échéance à tenir : une échéance dépassée s'affiche en rouge. Cliquez sur le ticket pour l'ouvrir."
+    },
+    {
+      "shot": "04-ticket.png",
+      "focus": [
+        512,
+        130,
+        620,
+        120
+      ],
+      "caption": "Prendre en charge : le ticket vous est assigné.",
+      "narration": "Les boutons proposés dépendent du statut et de vos droits. Ici, Prendre en charge vous assigne le ticket. Un superviseur peut aussi l'assigner à un agent de l'équipe."
+    },
+    {
+      "shot": "05-pris.png",
+      "focus": [
+        512,
+        130,
+        620,
+        120
+      ],
+      "caption": "Assigné : démarrez le traitement.",
+      "narration": "Le ticket est maintenant assigné. Cliquez sur Démarrer le traitement."
+    },
+    {
+      "shot": "06-demarrer.png",
+      "focus": [
+        736,
+        406,
+        448,
+        268
+      ],
+      "caption": "Chaque changement de statut se confirme, motif possible.",
+      "narration": "Chaque changement de statut se confirme dans une fenêtre, avec un motif lorsque c'est utile."
+    },
+    {
+      "shot": "06-en-cours.png",
+      "focus": [
+        512,
+        130,
+        620,
+        120
+      ],
+      "caption": "En cours : mettre en attente, ou résoudre.",
+      "narration": "En cours, vous pouvez mettre le ticket en attente du client ou d'un tiers, ou le résoudre."
+    },
+    {
+      "shot": "07-echange.png",
+      "focus": [
+        512,
+        456,
+        808,
+        170
+      ],
+      "caption": "Échange client : ce qui a été dit ou fait pour lui.",
+      "narration": "Dans Activité, notez chaque échange avec le client : ce qui lui a été dit, ou fait pour lui. Il figure dans le procès-verbal, mais rien ne lui est envoyé. Contrôle Entrée enregistre."
+    },
+    {
+      "shot": "08-note.png",
+      "focus": [
+        512,
+        456,
+        808,
+        170
+      ],
+      "caption": "Note interne : visible uniquement par l'équipe.",
+      "narration": "Une note interne n'est visible que par l'équipe. Joindre permet d'ajouter un fichier : un relevé, une capture."
+    },
+    {
+      "shot": "09-chronologie.png",
+      "focus": [
+        512,
+        644,
+        808,
+        400
+      ],
+      "caption": "Chronologie : tout est tracé, avec les durées.",
+      "narration": "La chronologie retrace tout : échanges, notes en orange, changements de statut, et le temps passé dans chaque statut."
+    },
+    {
+      "shot": "10-attente.png",
+      "focus": [
+        736,
+        406,
+        448,
+        268
+      ],
+      "caption": "En attente du client : indiquez ce que vous attendez.",
+      "narration": "Si vous attendez quelque chose du client, mettez le ticket en attente et indiquez le motif."
+    },
+    {
+      "shot": "11-en-attente.png",
+      "focus": [
+        1344,
+        760,
+        320,
+        60
+      ],
+      "caption": "En attente du client : le délai est suspendu.",
+      "narration": "Pendant l'attente du client, le délai de résolution est suspendu. Quand il revient vers vous, cliquez sur Reprendre le traitement."
+    },
+    {
+      "shot": "12-resoudre.png",
+      "focus": [
+        736,
+        391,
+        448,
+        297
+      ],
+      "caption": "Résoudre : décrivez ce qui a été fait pour le client.",
+      "narration": "Une fois le problème réglé, cliquez sur Résoudre, et décrivez ce qui a été fait pour le client."
+    },
+    {
+      "shot": "13-resolu.png",
+      "focus": [
+        1344,
+        760,
+        320,
+        84
+      ],
+      "caption": "Résolu : délai tenu ou dépassé, date de résolution.",
+      "narration": "Le panneau Détails indique si le délai a été tenu, et la date de résolution."
+    },
+    {
+      "shot": "13-resolu.png",
+      "focus": [
+        512,
+        130,
+        620,
+        120
+      ],
+      "caption": "Rouvrir si le client n'est pas satisfait ; sinon Clore.",
+      "narration": "Si le client n'est pas satisfait, rouvrez le ticket : la réouverture est comptée. Sinon, clôturez-le."
+    },
+    {
+      "shot": "14-pv.png",
+      "focus": [
+        1530,
+        125,
+        140,
+        110
+      ],
+      "caption": "PV du ticket : PDF ou Excel.",
+      "narration": "À tout moment, le menu PV télécharge le procès-verbal du ticket, en PDF ou en Excel."
+    },
+    {
+      "shot": "15-clore.png",
+      "focus": [
+        736,
+        406,
+        448,
+        268
+      ],
+      "caption": "Clore : définitif. Un nouveau problème = un nouveau ticket.",
+      "narration": "La clôture est définitive : si le client revient avec un nouveau problème, il fera l'objet d'un nouveau ticket."
+    }
+  ]
+}

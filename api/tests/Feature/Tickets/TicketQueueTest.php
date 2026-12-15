@@ -76,6 +76,35 @@ describe('fiche', function () {
             ->assertJsonPath('data.customer.phone', $ticket->customer->primaryPhone?->phone)
             ->assertJsonMissingPath('data.created_by_id');
     });
+
+    it('fournit le numéro du client prêt à afficher, comme les autres écrans', function () {
+        $team = Team::factory()->create();
+        signedInMember($team);
+        $ticket = Ticket::factory()->create(['team_id' => $team->id]);
+        $ticket->customer->primaryPhone()->update(['phone' => '+243812345678']);
+
+        $this->getJson("/v1/tickets/{$ticket->ulid}")
+            ->assertOk()
+            ->assertJsonPath('data.customer.phone', '+243812345678')
+            ->assertJsonPath('data.customer.phone_display', '+243 812 345 678');
+
+        $this->getJson('/v1/tickets')
+            ->assertOk()
+            ->assertJsonPath('data.0.customer.phone_display', '+243 812 345 678');
+    });
+
+    it('laisse le numéro affiché vide quand le client n\'a aucun numéro', function () {
+        $team = Team::factory()->create();
+        signedInMember($team);
+        $ticket = Ticket::factory()->create(['team_id' => $team->id]);
+        $ticket->customer->phones()->delete();
+
+        $customer = $this->getJson("/v1/tickets/{$ticket->ulid}")->assertOk()->json('data.customer');
+
+        expect($customer)->toHaveKey('phone_display')
+            ->and($customer['phone'])->toBeNull()
+            ->and($customer['phone_display'])->toBeNull();
+    });
 });
 
 describe('filtres', function () {

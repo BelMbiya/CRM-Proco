@@ -87,7 +87,7 @@ beforeEach(function () {
     $this->laure = userWithRole('agent', ['team_id' => $this->team->id]);
     $this->campaign = pvCampaign($this->supervisor, $this->team);
 
-    CampaignContact::query()->create(['campaign_id' => $this->campaign->id, 'phone' => '+243815698378', 'name' => 'Kale']);
+    CampaignContact::query()->create(['campaign_id' => $this->campaign->id, 'phone' => '+243815698378', 'name' => 'Kale', 'assigned_to' => $this->esther->id]);
     $desk = app(CallDesk::class);
     $contact = $desk->next($this->esther, $this->campaign->fresh());
     $this->call = $desk->finish($this->esther, $this->campaign->fresh()->load('questionnaireVersion'), $contact, CallOutcome::Completed,
@@ -141,7 +141,7 @@ describe('PV d\'un appel', function () {
     });
 
     it('un appel sans réponse n\'a pas de question', function () {
-        $contact = CampaignContact::query()->create(['campaign_id' => $this->campaign->id, 'phone' => '+243815698379']);
+        $contact = CampaignContact::query()->create(['campaign_id' => $this->campaign->id, 'phone' => '+243815698379', 'assigned_to' => $this->esther->id]);
         $desk = app(CallDesk::class);
         $call = $desk->finish($this->esther, $this->campaign->fresh()->load('questionnaireVersion'), $desk->next($this->esther, $this->campaign->fresh()),
             CallOutcome::NoAnswer, [], CarbonImmutable::now(), null, null, null);

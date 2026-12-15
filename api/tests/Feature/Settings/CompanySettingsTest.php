@@ -31,7 +31,9 @@ it('⚡ sert la marque depuis le cache, sans requête SQL', function () {
     DB::enableQueryLog();
     $this->getJson('/v1/branding')->assertOk();
 
-    expect(DB::getQueryLog())->toBe([]);
+    // Seule écriture tolérée : la métrique HTTP de la requête (sans Redis, US-4.3), après la réponse.
+    $queries = array_filter(DB::getQueryLog(), fn (array $query) => ! str_contains($query['query'], 'system_metric_points'));
+    expect($queries)->toBe([]);
 });
 
 it('liste les paramètres pour les rôles autorisés', function (string $role) {

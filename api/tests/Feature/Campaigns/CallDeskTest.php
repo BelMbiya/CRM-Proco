@@ -7,73 +7,14 @@
 
 use App\Contracts\SettingsRepository;
 use App\Domain\Campaign\CampaignTransition;
-use App\Domain\Campaign\QuestionnaireDefinition;
 use App\Domain\Ticket\TicketStatus;
 use App\Models\CallAttempt;
-use App\Models\Campaign;
-use App\Models\CampaignContact;
 use App\Models\Customer;
 use App\Models\CustomerPhone;
 use App\Models\Team;
 use App\Models\Ticket;
-use App\Models\User;
 use App\Services\Campaigns\CampaignManager;
-use App\Services\Campaigns\QuestionnaireManager;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Str;
-use Illuminate\Testing\TestResponse;
-
-function deskCampaign(User $owner, Team $team, array $settings = []): Campaign
-{
-    $manager = app(QuestionnaireManager::class);
-    $questionnaire = $manager->create($owner, 'Q '.Str::random(6), null);
-    $draft = $questionnaire->draft()->sole();
-    $manager->saveDraft($owner, $questionnaire, QuestionnaireDefinition::fromArray([
-        'intro' => 'Bonjour {client.nom}, mon nom est {agent.prenom} pour {commanditaire}.',
-        'questions' => [
-            ['key' => 'consent', 'type' => 'single_choice', 'label' => 'Accord ?', 'required' => true,
-                'options' => [['key' => 'yes', 'label' => 'Oui'], ['key' => 'no', 'label' => 'Non', 'action' => 'end_call']]],
-            ['key' => 'reason', 'type' => 'short_text', 'label' => 'Raison', 'required' => true,
-                'visible_if' => ['question' => 'consent', 'equals' => ['yes']]],
-        ],
-    ]), $draft->lock_version);
-    $manager->publish($owner, $questionnaire, $draft->lock_version + 1);
-
-    $campaign = app(CampaignManager::class)->create($owner, array_merge([
-        'name' => 'Campagne '.Str::random(6),
-        'sponsor' => 'Vodacom Congo',
-        'questionnaire_version_id' => $questionnaire->versions()->sole()->id,
-        'max_attempts' => 2,
-        'retry_delay_minutes' => 60,
-    ], $settings), [$team->ulid]);
-
-    return app(CampaignManager::class)->transition($owner, $campaign, CampaignTransition::Activate, 1);
-}
-
-function deskContact(Campaign $campaign, string $phone = '+243815698378', array $attributes = []): CampaignContact
-{
-    return CampaignContact::query()->create(array_merge(['campaign_id' => $campaign->id, 'phone' => $phone, 'name' => 'Kale'], $attributes));
-}
-
-function deskAs(User $user): void
-{
-    test()->flushSession();
-    app('auth')->forgetGuards();
-    test()->actingAs($user, 'web');
-}
-
-function nextCall(Campaign $campaign): TestResponse
-{
-    return test()->postJson("/v1/campaigns/{$campaign->ulid}/calls/next");
-}
-
-function finishCall(Campaign $campaign, string $contact, array $payload): TestResponse
-{
-    return test()->postJson("/v1/campaigns/{$campaign->ulid}/calls/{$contact}/outcome", array_merge([
-        'started_at' => now()->subMinutes(4)->toIso8601String(),
-        'answers' => [],
-    ], $payload));
-}
 
 beforeEach(function () {
     app(SettingsRepository::class)->put(['timezone' => 'Africa/Kinshasa'], null);
@@ -113,27 +54,24 @@ describe('appel suivant', function () {
         expect(nextCall($this->campaign)->json('data.contact.id'))->toBe($first);
     });
 
-    it('⚡ deux agents ne reçoivent jamais le même numéro', function () {
-        deskContact($this->campaign);
-        deskContact($this->campaign, '+243816205323');
+    it('⚡ deux agents ne reçoivent jamais le même numéro : chacun puise dans sa base', function () {
         $colleague = userWithRole('agent', ['team_id' => $this->team->id]);
+        $mine = deskContact($this->campaign);
+        $theirs = deskContact($this->campaign, '+243816205323', ['assigned_to' => $colleague->id]);
 
-        $mine = nextCall($this->campaign)->json('data.contact.id');
+        expect(nextCall($this->campaign)->json('data.contact.id'))->toBe($mine->ulid);
         deskAs($colleague);
-        $theirs = nextCall($this->campaign)->json('data.contact.id');
+        expect(nextCall($this->campaign)->json('data.contact.id'))->toBe($theirs->ulid);
 
-        expect($theirs)->not->toBeNull()->not->toBe($mine);
         deskAs(userWithRole('agent', ['team_id' => $this->team->id]));
-        nextCall($this->campaign)->assertOk()->assertJsonPath('data', null)->assertJsonPath('meta.reason', 'nothing_due');
+        nextCall($this->campaign)->assertOk()->assertJsonPath('data', null)->assertJsonPath('meta.reason', 'no_base');
     });
 
-    it('une réservation abandonnée (onglet fermé) se libère après expiration', function () {
+    it('une réservation abandonnée (onglet fermé) revient à l\'agent après expiration', function () {
         deskContact($this->campaign);
         nextCall($this->campaign)->assertOk();
 
         $this->travel(31)->minutes();
-        deskAs(userWithRole('agent', ['team_id' => $this->team->id]));
-
         nextCall($this->campaign)->assertOk()->assertJsonPath('data.contact.phone', '+243815698378');
     });
 

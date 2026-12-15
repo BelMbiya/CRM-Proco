@@ -45,6 +45,9 @@ export function CallsExcelExport({ campaignId, filters }: { campaignId: string; 
   }, [campaignId, exportId, state, status.data]);
 
   const busy = request.isPending || (exportId !== null && state !== "ready" && state !== "failed");
+  // « En file d'attente » tant qu'aucun worker n'a pris la demande : l'attente n'est pas confondue avec
+  // la préparation. Le serveur met en échec une demande bloquée (message affiché), le bouton se libère.
+  const label = !busy ? "Tous les PV (Excel)" : state === "processing" ? "Préparation…" : "En file d'attente…";
 
   return (
     <Button
@@ -59,7 +62,7 @@ export function CallsExcelExport({ campaignId, filters }: { campaignId: string; 
       }
     >
       {busy ? <Spinner data-icon="inline-start" /> : <FileSpreadsheetIcon data-icon="inline-start" />}
-      {busy ? "Préparation…" : "Tous les PV (Excel)"}
+      {label}
     </Button>
   );
 }

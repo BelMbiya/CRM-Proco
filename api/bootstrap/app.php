@@ -1,8 +1,11 @@
 <?php
 
+use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureTwoFactorEnrolled;
+use App\Http\Middleware\LogRequest;
+use App\Http\Middleware\RecordRequestMetrics;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Problems\ProblemDetailsRenderer;
 use App\Services\Audit\AccessDeniedRecorder;
@@ -28,6 +31,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Sanctum en mode SPA : session + CSRF pour les requêtes venant du front déclaré.
         $middleware->statefulApi();
+        // Observabilité (US-4.1) : identifiant de corrélation en tout premier, journal après la réponse.
+        $middleware->prepend(AssignRequestId::class);
+        $middleware->append(LogRequest::class);
+        $middleware->append(RecordRequestMetrics::class);
         $middleware->append(SecurityHeaders::class);
         $middleware->alias([
             'account.active' => EnsureAccountIsActive::class,

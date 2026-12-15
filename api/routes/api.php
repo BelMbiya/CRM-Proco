@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\V1\Auth\SessionController;
 use App\Http\Controllers\Api\V1\Auth\TwoFactorController;
 use App\Http\Controllers\Api\V1\Authorization\PermissionController;
 use App\Http\Controllers\Api\V1\Authorization\RoleController;
+use App\Http\Controllers\Api\V1\Campaigns\AgentBaseController;
 use App\Http\Controllers\Api\V1\Campaigns\CallDeskController;
 use App\Http\Controllers\Api\V1\Campaigns\CampaignContactController;
 use App\Http\Controllers\Api\V1\Campaigns\CampaignController;
@@ -34,6 +35,7 @@ use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\Reporting\ActivityController;
 use App\Http\Controllers\Api\V1\Settings\SettingsController;
+use App\Http\Controllers\Api\V1\System\SystemHealthController;
 use App\Http\Controllers\Api\V1\Tickets\SavedViewController;
 use App\Http\Controllers\Api\V1\Tickets\TicketActivityController;
 use App\Http\Controllers\Api\V1\Tickets\TicketAttachmentController;
@@ -119,6 +121,11 @@ Route::middleware(['auth:sanctum', 'account.active', 'password.changed', 'two-fa
             ->name('sessions.destroy');
     });
 
+    // Supervision du système (US-4.3) : santé, métriques, sauvegardes — permission system.monitor.
+    Route::get('system/health', [SystemHealthController::class, 'show'])
+        ->middleware('throttle:60,1,system-health')
+        ->name('system.health');
+
     // Journal d'audit : lecture seule (aucune route PUT/PATCH/DELETE → 405).
     Route::get('audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
     Route::get('audit-logs/{auditLog}', [AuditLogController::class, 'show'])->name('audit-logs.show');
@@ -200,10 +207,18 @@ Route::middleware(['auth:sanctum', 'account.active', 'password.changed', 'two-fa
         Route::get('contact-imports/{import}', [CampaignContactController::class, 'showImport'])->name('contact-imports.show');
         Route::post('contacts', [CampaignContactController::class, 'store'])->name('contacts.store');
         Route::get('progress', [CampaignContactController::class, 'progress'])->name('progress');
+        Route::post('customer-imports/preview', [CampaignContactController::class, 'previewCustomers'])->middleware('throttle:60,1,customer-preview')->name('customer-imports.preview');
+        Route::post('customer-imports', [CampaignContactController::class, 'importCustomers'])->middleware('throttle:10,1,customer-imports')->name('customer-imports.store');
+
+        // Bases d'appel par agent (US-B2) : répartition et retrait par le pilotage.
+        Route::get('assignments', [AgentBaseController::class, 'index'])->name('assignments.index');
+        Route::post('assignments', [AgentBaseController::class, 'store'])->middleware('throttle:30,1,campaign-assignments')->name('assignments.store');
+        Route::delete('assignments/{agent}', [AgentBaseController::class, 'destroy'])->name('assignments.destroy')->withoutScopedBindings();
 
         Route::post('calls/next', [CallDeskController::class, 'next'])->name('calls.next');
         Route::post('calls/dial', [CallDeskController::class, 'dial'])->middleware('throttle:30,1,call-dial')->name('calls.dial');
         Route::get('calls/callbacks', [CallDeskController::class, 'callbacks'])->name('calls.callbacks');
+        Route::get('calls/base', [CallDeskController::class, 'base'])->name('calls.base');
         Route::post('calls/{contact}/outcome', [CallDeskController::class, 'finish'])->name('calls.outcome');
         Route::post('calls/{contact}/release', [CallDeskController::class, 'release'])->name('calls.release');
 

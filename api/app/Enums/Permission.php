@@ -50,6 +50,9 @@ enum Permission: string
     case CampaignsCall = 'campaigns.call';
     case CampaignsExport = 'campaigns.export';
 
+    // Exploitation (phase 4)
+    case SystemMonitor = 'system.monitor';
+
     public function module(): string
     {
         return explode('.', $this->value)[0];
@@ -84,6 +87,7 @@ enum Permission: string
             self::CampaignsManage => 'Concevoir les questionnaires et gérer les campagnes',
             self::CampaignsCall => 'Passer les appels d\'une campagne',
             self::CampaignsExport => 'Exporter les résultats des campagnes',
+            self::SystemMonitor => 'Superviser le système (santé, métriques, sauvegardes)',
         };
     }
 
@@ -99,6 +103,7 @@ enum Permission: string
             'categories' => 'Catégories',
             'teams' => 'Équipes',
             'campaigns' => 'Campagnes d\'appels',
+            'system' => 'Système',
             default => ucfirst($module),
         };
     }

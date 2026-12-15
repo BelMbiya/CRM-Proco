@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\CampaignExport;
 use App\Services\Campaigns\CampaignExporter;
+use App\Support\BackgroundWork;
 use App\Support\QueueTopology;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -31,13 +32,12 @@ class GenerateCampaignExport implements ShouldQueue
 
     public function handle(CampaignExporter $exporter): void
     {
-        $export = CampaignExport::query()->with(['user', 'campaign'])->find($this->exportId);
+        // Prise en charge atomique : une demande déjà prise, mise en échec ou supprimée est ignorée.
+        $export = CampaignExport::claim($this->exportId)?->load(['user', 'campaign']);
 
-        if ($export === null || $export->status !== CampaignExport::PENDING) {
+        if ($export === null) {
             return;
         }
-
-        $export->forceFill(['status' => CampaignExport::PROCESSING])->save();
 
         try {
             $exporter->write($export);
@@ -45,5 +45,14 @@ class GenerateCampaignExport implements ShouldQueue
             Log::error('Échec d\'un export de résultats de campagne.', ['export' => $export->ulid, 'exception' => $e]);
             $export->forceFill(['status' => CampaignExport::FAILED, 'error' => 'La génération a échoué. Relancez l\'export.'])->save();
         }
+    }
+
+    /**
+     * Job tué (délai dépassé, worker arrêté) ou exception non rattrapée : la demande passe en échec
+     * au lieu de rester « en cours » indéfiniment côté interface.
+     */
+    public function failed(?Throwable $exception): void
+    {
+        CampaignExport::markFailed($this->exportId, BackgroundWork::INTERRUPTED);
     }
 }

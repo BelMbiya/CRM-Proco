@@ -50,9 +50,10 @@ enum Role: string
     {
         return match ($this) {
             self::SuperAdmin => Permission::cases(),
+            // Supervision du système (phase 4) : réservée au Super Admin par défaut, accordable via la matrice.
             self::Admin => array_values(array_filter(
                 Permission::cases(),
-                fn (Permission $p) => $p !== Permission::RolesManage,
+                fn (Permission $p) => ! in_array($p, [Permission::RolesManage, Permission::SystemMonitor], true),
             )),
             // Pilotage (décision du 2026-11-20) : ni rôles ni audit, mais équipes et catégories.
             self::Supervisor => [

@@ -1,0 +1,41 @@
+{
+  "slug": "14-detail-d-une-question",
+  "title": "Résultats d'une campagne : le détail d'une question",
+  "scenes": [
+    {
+      "shot": "0-filtres.png", "focus": [568, 84, 1024, 78],
+      "caption": "Campagne › Résultats : filtrez par période, agent ou issue.",
+      "narration": "Sur la page d'une campagne, la section Résultats se filtre par période, par agent et par issue d'appel. Tous les chiffres suivent ces filtres."
+    },
+    {
+      "shot": "1-liste.png", "focus": [568, 90, 1024, 462],
+      "caption": "Réponses au questionnaire : une ligne par question.",
+      "narration": "Réponses au questionnaire : une ligne par question, avec la réponse dominante ou le score, et une barre grise pour la part des appels qui ont répondu."
+    },
+    {
+      "shot": "1-liste.png", "focus": [585, 170, 990, 56],
+      "caption": "Cliquez une question pour ouvrir son détail.",
+      "narration": "Cliquez sur une question pour ouvrir son détail."
+    },
+    {
+      "shot": "2-choix.png", "focus": [640, 343, 640, 78],
+      "caption": "Combien d'appels ont atteint cette question.",
+      "narration": "L'en-tête rappelle le type de question, et combien d'appels l'ont atteinte. Les autres se sont arrêtés avant : refus, non joint, ou condition d'affichage."
+    },
+    {
+      "shot": "2-choix.png", "focus": [640, 437, 640, 244],
+      "caption": "Choix : rang, nombre et part de chaque réponse.",
+      "narration": "Pour une question à choix, chaque réponse est classée, avec son nombre et sa part des répondants."
+    },
+    {
+      "shot": "2-choix.png", "focus": [640, 697, 640, 41],
+      "caption": "Précédente / Suivante, ou les flèches ← → du clavier.",
+      "narration": "Passez d'une question à l'autre avec Précédente et Suivante, ou avec les flèches gauche et droite du clavier."
+    },
+    {
+      "shot": "3-nps.png", "focus": [640, 371, 640, 395],
+      "caption": "Note sur 10 : NPS, moyenne, médiane et répartition.",
+      "narration": "Pour une note sur 10, la fenêtre donne le score NPS, la moyenne, la médiane, la part de détracteurs, de passifs et de promoteurs, et le nombre de réponses pour chaque note."
+    }
+  ]
+}

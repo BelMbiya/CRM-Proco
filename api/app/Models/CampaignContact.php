@@ -20,6 +20,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $name
  * @property int|null $customer_id
  * @property int|null $import_id
+ * @property int|null $assigned_to Agent dont c'est la base (null : non attribué, personne ne l'appelle)
+ * @property Carbon|null $assigned_at
  * @property ContactStatus $status
  * @property int $attempts
  * @property Carbon|null $next_attempt_at
@@ -59,6 +61,7 @@ class CampaignContact extends Model
             'status' => ContactStatus::class,
             'attempts' => 'integer',
             'next_attempt_at' => 'datetime',
+            'assigned_at' => 'datetime',
             'reserved_until' => 'datetime',
             'callback_at' => 'datetime',
             'last_attempt_at' => 'datetime',

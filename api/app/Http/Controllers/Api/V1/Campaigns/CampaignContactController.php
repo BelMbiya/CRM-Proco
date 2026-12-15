@@ -8,6 +8,7 @@ use App\Enums\Setting;
 use App\Exceptions\Http\ProblemException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Campaigns\ImportContactsRequest;
+use App\Http\Requests\Campaigns\ImportCustomersRequest;
 use App\Http\Requests\Campaigns\StoreCampaignContactRequest;
 use App\Http\Resources\Campaigns\CampaignContactResource;
 use App\Http\Resources\Campaigns\ContactImportResource;
@@ -17,6 +18,7 @@ use App\Models\CampaignContact;
 use App\Models\ContactImport;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Services\Campaigns\CustomerSelection;
 use App\Services\Customers\CustomerPhoneBook;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -26,7 +28,8 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 
 /**
- * Liste d'appels d'une campagne (US-3.4) : import, ajout manuel, avancement. Réservé à `campaigns.manage`.
+ * Liste d'appels d'une campagne (US-3.4) : import (fichier ou clients du CRM, attribué ou non :
+ * US-B3, B4), ajout manuel, avancement. Réservé à `campaigns.manage`.
  */
 class CampaignContactController extends Controller
 {
@@ -50,12 +53,52 @@ class CampaignContactController extends Controller
             $actor = $request->user();
             $import = $campaign->imports()->create([
                 'user_id' => $actor->id,
+                'source' => ContactImport::SOURCE_FILE,
                 'original_name' => mb_substr($file->getClientOriginalName(), 0, 200),
                 'path' => $path,
+                'assignment' => $request->assignment(),
                 'status' => ContactImport::PENDING,
             ]);
 
             $this->audit->record('campaign.contacts-imported', target: $campaign, metadata: ['import' => $import->ulid], actor: $actor);
+            ImportCampaignContacts::dispatch($import->id);
+
+            return $import;
+        });
+
+        return (new ContactImportResource($import->fresh() ?? $import))->response()->setStatusCode(202);
+    }
+
+    /**
+     * Clients du CRM : nombre de numéros concernés par les filtres, dont ceux déjà dans la campagne.
+     *
+     * @response array{data: array{count: int, already_in_campaign: int}}
+     */
+    public function previewCustomers(ImportCustomersRequest $request, Campaign $campaign, CustomerSelection $selection): JsonResponse
+    {
+        return response()->json(['data' => $selection->preview($campaign, $request->filters())]);
+    }
+
+    /**
+     * Ajouter des clients du CRM (filtres en liste blanche) : en file d'attente, suivi comme un import.
+     */
+    public function importCustomers(ImportCustomersRequest $request, Campaign $campaign): JsonResponse
+    {
+        $this->ensureOpen($campaign);
+
+        $import = DB::transaction(function () use ($request, $campaign): ContactImport {
+            /** @var User $actor */
+            $actor = $request->user();
+            $import = $campaign->imports()->create([
+                'user_id' => $actor->id,
+                'source' => ContactImport::SOURCE_CUSTOMERS,
+                'original_name' => 'Clients du CRM',
+                'filters' => $request->filters(),
+                'assignment' => $request->assignment(),
+                'status' => ContactImport::PENDING,
+            ]);
+
+            $this->audit->record('campaign.customers-added', target: $campaign, metadata: ['import' => $import->ulid, 'filters' => $request->filters()], actor: $actor);
             ImportCampaignContacts::dispatch($import->id);
 
             return $import;

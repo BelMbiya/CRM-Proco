@@ -1,0 +1,160 @@
+{
+  "slug": "02-enregistrer-une-plainte",
+  "title": "Enregistrer une plainte pendant l'appel",
+  "scenes": [
+    {
+      "shot": "01-nouveau.png",
+      "focus": [
+        704,
+        212,
+        768,
+        308
+      ],
+      "caption": "Nouveau ticket : deux étapes, pendant l'appel.",
+      "narration": "Un client appelle pour se plaindre ? Ouvrez Nouveau ticket. L'enregistrement se fait en deux étapes : identifier l'appelant, puis décrire la plainte. En haut, votre activité du jour."
+    },
+    {
+      "shot": "02-numero.png",
+      "focus": [
+        704,
+        326,
+        768,
+        194
+      ],
+      "caption": "Saisissez le numéro de l'appelant, puis Identifier.",
+      "narration": "Saisissez le numéro de l'appelant, dans le format de votre choix, puis cliquez sur Identifier."
+    },
+    {
+      "shot": "03-connu.png",
+      "focus": [
+        576,
+        213,
+        1023,
+        330
+      ],
+      "caption": "Client connu : sa fiche et ses plaintes s'ouvrent.",
+      "narration": "Si le client est connu, sa fiche s'ouvre avec un bandeau d'appel : ses coordonnées, ses plaintes en cours et son historique."
+    },
+    {
+      "shot": "11-doublon.png",
+      "focus": [
+        576,
+        213,
+        1023,
+        245
+      ],
+      "caption": "Plainte déjà en cours ? Ouvrez-la plutôt qu'un doublon.",
+      "narration": "S'il rappelle pour une plainte déjà en cours, ouvrez-la : vous évitez un doublon. Sinon, cliquez sur Nouveau ticket."
+    },
+    {
+      "shot": "04-formulaire.png",
+      "focus": [
+        704,
+        278,
+        768,
+        112
+      ],
+      "caption": "Étape 2 : le client est rattaché au ticket.",
+      "narration": "Le client est maintenant rattaché au ticket. En cas d'erreur, Changer de client vous ramène à l'identification."
+    },
+    {
+      "shot": "05-categorie.png",
+      "focus": [
+        720,
+        480,
+        736,
+        215
+      ],
+      "caption": "Catégorie, puis sous-catégorie.",
+      "narration": "Choisissez la catégorie, puis la sous-catégorie. Elles orientent le ticket vers la bonne équipe et fixent son délai de résolution."
+    },
+    {
+      "shot": "06-rempli.png",
+      "focus": [
+        720,
+        597,
+        736,
+        118
+      ],
+      "caption": "Canal de contact et priorité.",
+      "narration": "Indiquez le canal, ici le téléphone, et la priorité : basse, normale, haute ou critique."
+    },
+    {
+      "shot": "06-rempli.png",
+      "focus": [
+        720,
+        740,
+        736,
+        170
+      ],
+      "caption": "Objet court, description complète.",
+      "narration": "L'objet résume la plainte en quelques mots. La description reprend ce que dit le client, ce qui a déjà été tenté, et les références utiles."
+    },
+    {
+      "shot": "06-rempli.png",
+      "focus": [
+        1290,
+        915,
+        215,
+        66
+      ],
+      "caption": "Créer le ticket.",
+      "narration": "Cliquez sur Créer le ticket."
+    },
+    {
+      "shot": "07-cree.png",
+      "focus": [
+        512,
+        130,
+        620,
+        120
+      ],
+      "caption": "Référence attribuée : communiquez-la au client.",
+      "narration": "Le ticket reçoit sa référence. Communiquez-la au client : elle lui permettra de suivre sa plainte."
+    },
+    {
+      "shot": "07-cree.png",
+      "focus": [
+        1343,
+        398,
+        322,
+        405
+      ],
+      "caption": "Équipe, première réponse et échéance de résolution.",
+      "narration": "Le panneau Détails montre l'équipe chargée du ticket, la première réponse, comptée à l'ouverture par téléphone, et l'échéance de résolution."
+    },
+    {
+      "shot": "08-inconnu.png",
+      "focus": [
+        704,
+        404,
+        768,
+        178
+      ],
+      "caption": "Numéro inconnu : créez la fiche client.",
+      "narration": "Si le numéro est inconnu, la fenêtre de création de la fiche client s'ouvre aussitôt. Fermée par erreur ? Le lien Créer la fiche client la rouvre."
+    },
+    {
+      "shot": "09-fiche.png",
+      "focus": [
+        704,
+        195,
+        512,
+        690
+      ],
+      "caption": "Nom, numéro déjà repris, langue préférée.",
+      "narration": "La fenêtre de création s'ouvre, le numéro déjà repris. Saisissez le nom complet, et si besoin un autre numéro, l'e-mail et la langue préférée. Puis Créer la fiche."
+    },
+    {
+      "shot": "10-fiche-creee.png",
+      "focus": [
+        704,
+        326,
+        768,
+        64
+      ],
+      "caption": "La fiche est créée : décrivez la plainte.",
+      "narration": "La fiche est créée et rattachée : vous passez directement à la description de la plainte."
+    }
+  ]
+}

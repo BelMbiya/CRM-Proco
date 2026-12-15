@@ -6,34 +6,14 @@
  */
 
 use App\Domain\Campaign\CampaignTransition;
-use App\Models\Campaign;
 use App\Models\CampaignContact;
 use App\Models\Customer;
 use App\Models\CustomerPhone;
 use App\Models\Team;
-use App\Models\User;
 use App\Services\Campaigns\CampaignManager;
-use App\Services\Campaigns\QuestionnaireManager;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Str;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Writer\XLSX\Writer;
-
-function importCampaign(User $owner, Team $team, bool $launch = false): Campaign
-{
-    $questionnaire = app(QuestionnaireManager::class)->create($owner, 'Q '.Str::random(6), null);
-    app(QuestionnaireManager::class)->publish($owner, $questionnaire, 1);
-    $version = $questionnaire->versions()->sole();
-
-    $campaign = app(CampaignManager::class)->create($owner, ['name' => 'Campagne '.Str::random(6), 'questionnaire_version_id' => $version->id], [$team->ulid]);
-
-    return $launch ? app(CampaignManager::class)->transition($owner, $campaign, CampaignTransition::Activate, 1) : $campaign;
-}
-
-function csvUpload(string $content, string $name = 'liste.csv'): UploadedFile
-{
-    return UploadedFile::fake()->createWithContent($name, $content);
-}
 
 beforeEach(function () {
     $this->team = Team::factory()->create();
@@ -65,6 +45,22 @@ it('importe un CSV : numéros normalisés, doublons et lignes invalides comptés
         // Numéro connu : l'identité de la fiche client fait foi sur le nom du fichier (« Dorcas »).
         ->and(CampaignContact::query()->where('phone', '+243822241932')->sole()->name)->toBe('Dorcas Mbuyi');
 });
+
+// Régression : sans le drapeau /u, « é » (2 octets en UTF-8) ne correspondait pas à [ée] ; l'en-tête
+// « Numéro » passait pour un numéro invalide et les noms étaient perdus.
+it('reconnaît un en-tête accentué, en minuscules comme en majuscules', function (string $header) {
+    $csv = "{$header};Nom\n815698378;Kale\n";
+
+    $import = $this->postJson("/v1/campaigns/{$this->campaign->ulid}/contact-imports", ['file' => csvUpload($csv)])
+        ->assertStatus(202)->json('data');
+
+    $this->getJson("/v1/campaigns/{$this->campaign->ulid}/contact-imports/{$import['id']}")
+        ->assertJsonPath('data.total_rows', 1)
+        ->assertJsonPath('data.created_count', 1)
+        ->assertJsonPath('data.invalid_count', 0);
+
+    expect(CampaignContact::query()->where('phone', '+243815698378')->sole()->name)->toBe('Kale');
+})->with(['Numéro', 'NUMÉRO', 'Téléphone', 'Numero']);
 
 it('importe un fichier Excel, avec ou sans ligne d\'en-tête', function () {
     $path = tempnam(sys_get_temp_dir(), 'xlsx').'.xlsx';

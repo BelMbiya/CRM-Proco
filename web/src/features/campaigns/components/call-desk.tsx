@@ -49,6 +49,7 @@ import {
   type CallSession,
   callbacksQuery,
   campaignQuery,
+  myBaseQuery,
   useFinishCall,
   useNextCall,
   useReleaseCall,
@@ -65,16 +66,18 @@ import {
   ticketSuggested,
   toOutcomeAnswers,
 } from "../call";
+import { type IdleReason, idleMessage } from "../bases";
 import { type Answers, renderScript, visibleQuestions } from "../definition";
 
 import { CallHistory } from "./call-history";
 import { NextCallCountdown } from "./next-call-countdown";
 import { CallQuestion } from "./call-question";
+import { CustomerDialPicker } from "./customer-dial-picker";
 import { DialForm } from "./dial-form";
 
 type Idle =
   | { kind: "ready" }
-  | { kind: "empty"; nextDueAt: string | null }
+  | { kind: "empty"; reason: IdleReason; nextDueAt: string | null }
   | { kind: "blocked"; message: string }
   /** Pause courte entre deux appels enchaînés (compte à rebours, annulable). */
   | { kind: "between"; deadline: number };
@@ -135,6 +138,7 @@ function CallTimer({ since }: { since: number }) {
  */
 export function CallDesk({ campaignId }: { campaignId: string }) {
   const campaign = useQuery(campaignQuery(campaignId));
+  const myBase = useQuery(myBaseQuery(campaignId));
   const callbacks = useQuery(callbacksQuery(campaignId));
   const { data: user } = useQuery(meQuery);
   const next = useNextCall(campaignId);
@@ -226,7 +230,11 @@ export function CallDesk({ campaignId }: { campaignId: string }) {
         start(result.data, "list");
       } else {
         setSession(null);
-        setIdle({ kind: "empty", nextDueAt: result.meta?.next_due_at ?? null });
+        setIdle({
+          kind: "empty",
+          reason: result.meta?.reason ?? "nothing_due",
+          nextDueAt: result.meta?.next_due_at ?? null,
+        });
       }
     } catch (cause) {
       setSession(null);
@@ -347,6 +355,13 @@ export function CallDesk({ campaignId }: { campaignId: string }) {
             {campaignData?.name ?? "Campagne"}
           </Link>
         </Button>
+        {myBase.data && (
+          <p className="text-sm text-muted-foreground tabular-nums" aria-label="Ma base">
+            <span className="font-medium text-foreground">Ma base</span> · {myBase.data.to_call} à appeler ·{" "}
+            {myBase.data.callbacks} rappel{myBase.data.callbacks > 1 ? "s" : ""} · {myBase.data.done} terminé
+            {myBase.data.done > 1 ? "s" : ""}
+          </p>
+        )}
         <div className="flex items-center gap-2">
           <Checkbox id="chain-calls" checked={chain} onCheckedChange={(value) => setChain(value === true)} />
           <Label htmlFor="chain-calls" className="text-sm font-normal">
@@ -362,10 +377,7 @@ export function CallDesk({ campaignId }: { campaignId: string }) {
               <PhoneCallIcon className="size-10 text-muted-foreground" aria-hidden />
               {idle.kind === "empty" ? (
                 <p role="status" className="max-w-sm text-muted-foreground">
-                  Plus aucun contact à appeler dans la liste pour l&apos;instant. Vous pouvez saisir un numéro
-                  ci-dessous.
-                  {idle.nextDueAt &&
-                    ` Prochain contact disponible vers ${timeFormat.format(new Date(idle.nextDueAt))}.`}
+                  {idleMessage(idle.reason, idle.nextDueAt, (date) => timeFormat.format(date))}
                 </p>
               ) : idle.kind === "blocked" ? (
                 <Alert className="max-w-md text-left">
@@ -373,7 +385,7 @@ export function CallDesk({ campaignId }: { campaignId: string }) {
                   <AlertDescription>{idle.message}</AlertDescription>
                 </Alert>
               ) : idle.kind === "between" ? null : (
-                <p className="text-muted-foreground">Prêt ? Le prochain numéro vous est réservé, à vous seul.</p>
+                <p className="text-muted-foreground">Prêt ? Le prochain numéro de votre base vous attend.</p>
               )}
               {idle.kind === "between" ? (
                 <NextCallCountdown deadline={idle.deadline} onElapsed={elapsed} onCancel={stay} />
@@ -390,10 +402,15 @@ export function CallDesk({ campaignId }: { campaignId: string }) {
               )}
               <div className="flex w-full max-w-md items-center gap-3 text-xs text-muted-foreground" aria-hidden>
                 <span className="h-px flex-1 bg-border" />
-                ou saisissez un numéro
+                ou appelez directement, hors de votre base
                 <span className="h-px flex-1 bg-border" />
               </div>
-              {/* Toujours disponible : toute action de l'agent arrête le compte à rebours. */}
+              {/* Toujours disponibles : toute action de l'agent arrête le compte à rebours. */}
+              <CustomerDialPicker
+                campaignId={campaignId}
+                onTyping={setTyping}
+                onOpened={(data) => start(data, "dial")}
+              />
               <DialForm campaignId={campaignId} onTyping={setTyping} onOpened={(data) => start(data, "dial")} />
             </CardContent>
           </Card>

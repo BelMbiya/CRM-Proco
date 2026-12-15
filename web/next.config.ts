@@ -18,13 +18,17 @@ const securityHeaders = [
     key: "Permissions-Policy",
     value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
   },
-  ...(isProduction
-    ? [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]
-    : []),
+  ...(isProduction ? [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }] : []),
 ];
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Développement servi derrière Nginx à l'adresse du poste (deploy/local) : autorise ses ressources /_next
+  // pour les adresses déclarées par start-web.ps1 (IP du poste, séparées par des virgules).
+  allowedDevOrigins: (process.env.CRM_DEV_ORIGINS ?? "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean),
   reactStrictMode: true,
   turbopack: {
     rules: {

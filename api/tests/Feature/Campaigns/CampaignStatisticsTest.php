@@ -47,7 +47,7 @@ function statsCampaign(User $owner, Team $team, string $name): Campaign
 function statsCall(Campaign $campaign, User $agent, CallOutcome $outcome, int $minutes = 5): void
 {
     static $number = 815000000;
-    CampaignContact::query()->create(['campaign_id' => $campaign->id, 'phone' => '+243'.(++$number)]);
+    CampaignContact::query()->create(['campaign_id' => $campaign->id, 'phone' => '+243'.(++$number), 'assigned_to' => $agent->id]);
     $desk = app(CallDesk::class);
     $contact = $desk->next($agent, $campaign->fresh());
     $desk->finish($agent, $campaign->fresh()->load('questionnaireVersion'), $contact, $outcome, [], CarbonImmutable::now()->subMinutes($minutes), null, null, null);

@@ -5,6 +5,8 @@ namespace App\Services\Campaigns;
 use App\Domain\Shared\Exceptions\InvalidPhoneNumber;
 use App\Domain\Shared\PhoneNumber;
 use App\Models\ContactImport;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -24,26 +26,38 @@ use Throwable;
  * - Insertion par lots `ON CONFLICT DO NOTHING` : un réimport ne crée jamais de doublon.
  * - Clients existants reconnus en une seule requête (jointure sur les numéros connus).
  * - Le fichier source est supprimé à la fin (minimisation des données personnelles).
+ * - Bases d'appel (US-B3, B4) : colonne « Agent » (identifiant ou e-mail) prioritaire, puis
+ *   l'option choisie à l'import (un agent, ou répartition) ; source « clients du CRM » possible.
  */
 class ContactListImporter
 {
+    public function __construct(
+        private readonly AgentBaseManager $bases,
+        private readonly CustomerSelection $selection,
+    ) {}
+
     public const MAX_ROWS = 20000;
 
     private const BATCH = 500;
 
-    private const PHONE_HEADER = '/t[ée]l[ée]phone|num[ée]ro|phone|mobile|msisdn|gsm/i';
+    private const PHONE_HEADER = '/t[ée]l[ée]phone|num[ée]ro|phone|mobile|msisdn|gsm/iu';
 
-    private const NAME_HEADER = '/^\s*(nom|name|client|abonn[ée])/i';
+    private const NAME_HEADER = '/^\s*(nom|name|client|abonn[ée])/iu';
+
+    private const AGENT_HEADER = '/^\s*(agent|attribu|conseill|t[ée]l[ée]op[ée]rat)/iu';
 
     public function run(ContactImport $import): void
     {
         $import->forceFill(['status' => ContactImport::PROCESSING])->save();
-        $path = Storage::disk(ContactImport::DISK)->path($import->path);
 
         try {
-            $report = $this->read($import, $path)->toAttributes();
+            $fromCustomers = $import->source === ContactImport::SOURCE_CUSTOMERS;
+            $report = ($fromCustomers
+                ? $this->selection->insert($import)
+                : $this->read($import, Storage::disk(ContactImport::DISK)->path((string) $import->path))
+            )->toAttributes();
 
-            $recognized = DB::update(
+            $recognized = $fromCustomers ? $report['created_count'] : DB::update(
                 // Numéro connu : fiche liée et nom de la fiche (il fait foi sur celui du fichier, sauf nom provisoire). Une seule requête.
                 'UPDATE campaign_contacts c SET customer_id = p.customer_id, name = CASE WHEN cu.name_pending THEN c.name ELSE left(cu.name, 120) END, updated_at = now()
                  FROM customer_phones p JOIN customers cu ON cu.id = p.customer_id
@@ -51,7 +65,13 @@ class ContactListImporter
                 [$import->id],
             );
 
-            $import->forceFill([...$report, 'recognized_count' => $recognized, 'status' => ContactImport::DONE, 'finished_at' => now()])->save();
+            $import->forceFill([
+                ...$report,
+                ...$this->assign($import),
+                'recognized_count' => $recognized,
+                'status' => ContactImport::DONE,
+                'finished_at' => now(),
+            ])->save();
         } catch (Throwable $e) {
             Log::error('Échec de l\'import d\'une liste d\'appels.', ['import' => $import->ulid, 'exception' => $e]);
             $import->forceFill([
@@ -60,8 +80,73 @@ class ContactListImporter
                 'finished_at' => now(),
             ])->save();
         } finally {
-            Storage::disk(ContactImport::DISK)->delete($import->path);
+            if ($import->path !== null) {
+                Storage::disk(ContactImport::DISK)->delete($import->path);
+            }
         }
+    }
+
+    /**
+     * Après insertion : l'option d'attribution choisie s'applique aux numéros restés sans agent
+     * (la colonne « Agent » a déjà servi), puis le rapport compte les numéros par agent.
+     *
+     * @return array{assigned: list<array{agent_id: string, name: string, count: int}>, unassigned_count: int}
+     */
+    private function assign(ContactImport $import): array
+    {
+        $campaign = $import->campaign()->firstOrFail();
+        $mode = $import->assignment['mode'] ?? 'none';
+        $wanted = $import->assignment['agents'] ?? [];
+
+        if ($mode !== 'none' && $wanted !== []) {
+            // Toujours éligibles au moment du traitement (un agent a pu changer d'équipe entre-temps).
+            $eligible = $this->bases->eligible($campaign)->whereIn('id', $wanted)->get()->keyBy('id');
+            // Ordre choisi à l'écran conservé (il décide qui reçoit le reste d'une division).
+            $agents = new EloquentCollection(array_values(array_filter(array_map(fn (int $id) => $eligible->get($id), $wanted))));
+
+            if ($mode === 'agent' && $agents->isNotEmpty()) {
+                $this->bases->assignImport($campaign, $agents->first(), $import->id);
+            } elseif ($mode === 'distribute' && $agents->isNotEmpty()) {
+                /** @var User $actor */
+                $actor = User::query()->findOrFail($import->user_id);
+                $this->bases->distribute($actor, $campaign, $agents, AgentBaseManager::MODE_EQUAL, importId: $import->id);
+            }
+        }
+
+        $rows = DB::table('campaign_contacts as c')
+            ->leftJoin('users as u', 'u.id', '=', 'c.assigned_to')
+            ->where('c.import_id', $import->id)
+            ->groupBy('u.id', 'u.ulid', 'u.name')
+            ->orderBy('u.name')
+            ->selectRaw('u.ulid, u.name, count(*) AS total')
+            ->get();
+
+        return [
+            'assigned' => array_values(array_map(fn (object $row): array => [
+                'agent_id' => (string) $row->ulid,
+                'name' => (string) $row->name,
+                'count' => (int) $row->total,
+            ], $rows->whereNotNull('ulid')->all())),
+            'unassigned_count' => (int) ($rows->firstWhere('ulid', null)->total ?? 0),
+        ];
+    }
+
+    /**
+     * Agents qui peuvent recevoir les numéros, par identifiant et par e-mail (en minuscules).
+     *
+     * @return array<string, int>
+     */
+    private function agentDirectory(ContactImport $import): array
+    {
+        $directory = [];
+        foreach ($this->bases->eligible($import->campaign()->firstOrFail())->get(['users.id', 'users.username', 'users.email']) as $agent) {
+            $directory[mb_strtolower($agent->username)] = $agent->id;
+            if ($agent->email !== '') {
+                $directory[mb_strtolower($agent->email)] = $agent->id;
+            }
+        }
+
+        return $directory;
     }
 
     private function read(ContactImport $import, string $path): ImportReport
@@ -71,6 +156,7 @@ class ContactListImporter
         $reader->open($path);
 
         $report = new ImportReport;
+        $agents = null;
         $seen = [];
         $batch = [];
         $columns = null;
@@ -112,6 +198,18 @@ class ContactListImporter
                     $seen[$phone] = true;
 
                     $name = $columns['name'] === null ? '' : trim($cells[$columns['name']] ?? '');
+
+                    // Colonne « Agent » : l'agent doit pouvoir appeler cette campagne, sinon non attribué.
+                    $assignee = null;
+                    $agentCell = $columns['agent'] === null ? '' : trim($cells[$columns['agent']] ?? '');
+                    if ($agentCell !== '') {
+                        $agents ??= $this->agentDirectory($import);
+                        $assignee = $agents[mb_strtolower($agentCell)] ?? null;
+                        if ($assignee === null) {
+                            $report->error($line, 'Agent « '.mb_substr($agentCell, 0, 60).' » inconnu ou hors des équipes de la campagne : numéro importé sans attribution.');
+                        }
+                    }
+
                     $batch[] = [
                         'ulid' => strtolower((string) Str::ulid()),
                         'campaign_id' => $import->campaign_id,
@@ -119,6 +217,8 @@ class ContactListImporter
                         'phone' => $phone,
                         'name' => $name === '' ? null : mb_substr($name, 0, 120),
                         'status' => 'pending',
+                        'assigned_to' => $assignee,
+                        'assigned_at' => $assignee === null ? null : now(),
                         'created_at' => now(),
                         'updated_at' => now(),
                     ];
@@ -170,28 +270,31 @@ class ContactListImporter
     }
 
     /**
-     * Repère l'en-tête : colonnes du numéro et du nom. Sans en-tête : numéro en 1re colonne.
+     * Repère l'en-tête : colonnes du numéro, du nom et de l'agent. Sans en-tête : numéro en 1re colonne.
      *
      * @param  list<string>  $cells
-     * @return array{header: bool, phone: int, name: int|null}
+     * @return array{header: bool, phone: int, name: int|null, agent: int|null}
      */
     private function columns(array $cells): array
     {
         $phone = null;
         $name = null;
+        $agent = null;
         foreach ($cells as $index => $cell) {
             if ($phone === null && preg_match(self::PHONE_HEADER, $cell) === 1) {
                 $phone = $index;
+            } elseif ($agent === null && preg_match(self::AGENT_HEADER, $cell) === 1) {
+                $agent = $index;
             } elseif ($name === null && preg_match(self::NAME_HEADER, $cell) === 1) {
                 $name = $index;
             }
         }
 
         if ($phone !== null) {
-            return ['header' => true, 'phone' => $phone, 'name' => $name];
+            return ['header' => true, 'phone' => $phone, 'name' => $name, 'agent' => $agent];
         }
 
-        return ['header' => false, 'phone' => 0, 'name' => count($cells) > 1 ? 1 : null];
+        return ['header' => false, 'phone' => 0, 'name' => count($cells) > 1 ? 1 : null, 'agent' => null];
     }
 
     private function reader(string $name, string $path): CsvReader|XlsxReader

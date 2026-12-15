@@ -1,0 +1,25 @@
+WEBVTT
+
+1
+00:00:05.261 --> 00:00:12.603
+La fiche campagne montre son état. Selon l'avancement : Modifier, Mettre en pause, ou Terminer.
+
+2
+00:00:13.553 --> 00:00:21.506
+La liste d'appels : ajoutez un numéro, ou importez un fichier Excel. La barre suit l'avancement par issue.
+
+3
+00:00:22.456 --> 00:00:33.186
+Les règles d'appel fixent la période, la plage horaire, le nombre de tentatives et leur délai. Tester le formulaire permet d'essayer le questionnaire sans rien enregistrer.
+
+4
+00:00:34.136 --> 00:00:42.154
+Dans Statistiques d'appels, choisissez la période et les filtres : appels, joints, aboutis, refus, et durée moyenne.
+
+5
+00:00:43.104 --> 00:00:47.391
+Le bouton Exporter enregistre ces chiffres dans un fichier.
+
+6
+00:00:48.341 --> 00:00:52.558
+Le tableau par campagne mène aux résultats détaillés de chacune.

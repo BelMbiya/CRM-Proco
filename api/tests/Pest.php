@@ -15,6 +15,8 @@ pest()->extend(TestCase::class)->in('Unit');
 
 const TEST_PASSWORD = 'Correct-Horse-Battery-9';
 
+require_once __DIR__.'/Helpers/Campaigns.php';
+
 /**
  * Crée un utilisateur actif avec le rôle donné (mot de passe : TEST_PASSWORD).
  *

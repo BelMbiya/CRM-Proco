@@ -1,0 +1,41 @@
+# API Laravel sous Octane (RoadRunner) — /etc/systemd/system/crm-api@.service
+#
+# L'application reste chargée en mémoire dans chaque worker : plus d'amorçage du framework ni de
+# connexion PostgreSQL à ouvrir à chaque requête.
+#
+# Unité « modèle » : une instance par port (crm-api@8000, crm-api@8001). Le déploiement démarre la
+# nouvelle release sur le port libre, la vérifie (/up), bascule Nginx, puis arrête l'ancienne :
+# déploiement bleu/vert, aucune requête perdue (même principe que crm-web@).
+#
+# Arrêt propre : SIGTERM → RoadRunner cesse d'accepter, laisse finir les requêtes en cours
+# (max_execution_time Octane = 30 s), puis s'arrête. TimeoutStopSec borne l'attente.
+
+[Unit]
+Description=CRM API Octane (port %i)
+After=network.target postgresql.service redis-server.service pgbouncer.service
+
+[Service]
+Type=simple
+User=crm
+Group=crm
+# Résolu au démarrage : l'instance reste sur SA release même après la bascule de « current ».
+WorkingDirectory=/var/www/crm/current/api
+# Workers : 2 par cœur (E/S PostgreSQL et Redis) ; recyclés tous les 1000 requêtes (fuites mémoire).
+ExecStart=/usr/bin/php artisan octane:start --server=roadrunner --host=127.0.0.1 --port=%i --workers=${CRM_OCTANE_WORKERS} --max-requests=1000
+# Port RPC de RoadRunner : port - 1999 (6001, 6002), distinct pour chaque instance.
+Environment=CRM_OCTANE_WORKERS=8
+KillSignal=SIGTERM
+KillMode=mixed
+TimeoutStopSec=40
+Restart=on-failure
+RestartSec=3
+LimitNOFILE=65535
+
+# Durcissement
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

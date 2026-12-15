@@ -33,6 +33,7 @@ export const PERMISSIONS = [
   "campaigns.manage",
   "campaigns.call",
   "campaigns.export",
+  "system.monitor",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];

@@ -1,0 +1,25 @@
+WEBVTT
+
+1
+00:00:04.600 --> 00:00:13.723
+Dans Administration, Supervision, choisissez d'abord la période observée : les dernières 24 heures, ou les 7 derniers jours.
+
+2
+00:00:14.673 --> 00:00:26.560
+La section Métriques présente un graphique par indicateur : requêtes, erreurs serveur, temps de réponse et traitements en attente. Survolez une courbe pour lire une valeur.
+
+3
+00:00:27.510 --> 00:00:32.689
+Pour les chiffres exacts, cliquez sur Données détaillées, sous le graphique.
+
+4
+00:00:33.639 --> 00:00:43.257
+La fenêtre explique d'abord comment lire l'indicateur, puis résume la période : total, moyenne par tranche, et le pic, avec son heure.
+
+5
+00:00:44.207 --> 00:00:54.280
+Les tranches sans activité sont masquées par défaut. Le bouton Exporter télécharge le tableau complet, au format CSV, pour Excel.
+
+6
+00:00:55.230 --> 00:01:03.228
+Cliquez sur un en-tête de colonne pour trier : ici, les tranches les plus chargées remontent en tête, et le pic est signalé.

@@ -109,10 +109,10 @@ function TicketFacts({ ticket }: { ticket: Ticket }) {
               {ticket.customer.phone && (
                 <a
                   href={`tel:${ticket.customer.phone}`}
-                  className="flex items-center gap-2 font-mono text-sm text-muted-foreground hover:text-foreground"
+                  className="flex items-center gap-2 text-sm text-muted-foreground tabular-nums hover:text-foreground"
                 >
                   <PhoneIcon className="size-3.5" aria-hidden />
-                  {ticket.customer.phone}
+                  {ticket.customer.phone_display ?? ticket.customer.phone}
                 </a>
               )}
             </>

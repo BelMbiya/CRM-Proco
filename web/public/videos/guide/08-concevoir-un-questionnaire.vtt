@@ -1,0 +1,69 @@
+WEBVTT
+
+1
+00:00:04.600 --> 00:00:15.433
+Les questionnaires sont conçus par l'équipe Qualité et par les superviseurs. Les agents, eux, les déroulent pendant les appels, sans jamais pouvoir les modifier.
+
+2
+00:00:16.383 --> 00:00:25.496
+Dans le menu Questionnaires, chaque script indique sa version publiée et son éventuel brouillon. Cliquez sur Nouveau questionnaire.
+
+3
+00:00:26.446 --> 00:00:36.039
+Donnez-lui un nom et une courte description, puis cliquez sur Créer et concevoir. Le brouillon contient déjà la question de consentement.
+
+4
+00:00:36.989 --> 00:00:46.332
+Vous êtes sur un brouillon : chaque modification est enregistrée automatiquement. Rien n'est visible des agents tant que vous n'avez pas publié.
+
+5
+00:00:47.282 --> 00:00:58.954
+L'accroche est lue en début d'appel. Le bouton Variable insère le nom du client, le prénom de l'agent, la campagne ou le commanditaire, remplis automatiquement à chaque appel.
+
+6
+00:00:59.904 --> 00:01:06.557
+Chaque question a deux réglages principaux : le texte lu au client, et le type de réponse attendu.
+
+7
+00:01:07.507 --> 00:01:22.480
+Pour chaque choix, réglez son effet. Continuer l'entretien, terminer l'appel, planifier un rappel, proposer un ticket, ou classer le contact hors cible. L'issue de l'appel est alors proposée à l'agent.
+
+8
+00:01:23.430 --> 00:01:30.513
+Pour ajouter une question, tapez-la dans la barre du bas, choisissez son type, puis appuyez sur Entrée.
+
+9
+00:01:31.463 --> 00:01:44.711
+Les types courants sont à portée de clic : Oui ou Non, choix, texte, note de zéro à dix. Le menu Plus ajoute les choix multiples, le texte long, le nombre avec bornes, et la date.
+
+10
+00:01:45.661 --> 00:01:55.288
+Exemple : si le problème n'est pas résolu, la réponse Non propose un ticket. L'agent pourra ouvrir la réclamation sans quitter l'appel.
+
+11
+00:01:56.238 --> 00:02:05.811
+Vos choix sont déjà dans un document ? Cliquez sur Coller une liste : un choix par ligne. Les puces et les numéros sont retirés.
+
+12
+00:02:06.761 --> 00:02:18.849
+Cochez Selon une réponse précédente pour n'afficher une question que dans certains cas, ici seulement si le client a répondu Non. Dans Plus d'options, ajoutez une consigne pour l'agent.
+
+13
+00:02:19.799 --> 00:02:32.666
+Les modèles ajoutent des questions prêtes à l'emploi : note de recommandation, langue, raison de non-participation, commentaire. La question Langue peut aussi mettre à jour la fiche du client.
+
+14
+00:02:33.616 --> 00:02:43.069
+Chaque question se replie en une ligne qui en résume les réglages. Les flèches la déplacent ; vous pouvez aussi la dupliquer ou la supprimer.
+
+15
+00:02:44.019 --> 00:02:55.612
+Testez le parcours dans l'aperçu agent : en répondant Non, la question conditionnelle apparaît et le ticket est proposé. Les réponses de l'aperçu ne sont jamais enregistrées.
+
+16
+00:02:56.562 --> 00:03:07.275
+Quand tout est prêt, cliquez sur Publier. La version publiée est figée : les campagnes l'utilisent telle quelle, et les réponses restent liées à ses questions.
+
+17
+00:03:08.225 --> 00:03:20.032
+Pour la faire évoluer, cliquez sur Modifier : une nouvelle version est créée, et les campagnes en cours gardent la leur. Le questionnaire peut maintenant être choisi pour une campagne.

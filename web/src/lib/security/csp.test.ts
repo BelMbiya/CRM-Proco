@@ -69,3 +69,13 @@ describe("temps réel", () => {
     );
   });
 });
+
+describe("même origine (une seule adresse)", () => {
+  it("l'API et son WebSocket sont couverts par 'self' : aucune origine supplémentaire", () => {
+    const policy = buildContentSecurityPolicy({ nonce: "n", apiOrigin: null, isDev: true, realtimeOrigin: null });
+
+    expect(directive(policy, "connect-src")).toEqual(["'self'"]);
+    expect(directive(policy, "img-src")).toEqual(["'self'", "data:", "blob:"]);
+    expect(policy).not.toContain("null");
+  });
+});

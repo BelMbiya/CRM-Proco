@@ -25,7 +25,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { meQuery } from "@/features/auth/api";
-import { BarList } from "@/features/dashboard/components/bar-list";
 import { useCallsBook } from "@/features/pv/actions";
 import { can } from "@/lib/auth/permissions";
 import { pdfErrorMessage } from "@/lib/pdf/pdfmake";
@@ -36,6 +35,7 @@ import { OUTCOMES } from "../call";
 import { parseResultFilters, toResultSearchParams } from "../model";
 
 import { CallHistory } from "./call-history";
+import { QuestionResults } from "./question-results";
 
 const ALL = "all";
 const percent = (part: number, total: number) => (total === 0 ? "—" : `${Math.round((part / total) * 100)} %`);
@@ -200,31 +200,7 @@ export function CampaignResults({ campaignId }: { campaignId: string }) {
 
       {data && data.calls > 0 && (
         <div className="grid gap-4 lg:grid-cols-2">
-          {data.questions
-            .filter((question) => question.options.length > 0 || question.average !== null)
-            .map((question) => (
-              <Card key={question.key}>
-                <CardHeader>
-                  <CardTitle className="text-sm leading-snug font-medium">{question.label}</CardTitle>
-                  <p className="text-xs text-muted-foreground">
-                    {question.answered} réponse{question.answered > 1 ? "s" : ""}
-                    {question.average !== null && ` · moyenne ${question.average.toLocaleString("fr-FR")}`}
-                  </p>
-                </CardHeader>
-                {question.options.length > 0 && (
-                  <CardContent>
-                    <BarList
-                      items={question.options.map((option) => ({
-                        key: option.key,
-                        label: option.label,
-                        value: option.count,
-                      }))}
-                      empty="Aucune réponse."
-                    />
-                  </CardContent>
-                )}
-              </Card>
-            ))}
+          <QuestionResults questions={data.questions} calls={data.calls} />
 
           <Card className="lg:col-span-2">
             <CardHeader>

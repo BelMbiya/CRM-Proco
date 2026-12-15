@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\TicketExport;
 use App\Services\Tickets\TicketExporter;
+use App\Support\BackgroundWork;
 use App\Support\QueueTopology;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -33,13 +34,12 @@ class GenerateTicketExport implements ShouldQueue
 
     public function handle(TicketExporter $exporter): void
     {
-        $export = TicketExport::query()->with('user')->find($this->exportId);
+        // Prise en charge atomique : une demande déjà prise, mise en échec ou supprimée est ignorée.
+        $export = TicketExport::claim($this->exportId)?->load('user');
 
-        if ($export === null || $export->status !== TicketExport::PENDING) {
+        if ($export === null) {
             return;
         }
-
-        $export->forceFill(['status' => TicketExport::PROCESSING])->save();
 
         try {
             $exporter->write($export);
@@ -47,5 +47,14 @@ class GenerateTicketExport implements ShouldQueue
             Log::error('Échec de génération d\'un export de tickets.', ['export' => $export->ulid, 'exception' => $e]);
             $export->forceFill(['status' => TicketExport::FAILED, 'error' => 'La génération a échoué. Relancez l\'export.'])->save();
         }
+    }
+
+    /**
+     * Job tué (délai dépassé, worker arrêté) ou exception non rattrapée : la demande passe en échec
+     * au lieu de rester « en cours » indéfiniment côté interface.
+     */
+    public function failed(?Throwable $exception): void
+    {
+        TicketExport::markFailed($this->exportId, BackgroundWork::INTERRUPTED);
     }
 }

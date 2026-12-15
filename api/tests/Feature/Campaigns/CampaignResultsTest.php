@@ -56,7 +56,7 @@ function resultsCampaign(User $owner, Team $team): Campaign
 /** Un appel complet, passé par le vrai poste d'appel. */
 function resultsCall(Campaign $campaign, User $agent, string $phone, CallOutcome $outcome, array $answers = [], ?Ticket $ticket = null): void
 {
-    CampaignContact::query()->create(['campaign_id' => $campaign->id, 'phone' => $phone, 'name' => 'Abonné '.substr($phone, -3)]);
+    CampaignContact::query()->create(['campaign_id' => $campaign->id, 'phone' => $phone, 'name' => 'Abonné '.substr($phone, -3), 'assigned_to' => $agent->id]);
     $desk = app(CallDesk::class);
     $contact = $desk->next($agent, $campaign->fresh());
     $desk->finish($agent, $campaign->fresh()->load('questionnaireVersion'), $contact, $outcome, $answers, CarbonImmutable::now()->subMinutes(5), null, 'RAS', $ticket);
@@ -190,6 +190,18 @@ describe('rapport de résultats', function () {
             ])
             ->and(collect($report['questions'])->firstWhere('key', 'score')['average'])->toEqual(8)
             ->and(collect($report['agents'])->firstWhere('name', 'Esther Lemande'))->toMatchArray(['calls' => 2, 'completed' => 2, 'average_duration_seconds' => 300]);
+    });
+
+    it('distribution des notes : 0 à 10 complète pour un NPS, vide pour une question à choix', function () {
+        $report = $this->getJson("/v1/campaigns/{$this->campaign->ulid}/report")->assertOk()->json('data');
+        $score = collect($report['questions'])->firstWhere('key', 'score');
+
+        expect($score['distribution'])->toHaveCount(11)
+            ->and($score['distribution'][0])->toBe(['value' => 0, 'count' => 0])
+            ->and($score['distribution'][7])->toBe(['value' => 7, 'count' => 1])
+            ->and($score['distribution'][9])->toBe(['value' => 9, 'count' => 1])
+            ->and(collect($score['distribution'])->sum('count'))->toBe($score['answered'])
+            ->and(collect($report['questions'])->firstWhere('key', 'reason')['distribution'])->toBe([]);
     });
 
     it('🛡️ réservé au pilotage', function () {

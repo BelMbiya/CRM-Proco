@@ -4,9 +4,11 @@ namespace App\Http\Problems;
 
 use App\Domain\Ticket\Exceptions\InvalidTicketTransition;
 use App\Exceptions\Http\ProblemException;
+use App\Support\Observability\RequestId;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
@@ -123,6 +125,11 @@ class ProblemDetailsRenderer
             'status' => $status,
             'detail' => $detail ?? $title,
         ] + $extra;
+
+        // Erreur serveur : la référence à transmettre au support, retrouvable dans les logs (US-4.1).
+        if ($status >= 500 && Context::has(RequestId::CONTEXT_KEY)) {
+            $body['request_id'] = Context::get(RequestId::CONTEXT_KEY);
+        }
 
         return new JsonResponse($body, $status, array_merge($headers, ['Content-Type' => self::CONTENT_TYPE]));
     }

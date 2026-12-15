@@ -1,0 +1,37 @@
+WEBVTT
+
+1
+00:00:04.600 --> 00:00:13.258
+Chaque agent n'appelle que les numéros de sa base. Tant qu'aucun numéro n'est attribué, personne ne peut appeler sur la campagne.
+
+2
+00:00:14.208 --> 00:00:24.876
+Dans Liste d'appels, cliquez sur Importer, puis choisissez votre fichier CSV ou Excel, avec une colonne Téléphone et, si vous voulez, une colonne Nom.
+
+3
+00:00:25.826 --> 00:00:38.649
+En bas, choisissez l'attribution : à un seul agent, ou Répartir, puis cochez les agents. Chacun reçoit une part égale. Une colonne Agent dans le fichier prime sur ce choix.
+
+4
+00:00:39.599 --> 00:00:49.262
+Après l'import, chaque agent a sa base. Vous suivez, pour chacun, les numéros à appeler, les rappels prévus, et l'avancement.
+
+5
+00:00:50.212 --> 00:00:59.590
+Les numéros ajoutés plus tard, sans attribution, apparaissent comme non attribués. Le bouton Répartir devient alors disponible.
+
+6
+00:01:00.540 --> 00:01:10.103
+Choisissez les destinataires, par équipe ou par agent. Recherchez un nom, et triez par charge pour voir qui a le moins de numéros en cours.
+
+7
+00:01:11.053 --> 00:01:17.952
+Parts égales donne le même nombre à chacun. Équilibrer donne davantage aux agents les moins chargés.
+
+8
+00:01:18.902 --> 00:01:29.895
+Cliquez sur Voir l'aperçu pour vérifier la répartition, puis sur Confirmer. Seuls les numéros non attribués bougent ; les bases existantes restent intactes.
+
+9
+00:01:30.845 --> 00:01:41.108
+Les bases sont à jour. L'icône en bout de ligne retire la base restante d'un agent : ses numéros redeviennent non attribués, prêts à être répartis.

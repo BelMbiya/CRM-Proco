@@ -5,10 +5,12 @@ import { setNonce } from "get-nonce";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { MaintenanceScreen } from "@/components/app-shell/maintenance-screen";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ApiError } from "@/lib/api/errors";
+import { maintenance } from "@/lib/api/maintenance";
 import type { Theme } from "@/lib/theme";
 
 import { ENROLLMENT_PATH, INITIAL_PASSWORD_PATH } from "@/lib/auth/permissions";
@@ -17,7 +19,8 @@ import { ENROLLMENT_PATH, INITIAL_PASSWORD_PATH } from "@/lib/auth/permissions";
  * Fournisseurs globaux. Réactions transverses aux erreurs d'API, en un seul point :
  *  - 401 → retour à la connexion (session expirée, compte désactivé) ;
  *  - 403 « password-change-required » → choix du mot de passe (première connexion) ;
- *  - 403 « two-factor-enrollment-required » → enrôlement 2FA.
+ *  - 403 « two-factor-enrollment-required » → enrôlement 2FA ;
+ *  - 503 « service-unavailable » → écran de maintenance, retiré à la première réponse réussie.
  */
 export function Providers({
   initialTheme,
@@ -38,6 +41,7 @@ export function Providers({
 
   const [queryClient] = useState(() => {
     const onError = (error: unknown) => {
+      maintenance.report(error);
       if (!(error instanceof ApiError)) return;
 
       if (error.status === 401 && !window.location.pathname.startsWith("/connexion")) {
@@ -55,8 +59,8 @@ export function Providers({
     };
 
     return new QueryClient({
-      queryCache: new QueryCache({ onError }),
-      mutationCache: new MutationCache({ onError }),
+      queryCache: new QueryCache({ onError, onSuccess: () => maintenance.recovered() }),
+      mutationCache: new MutationCache({ onError, onSuccess: () => maintenance.recovered() }),
       defaultOptions: {
         queries: {
           staleTime: 30_000,
@@ -75,6 +79,7 @@ export function Providers({
       <ThemeProvider initialTheme={initialTheme}>
         <TooltipProvider delayDuration={300}>
           {children}
+          <MaintenanceScreen />
           <Toaster />
         </TooltipProvider>
       </ThemeProvider>

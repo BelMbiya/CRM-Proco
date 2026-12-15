@@ -97,7 +97,7 @@ class AttachmentInspector
         }
 
         // Les noms PDF peuvent être masqués par encodage hexadécimal (/J#61vaScript) : on les décode avant la recherche.
-        $normalized = (string) preg_replace_callback('/#([0-9A-Fa-f]{2})/', fn (array $m) => chr((int) hexdec($m[1])), $contents);
+        $normalized = (string) preg_replace_callback('/#([0-9A-Fa-f]{2})/', fn (array $m) => chr((int) hexdec($m[1]) & 0xFF), $contents);
 
         if (preg_match(self::PDF_ACTIVE, $normalized) === 1) {
             throw new RejectedAttachment('Ce PDF contient du contenu actif (script, lancement ou fichier embarqué) et a été refusé.');

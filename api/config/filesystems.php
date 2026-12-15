@@ -46,7 +46,9 @@ return [
         'public_images' => [
             'driver' => 'local',
             'root' => public_path('images'),
-            'url' => rtrim((string) env('APP_URL', 'http://localhost'), '/').'/images',
+            // PUBLIC_IMAGES_URL=/images : URL relative, servie à l'adresse de la page (déploiement à une
+            // seule adresse, sans nom de domaine). Par défaut : URL absolue d'APP_URL.
+            'url' => rtrim((string) env('PUBLIC_IMAGES_URL', rtrim((string) env('APP_URL', 'http://localhost'), '/').'/images'), '/'),
             'visibility' => 'public',
             'throw' => true,
             'report' => false,
@@ -59,6 +61,27 @@ return [
             'visibility' => 'public',
             'throw' => false,
             'report' => false,
+        ],
+
+        // Sauvegardes (US-4.5) : copie locale (restauration rapide) hors du dossier de l'application…
+        'backups' => [
+            'driver' => 'local',
+            'root' => env('BACKUP_LOCAL_PATH', storage_path('backups')),
+            'throw' => true,
+        ],
+
+        // … et copie HORS SITE sur un stockage S3 compatible (AWS, Backblaze B2, Wasabi, MinIO…).
+        // Seule protection contre la perte du serveur. Clés dédiées, droits limités au seau.
+        'backups_s3' => [
+            'driver' => 's3',
+            'key' => env('BACKUP_S3_KEY'),
+            'secret' => env('BACKUP_S3_SECRET'),
+            'region' => env('BACKUP_S3_REGION', 'us-east-1'),
+            'bucket' => env('BACKUP_S3_BUCKET'),
+            'endpoint' => env('BACKUP_S3_ENDPOINT'),
+            'use_path_style_endpoint' => (bool) env('BACKUP_S3_PATH_STYLE', false),
+            'root' => env('BACKUP_S3_ROOT', 'crm'),
+            'throw' => true,
         ],
 
         's3' => [

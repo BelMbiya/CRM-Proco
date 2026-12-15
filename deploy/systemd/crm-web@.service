@@ -1,0 +1,38 @@
+# Front Next.js du CRM — /etc/systemd/system/crm-web@.service
+#
+# Unité « modèle » : une instance par port (crm-web@3000, crm-web@3001). Le déploiement démarre la
+# nouvelle release sur le port libre, la vérifie, bascule Nginx, puis arrête l'ancienne : aucune
+# requête n'arrive sur un processus en cours d'arrêt (déploiement bleu/vert, sans coupure).
+#
+# Arrêt propre : SIGTERM → Next.js termine les réponses en cours puis s'arrête ; au-delà de
+# TimeoutStopSec, systemd force l'arrêt (délai borné).
+
+[Unit]
+Description=CRM front Next.js (port %i)
+After=network.target
+
+[Service]
+Type=simple
+User=crm
+Group=crm
+# Résolu au démarrage : l'instance reste sur SA release même après la bascule de « current ».
+WorkingDirectory=/var/www/crm/current/web
+EnvironmentFile=/var/www/crm/shared/web.env
+Environment=NODE_ENV=production
+Environment=PORT=%i
+Environment=HOSTNAME=127.0.0.1
+ExecStart=/usr/bin/npm run start -- --port %i --hostname 127.0.0.1
+KillSignal=SIGTERM
+KillMode=mixed
+TimeoutStopSec=30
+Restart=on-failure
+RestartSec=3
+
+# Durcissement
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

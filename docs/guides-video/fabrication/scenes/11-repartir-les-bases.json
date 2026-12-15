@@ -1,0 +1,51 @@
+{
+  "slug": "11-repartir-les-bases",
+  "title": "Répartir la liste d'appels entre les agents",
+  "scenes": [
+    {
+      "shot": "1-vide.png", "focus": [568, 515, 1024, 150],
+      "caption": "Sans base attribuée, personne ne peut appeler.",
+      "narration": "Chaque agent n'appelle que les numéros de sa base. Tant qu'aucun numéro n'est attribué, personne ne peut appeler sur la campagne."
+    },
+    {
+      "shot": "2-fichier.png", "focus": [688, 415, 544, 99],
+      "caption": "Liste d'appels › Importer : choisissez le fichier.",
+      "narration": "Dans Liste d'appels, cliquez sur Importer, puis choisissez votre fichier CSV ou Excel, avec une colonne Téléphone et, si vous voulez, une colonne Nom."
+    },
+    {
+      "shot": "3-repartir.png", "focus": [688, 495, 544, 313],
+      "caption": "Attribution › Répartir : cochez les agents.",
+      "narration": "En bas, choisissez l'attribution : à un seul agent, ou Répartir, puis cochez les agents. Chacun reçoit une part égale. Une colonne Agent dans le fichier prime sur ce choix."
+    },
+    {
+      "shot": "4-bases.png", "focus": [568, 285, 1024, 241],
+      "caption": "Bases des agents : à appeler, rappels, avancement.",
+      "narration": "Après l'import, chaque agent a sa base. Vous suivez, pour chacun, les numéros à appeler, les rappels prévus, et l'avancement."
+    },
+    {
+      "shot": "5-non-attribues.png", "focus": [568, 301, 1024, 48],
+      "caption": "Numéros ajoutés plus tard : non attribués.",
+      "narration": "Les numéros ajoutés plus tard, sans attribution, apparaissent comme non attribués. Le bouton Répartir devient alors disponible."
+    },
+    {
+      "shot": "6-dialogue.png", "focus": [640, 430, 640, 275],
+      "caption": "Choisissez par équipe ou par agent.",
+      "narration": "Choisissez les destinataires, par équipe ou par agent. Recherchez un nom, et triez par charge pour voir qui a le moins de numéros en cours."
+    },
+    {
+      "shot": "7-choix.png", "focus": [656, 374, 608, 32],
+      "caption": "Parts égales, ou Équilibrer selon la charge.",
+      "narration": "Parts égales donne le même nombre à chacun. Équilibrer donne davantage aux agents les moins chargés."
+    },
+    {
+      "shot": "8-apercu.png", "focus": [640, 677, 640, 74],
+      "caption": "Voir l'aperçu, puis Confirmer la répartition.",
+      "narration": "Cliquez sur Voir l'aperçu pour vérifier la répartition, puis sur Confirmer. Seuls les numéros non attribués bougent ; les bases existantes restent intactes."
+    },
+    {
+      "shot": "9-resultat.png", "focus": [569, 285, 1024, 241],
+      "caption": "Bases à jour ; l'icône en bout de ligne retire une base.",
+      "narration": "Les bases sont à jour. L'icône en bout de ligne retire la base restante d'un agent : ses numéros redeviennent non attribués, prêts à être répartis."
+    }
+  ]
+}

@@ -4,7 +4,7 @@ import Echo from "laravel-echo";
 import Pusher from "pusher-js";
 
 import { XSRF_COOKIE, XSRF_HEADER, ensureCsrfCookie, readCookie } from "@/lib/api/csrf";
-import { API_URL, REALTIME } from "@/lib/env";
+import { API_URL, REALTIME, resolveRealtimeTarget } from "@/lib/env";
 
 /**
  * Client temps réel unique (Singleton) vers Reverb. Absent (null) côté serveur ou sans
@@ -19,13 +19,15 @@ export function getEcho(): Echo<"reverb"> | null {
   if (typeof window === "undefined" || !REALTIME) return null;
   if (instance) return instance;
 
+  const target = resolveRealtimeTarget(REALTIME, new URL(window.location.href));
+
   instance = new Echo({
     broadcaster: "reverb",
     key: REALTIME.key,
-    wsHost: REALTIME.host,
-    wsPort: REALTIME.port,
-    wssPort: REALTIME.port,
-    forceTLS: REALTIME.scheme === "https",
+    wsHost: target.host,
+    wsPort: target.port,
+    wssPort: target.port,
+    forceTLS: target.tls,
     enabledTransports: ["ws", "wss"],
     Pusher,
     authorizer: (channel: { name: string }) => ({

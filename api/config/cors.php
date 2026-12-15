@@ -25,9 +25,11 @@ return [
         'X-XSRF-TOKEN',
         'If-Match',
         'Idempotency-Key',
+        // Corrélation des logs front ↔ API (US-4.2).
+        'X-Request-Id',
     ],
 
-    'exposed_headers' => ['Retry-After', 'ETag', 'Content-Disposition'],
+    'exposed_headers' => ['Retry-After', 'ETag', 'Content-Disposition', 'X-Request-Id'],
 
     'max_age' => 7200,
 

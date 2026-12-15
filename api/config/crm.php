@@ -7,10 +7,26 @@
 return [
 
     // Préfixe des URI `type` des erreurs RFC 9457.
+    // Version affichée par l'écran Supervision (posée par le script de déploiement : tag ou commit).
+    'version' => (string) env('APP_VERSION', 'dev'),
+
     'problem_base_uri' => env('CRM_PROBLEM_BASE_URI', 'https://crm.local/problems'),
 
     // URL du front Next.js (CORS, liens d'invitation).
     'frontend_url' => rtrim((string) env('FRONTEND_URL', 'http://localhost:3000'), '/'),
+
+    // Volumes contrôlés par « Espace disque » EN PLUS de celui de l'application : « libellé=chemin »,
+    // séparés par des virgules. Seul le libellé est affiché (jamais le chemin du serveur).
+    // Ex. pile WSL : « Disque D:=/mnt/d » (le disque virtuel d'Ubuntu est un fichier posé sur D:).
+    'disk_check_paths' => (static function (string $raw): array {
+        $volumes = [];
+        foreach (array_filter(array_map('trim', explode(',', $raw))) as $entry) {
+            [$label, $path] = str_contains($entry, '=') ? array_map('trim', explode('=', $entry, 2)) : ['', $entry];
+            $volumes[$label !== '' ? $label : 'Volume '.(count($volumes) + 1)] = $path;
+        }
+
+        return $volumes;
+    })((string) env('CRM_DISK_CHECK_PATHS', '')),
 
     // IP des reverse proxies de confiance, séparées par des virgules (vide = aucun).
     'trusted_proxies' => array_values(array_filter(array_map('trim', explode(',', (string) env('TRUSTED_PROXIES', ''))))),
@@ -59,6 +75,10 @@ return [
      * Profil « web » pour les requêtes HTTP, « console » pour workers, migrations et commandes.
      */
     'database' => [
+        // PgBouncer (mode transaction) : garde-fous posés par PgBouncer, une base logique par profil.
+        // Voir docs/exploitation/deploiement-serveur.md. Vide = connexion directe à PostgreSQL.
+        'pooler' => env('DB_POOLER') ?: null,
+        'console_database' => env('DB_CONSOLE_DATABASE') ?: null,
         'web' => [
             'statement_timeout' => (int) env('DB_WEB_STATEMENT_TIMEOUT_MS', 15000),
             'lock_timeout' => (int) env('DB_WEB_LOCK_TIMEOUT_MS', 5000),
@@ -73,6 +93,32 @@ return [
 
     // Mot de passe des comptes de démonstration (DemoUsersSeeder, développement uniquement).
     'demo_users_password' => (string) env('DEMO_USERS_PASSWORD', ''),
+
+    // Demandes en arrière-plan (exports, imports) : au-delà de ces délais, crm:reap-stalled-work les
+    // met en échec avec un message clair (au lieu d'un « Préparation… » sans fin côté interface).
+    'background' => [
+        // Jamais prise en charge : aucun worker sur la file. Laisse passer une file chargée normale.
+        'pending_timeout_minutes' => (int) env('CRM_BACKGROUND_PENDING_TIMEOUT', 30),
+        // En cours trop longtemps : délai maximal d'un job long (15 min) + marge.
+        'processing_timeout_minutes' => (int) env('CRM_BACKGROUND_PROCESSING_TIMEOUT', 20),
+    ],
+
+    // Restauration d'essai des sauvegardes (US-4.5) : rôle PostgreSQL DÉDIÉ, seul autorisé à créer
+    // la base jetable (CREATEDB). Le compte de l'application n'a pas ce droit, et ne doit pas l'avoir.
+    'backup' => [
+        'verify_username' => env('BACKUP_VERIFY_DB_USERNAME'),
+        'verify_password' => env('BACKUP_VERIFY_DB_PASSWORD'),
+    ],
+
+    // Logs structurés (US-4.1).
+    'logging' => [
+        // Une ligne par requête HTTP (route, statut, durée, utilisateur, identifiant).
+        'requests' => (bool) env('CRM_LOG_REQUESTS', true),
+        // Au-delà : ligne de requête en « warning ».
+        'slow_request_ms' => (int) env('CRM_LOG_SLOW_REQUEST_MS', 1000),
+        // Au-delà : requête SQL signalée (sans les valeurs liées).
+        'slow_query_ms' => (int) env('CRM_LOG_SLOW_QUERY_MS', 500),
+    ],
 
     'security' => [
         // Délai maximal de l'appel HIBP (mots de passe compromis). Au-delà : acceptation journalisée.

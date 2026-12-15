@@ -25,6 +25,17 @@ describe("client API", () => {
     document.cookie = "XSRF-TOKEN=jeton%3Dchiffre; path=/";
   });
 
+  it("envoie un identifiant de requête unique par appel (corrélation des logs avec l'API)", async () => {
+    fetchMock.mockImplementation(async () => json(200, { data: {} }));
+
+    await api.GET("/auth/me");
+    await api.GET("/auth/me");
+
+    const ids = fetchMock.mock.calls.map((call) => (call[0] as Request).headers.get("X-Request-Id"));
+    expect(ids[0]).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+    expect(ids[1]).not.toBe(ids[0]);
+  });
+
   it("appelle l'API /v1 avec les cookies et l'en-tête XSRF décodé", async () => {
     fetchMock.mockResolvedValueOnce(json(200, { data: { id: "01J" } }));
 

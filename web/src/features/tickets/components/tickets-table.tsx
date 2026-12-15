@@ -164,8 +164,10 @@ export function TicketsTable({
                     <TableCell className="hidden md:table-cell">
                       <span className="grid leading-tight">
                         <span className="truncate">{ticket.customer?.name}</span>
-                        {ticket.customer?.phone && (
-                          <span className="font-mono text-xs text-muted-foreground">{ticket.customer.phone}</span>
+                        {ticket.customer?.phone_display && (
+                          <span className="text-xs text-muted-foreground tabular-nums">
+                            {ticket.customer.phone_display}
+                          </span>
                         )}
                       </span>
                     </TableCell>

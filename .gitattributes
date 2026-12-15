@@ -17,3 +17,5 @@
 *.woff2 binary
 *.pdf binary
 *.xlsx binary
+*.mp4 binary
+*.wav binary

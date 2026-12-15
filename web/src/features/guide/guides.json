@@ -1,0 +1,566 @@
+[
+  {
+    "slug": "01-se-connecter",
+    "title": "Se connecter et sécuriser son compte",
+    "durationSeconds": 56,
+    "version": "1caaa6e6b5",
+    "chapters": [
+      {
+        "start": 4.6,
+        "text": "Ouvrez le CRM : la page de connexion s'affiche."
+      },
+      {
+        "start": 10.7,
+        "text": "Identifiant (prenom.nom) ou e-mail, puis mot de passe."
+      },
+      {
+        "start": 17.9,
+        "text": "Se connecter, puis le code de double authentification si demandé."
+      },
+      {
+        "start": 27.7,
+        "text": "Première connexion : choisissez votre propre mot de passe."
+      },
+      {
+        "start": 36.0,
+        "text": "Mon compte › Sécurité : changer le mot de passe (12 caractères minimum)."
+      },
+      {
+        "start": 45.3,
+        "text": "Codes de récupération et sessions actives."
+      }
+    ]
+  },
+  {
+    "slug": "02-enregistrer-une-plainte",
+    "title": "Enregistrer une plainte pendant l'appel",
+    "durationSeconds": 138,
+    "version": "e21a347a7f",
+    "chapters": [
+      {
+        "start": 4.6,
+        "text": "Nouveau ticket : deux étapes, pendant l'appel."
+      },
+      {
+        "start": 19.4,
+        "text": "Saisissez le numéro de l'appelant, puis Identifier."
+      },
+      {
+        "start": 26.6,
+        "text": "Client connu : sa fiche et ses plaintes s'ouvrent."
+      },
+      {
+        "start": 35.7,
+        "text": "Plainte déjà en cours ? Ouvrez-la plutôt qu'un doublon."
+      },
+      {
+        "start": 45.0,
+        "text": "Étape 2 : le client est rattaché au ticket."
+      },
+      {
+        "start": 53.9,
+        "text": "Catégorie, puis sous-catégorie."
+      },
+      {
+        "start": 63.8,
+        "text": "Canal de contact et priorité."
+      },
+      {
+        "start": 71.9,
+        "text": "Objet court, description complète."
+      },
+      {
+        "start": 82.7,
+        "text": "Créer le ticket."
+      },
+      {
+        "start": 86.2,
+        "text": "Référence attribuée : communiquez-la au client."
+      },
+      {
+        "start": 94.7,
+        "text": "Équipe, première réponse et échéance de résolution."
+      },
+      {
+        "start": 104.9,
+        "text": "Numéro inconnu : créez la fiche client."
+      },
+      {
+        "start": 117.3,
+        "text": "Nom, numéro déjà repris, langue préférée."
+      },
+      {
+        "start": 130.9,
+        "text": "La fiche est créée : décrivez la plainte."
+      }
+    ]
+  },
+  {
+    "slug": "03-traiter-un-ticket",
+    "title": "Traiter un ticket",
+    "durationSeconds": 182,
+    "version": "ab266b030e",
+    "chapters": [
+      {
+        "start": 4.6,
+        "text": "File ouverte, Mes tickets, Non assignés, Tous."
+      },
+      {
+        "start": 16.2,
+        "text": "Recherche et filtres : statut, priorité, catégorie, équipe."
+      },
+      {
+        "start": 29.7,
+        "text": "Les statuts d'un ticket, de Nouveau à Clos."
+      },
+      {
+        "start": 41.3,
+        "text": "Vues : enregistrez vos filtres favoris."
+      },
+      {
+        "start": 48.2,
+        "text": "Priorité, client, statut et échéance d'un coup d'œil."
+      },
+      {
+        "start": 60.3,
+        "text": "Prendre en charge : le ticket vous est assigné."
+      },
+      {
+        "start": 73.3,
+        "text": "Assigné : démarrez le traitement."
+      },
+      {
+        "start": 79.9,
+        "text": "Chaque changement de statut se confirme, motif possible."
+      },
+      {
+        "start": 87.3,
+        "text": "En cours : mettre en attente, ou résoudre."
+      },
+      {
+        "start": 94.1,
+        "text": "Échange client : ce qui a été dit ou fait pour lui."
+      },
+      {
+        "start": 108.4,
+        "text": "Note interne : visible uniquement par l'équipe."
+      },
+      {
+        "start": 117.7,
+        "text": "Chronologie : tout est tracé, avec les durées."
+      },
+      {
+        "start": 126.5,
+        "text": "En attente du client : indiquez ce que vous attendez."
+      },
+      {
+        "start": 133.3,
+        "text": "En attente du client : le délai est suspendu."
+      },
+      {
+        "start": 143.4,
+        "text": "Résoudre : décrivez ce qui a été fait pour le client."
+      },
+      {
+        "start": 150.6,
+        "text": "Résolu : délai tenu ou dépassé, date de résolution."
+      },
+      {
+        "start": 156.8,
+        "text": "Rouvrir si le client n'est pas satisfait ; sinon Clore."
+      },
+      {
+        "start": 165.9,
+        "text": "PV du ticket : PDF ou Excel."
+      },
+      {
+        "start": 173.5,
+        "text": "Clore : définitif. Un nouveau problème = un nouveau ticket."
+      }
+    ]
+  },
+  {
+    "slug": "04-trouver-vite",
+    "title": "Trouver vite : Ctrl+K, recherche et notifications",
+    "durationSeconds": 36,
+    "version": "dcbc52bdb9",
+    "chapters": [
+      {
+        "start": 5.9,
+        "text": "Ctrl+K, ou cliquez sur Rechercher."
+      },
+      {
+        "start": 11.9,
+        "text": "Tapez quelques lettres, puis Entrée."
+      },
+      {
+        "start": 18.1,
+        "text": "Recherche de la file : référence, objet ou téléphone."
+      },
+      {
+        "start": 25.5,
+        "text": "La cloche : assignations, commentaires, alertes."
+      }
+    ]
+  },
+  {
+    "slug": "05-fiche-client",
+    "title": "Consulter une fiche client",
+    "durationSeconds": 34,
+    "version": "475866ee5e",
+    "chapters": [
+      {
+        "start": 4.0,
+        "text": "Clients › ouvrez la fiche."
+      },
+      {
+        "start": 9.7,
+        "text": "Coordonnées, langue préférée, notes."
+      },
+      {
+        "start": 16.3,
+        "text": "Plaintes en cours : à vérifier en premier."
+      },
+      {
+        "start": 21.6,
+        "text": "Historique des plaintes."
+      },
+      {
+        "start": 26.6,
+        "text": "Nouveau ticket : déjà rattaché au client."
+      }
+    ]
+  },
+  {
+    "slug": "06-poste-d-appel",
+    "title": "Passer les appels d'une campagne",
+    "durationSeconds": 122,
+    "version": "8edbb8acd4",
+    "chapters": [
+      {
+        "start": 4.6,
+        "text": "Campagnes d'appels : ouvrez votre campagne."
+      },
+      {
+        "start": 10.7,
+        "text": "Ma base : à appeler, rappels, terminés."
+      },
+      {
+        "start": 19.1,
+        "text": "Appel suivant : le numéro vous est réservé."
+      },
+      {
+        "start": 27.7,
+        "text": "Composez le numéro sur votre téléphone."
+      },
+      {
+        "start": 36.1,
+        "text": "Client reconnu ou inconnu : créez la fiche si besoin."
+      },
+      {
+        "start": 46.0,
+        "text": "Lisez l'accroche, puis posez la première question."
+      },
+      {
+        "start": 53.5,
+        "text": "Cliquez les réponses : la suite s'affiche d'elle-même."
+      },
+      {
+        "start": 64.4,
+        "text": "Issue proposée, puis Terminer l'appel (Ctrl + Entrée)."
+      },
+      {
+        "start": 74.4,
+        "text": "Client occupé : Rappeler, avec la date et l'heure."
+      },
+      {
+        "start": 81.5,
+        "text": "Mes rappels : proposés en priorité à l'heure prévue."
+      },
+      {
+        "start": 90.1,
+        "text": "Hors de votre base : un client du CRM…"
+      },
+      {
+        "start": 98.3,
+        "text": "… ou un numéro saisi, puis Appeler ce numéro."
+      },
+      {
+        "start": 106.1,
+        "text": "Mes appels : le PV de chaque appel, en PDF ou Excel."
+      },
+      {
+        "start": 113.6,
+        "text": "Appel suivant automatique : enchaînez sans clic."
+      }
+    ]
+  },
+  {
+    "slug": "07-piloter-une-campagne",
+    "title": "Piloter une campagne et suivre ses résultats",
+    "durationSeconds": 55,
+    "version": "9ab00508ef",
+    "chapters": [
+      {
+        "start": 4.8,
+        "text": "Modifier, Mettre en pause, Terminer."
+      },
+      {
+        "start": 13.1,
+        "text": "Liste d'appels : + Numéro ou Importer (Excel)."
+      },
+      {
+        "start": 22.0,
+        "text": "Règles d'appel ; « Tester le formulaire » sans rien enregistrer."
+      },
+      {
+        "start": 33.7,
+        "text": "Statistiques d'appels : période et filtres."
+      },
+      {
+        "start": 42.7,
+        "text": "Exporter les chiffres."
+      },
+      {
+        "start": 47.9,
+        "text": "Par campagne › Résultats détaillés."
+      }
+    ]
+  },
+  {
+    "slug": "08-concevoir-un-questionnaire",
+    "title": "Concevoir un questionnaire d'appel",
+    "durationSeconds": 201,
+    "version": "9c0aee5202",
+    "chapters": [
+      {
+        "start": 4.6,
+        "text": "Qualité et superviseurs conçoivent ; les agents déroulent."
+      },
+      {
+        "start": 16.4,
+        "text": "Questionnaires : versions publiées et brouillons."
+      },
+      {
+        "start": 26.4,
+        "text": "Un nom, une description, puis Créer et concevoir."
+      },
+      {
+        "start": 37.0,
+        "text": "Brouillon enregistré automatiquement, à chaque modification."
+      },
+      {
+        "start": 47.3,
+        "text": "Accroche : insérez des variables, remplies à l'appel."
+      },
+      {
+        "start": 59.9,
+        "text": "Chaque question : le texte lu et le type de réponse."
+      },
+      {
+        "start": 67.5,
+        "text": "Effet d'un choix : terminer, rappeler, ticket, hors cible."
+      },
+      {
+        "start": 83.4,
+        "text": "Ajout rapide : tapez la question, choisissez le type, Entrée."
+      },
+      {
+        "start": 91.5,
+        "text": "Oui / Non, choix, texte, note 0-10… et Plus."
+      },
+      {
+        "start": 105.7,
+        "text": "Problème non résolu : « Non » propose un ticket."
+      },
+      {
+        "start": 116.2,
+        "text": "Coller une liste : un choix par ligne."
+      },
+      {
+        "start": 126.8,
+        "text": "Afficher seulement si… + consigne pour l'agent."
+      },
+      {
+        "start": 139.8,
+        "text": "Modèles : questions prêtes à l'emploi."
+      },
+      {
+        "start": 153.6,
+        "text": "Réordonnez, dupliquez ou supprimez une question."
+      },
+      {
+        "start": 164.0,
+        "text": "Aperçu agent : testez le parcours avant de publier."
+      },
+      {
+        "start": 176.6,
+        "text": "Publier : la version devient figée."
+      },
+      {
+        "start": 188.2,
+        "text": "Modifier crée une nouvelle version, sans toucher aux campagnes."
+      }
+    ]
+  },
+  {
+    "slug": "09-tableau-de-bord",
+    "title": "Suivre l'activité : le tableau de bord",
+    "durationSeconds": 35,
+    "version": "5b39595a92",
+    "chapters": [
+      {
+        "start": 4.8,
+        "text": "Période : 7, 30 ou 90 jours ; équipe ; catégorie."
+      },
+      {
+        "start": 12.1,
+        "text": "Ouverts, non assignés, hors délai, délai médian."
+      },
+      {
+        "start": 18.8,
+        "text": "Activité de la période et respect des délais."
+      },
+      {
+        "start": 25.1,
+        "text": "Entrés et résolus, jour par jour."
+      }
+    ]
+  },
+  {
+    "slug": "10-creer-un-utilisateur",
+    "title": "Créer un compte utilisateur",
+    "durationSeconds": 37,
+    "version": "1d60a12997",
+    "chapters": [
+      {
+        "start": 4.2,
+        "text": "Utilisateurs › Créer un utilisateur."
+      },
+      {
+        "start": 10.7,
+        "text": "Nom, identifiant, e-mail, rôle."
+      },
+      {
+        "start": 17.8,
+        "text": "Un mot de passe temporaire est généré."
+      },
+      {
+        "start": 27.1,
+        "text": "Rôle, double authentification, dernière connexion."
+      }
+    ]
+  },
+  {
+    "slug": "11-repartir-les-bases",
+    "title": "Répartir la liste d'appels entre les agents",
+    "durationSeconds": 102,
+    "version": "d44142d316",
+    "chapters": [
+      {
+        "start": 4.6,
+        "text": "Sans base attribuée, personne ne peut appeler."
+      },
+      {
+        "start": 14.2,
+        "text": "Liste d'appels › Importer : choisissez le fichier."
+      },
+      {
+        "start": 25.8,
+        "text": "Attribution › Répartir : cochez les agents."
+      },
+      {
+        "start": 39.6,
+        "text": "Bases des agents : à appeler, rappels, avancement."
+      },
+      {
+        "start": 50.2,
+        "text": "Numéros ajoutés plus tard : non attribués."
+      },
+      {
+        "start": 60.5,
+        "text": "Choisissez par équipe ou par agent."
+      },
+      {
+        "start": 71.1,
+        "text": "Parts égales, ou Équilibrer selon la charge."
+      },
+      {
+        "start": 78.9,
+        "text": "Voir l'aperçu, puis Confirmer la répartition."
+      },
+      {
+        "start": 90.8,
+        "text": "Bases à jour ; l'icône en bout de ligne retire une base."
+      }
+    ]
+  },
+  {
+    "slug": "14-detail-d-une-question",
+    "title": "Résultats d'une campagne : le détail d'une question",
+    "durationSeconds": 70,
+    "version": "3f6c81a356",
+    "chapters": [
+      {
+        "start": 4.6,
+        "text": "Campagne › Résultats : filtrez par période, agent ou issue."
+      },
+      {
+        "start": 15.7,
+        "text": "Réponses au questionnaire : une ligne par question."
+      },
+      {
+        "start": 26.1,
+        "text": "Cliquez une question pour ouvrir son détail."
+      },
+      {
+        "start": 30.7,
+        "text": "Combien d'appels ont atteint cette question."
+      },
+      {
+        "start": 42.4,
+        "text": "Choix : rang, nombre et part de chaque réponse."
+      },
+      {
+        "start": 49.5,
+        "text": "Précédente / Suivante, ou les flèches ← → du clavier."
+      },
+      {
+        "start": 57.3,
+        "text": "Note sur 10 : NPS, moyenne, médiane et répartition."
+      }
+    ]
+  },
+  {
+    "slug": "15-donnees-detaillees",
+    "title": "Supervision : lire les données détaillées",
+    "durationSeconds": 64,
+    "version": "ef64739bec",
+    "chapters": [
+      {
+        "start": 4.6,
+        "text": "Administration › Supervision : choisissez 24 heures ou 7 jours."
+      },
+      {
+        "start": 14.7,
+        "text": "Métriques : un graphique par indicateur, par tranche de 5 min."
+      },
+      {
+        "start": 27.5,
+        "text": "Sous chaque graphique : Données détaillées."
+      },
+      {
+        "start": 33.6,
+        "text": "Comment lire l'indicateur, puis total, moyenne et pic."
+      },
+      {
+        "start": 44.2,
+        "text": "Masquer les tranches sans activité · Exporter (CSV)."
+      },
+      {
+        "start": 55.2,
+        "text": "Cliquez un en-tête pour trier ; le pic est signalé."
+      }
+    ]
+  }
+]

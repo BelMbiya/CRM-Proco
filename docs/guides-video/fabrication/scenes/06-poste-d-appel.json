@@ -1,0 +1,76 @@
+{
+  "slug": "06-poste-d-appel",
+  "title": "Passer les appels d'une campagne",
+  "scenes": [
+    {
+      "shot": "01-liste.png", "focus": [576, 160, 1024, 72],
+      "caption": "Campagnes d'appels : ouvrez votre campagne.",
+      "narration": "Dans le menu Campagnes d'appels, ouvrez la campagne sur laquelle vous travaillez."
+    },
+    {
+      "shot": "02-poste.png", "focus": [972, 84, 278, 20],
+      "caption": "Ma base : à appeler, rappels, terminés.",
+      "narration": "En haut, Ma base indique où vous en êtes : les numéros qui restent à appeler, vos rappels, et les appels terminés."
+    },
+    {
+      "shot": "02-poste.png", "focus": [853, 272, 133, 36],
+      "caption": "Appel suivant : le numéro vous est réservé.",
+      "narration": "Cliquez sur Appel suivant. Le prochain numéro de votre base s'affiche, et il est réservé à vous seul."
+    },
+    {
+      "shot": "03-appel.png", "focus": [512, 132, 320, 176],
+      "caption": "Composez le numéro sur votre téléphone.",
+      "narration": "Composez ce numéro sur votre téléphone. Le bouton Copier le numéro vous évite de le recopier."
+    },
+    {
+      "shot": "03-appel.png", "focus": [512, 324, 320, 132],
+      "caption": "Client reconnu ou inconnu : créez la fiche si besoin.",
+      "narration": "Si le numéro appartient à un client du CRM, sa fiche s'affiche. Sinon, vous pouvez créer la fiche en un clic."
+    },
+    {
+      "shot": "03-appel.png", "focus": [856, 132, 808, 200],
+      "caption": "Lisez l'accroche, puis posez la première question.",
+      "narration": "Lisez l'accroche, déjà personnalisée avec le nom du client, puis posez la première question."
+    },
+    {
+      "shot": "04-questions.png", "focus": [848, 226, 808, 640],
+      "caption": "Cliquez les réponses : la suite s'affiche d'elle-même.",
+      "narration": "Cliquez sur la réponse du client. Les questions suivantes apparaissent selon ses réponses ; les questions marquées d'un astérisque sont obligatoires."
+    },
+    {
+      "shot": "04-questions.png", "focus": [848, 918, 808, 146],
+      "caption": "Issue proposée, puis Terminer l'appel (Ctrl + Entrée).",
+      "narration": "L'issue de l'appel est proposée d'après les réponses ; vous pouvez la changer. Cliquez sur Terminer l'appel, ou faites Contrôle Entrée."
+    },
+    {
+      "shot": "06-rappel.png", "focus": [856, 418, 808, 217],
+      "caption": "Client occupé : Rappeler, avec la date et l'heure.",
+      "narration": "Si le client demande à être rappelé, choisissez Rappeler, puis la date et l'heure du rappel."
+    },
+    {
+      "shot": "07-rappels.png", "focus": [1344, 132, 320, 455],
+      "caption": "Mes rappels : proposés en priorité à l'heure prévue.",
+      "narration": "Le rappel s'ajoute à Mes rappels. À l'heure prévue, il vous est proposé en priorité par Appel suivant."
+    },
+    {
+      "shot": "08-crm.png", "focus": [699, 356, 442, 210],
+      "caption": "Hors de votre base : un client du CRM…",
+      "narration": "Vous pouvez aussi appeler hors de votre base : tapez le nom d'un client du CRM, puis cliquez sur son numéro."
+    },
+    {
+      "shot": "09-numero.png", "focus": [699, 431, 442, 107],
+      "caption": "… ou un numéro saisi, puis Appeler ce numéro.",
+      "narration": "Ou saisissez directement un numéro, et un nom si vous le connaissez, puis cliquez sur Appeler ce numéro."
+    },
+    {
+      "shot": "07-rappels.png", "focus": [528, 683, 1120, 141],
+      "caption": "Mes appels : le PV de chaque appel, en PDF ou Excel.",
+      "narration": "Chaque appel terminé s'ajoute à Mes appels, avec son procès-verbal en PDF ou en Excel."
+    },
+    {
+      "shot": "02-poste.png", "focus": [1424, 84, 240, 20],
+      "caption": "Appel suivant automatique : enchaînez sans clic.",
+      "narration": "Enfin, cochez Appel suivant automatique pour enchaîner : le numéro suivant arrive cinq secondes après chaque appel."
+    }
+  ]
+}

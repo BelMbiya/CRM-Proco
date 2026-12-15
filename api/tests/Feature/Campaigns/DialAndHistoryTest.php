@@ -130,7 +130,7 @@ describe('saisir un numéro au poste d\'appel', function () {
         $this->getJson("/v1/campaigns/{$this->campaign->ulid}/calls")->assertOk()->assertJsonCount(1, 'data');
     });
 
-    it('⚡ un numéro en cours chez un collègue est refusé (409), jamais pris à deux', function () {
+    it('⚡ un numéro composé par un collègue entre dans SA base ; tant qu\'il est en ligne, jamais pris à deux (409)', function () {
         dialAs($this->colleague);
         dial($this->campaign, '0812345678')->assertOk();
 

@@ -1,0 +1,29 @@
+WEBVTT
+
+1
+00:00:04.600 --> 00:00:14.743
+Sur la page d'une campagne, la section Résultats se filtre par période, par agent et par issue d'appel. Tous les chiffres suivent ces filtres.
+
+2
+00:00:15.693 --> 00:00:25.101
+Réponses au questionnaire : une ligne par question, avec la réponse dominante ou le score, et une barre grise pour la part des appels qui ont répondu.
+
+3
+00:00:26.051 --> 00:00:29.745
+Cliquez sur une question pour ouvrir son détail.
+
+4
+00:00:30.695 --> 00:00:41.443
+L'en-tête rappelle le type de question, et combien d'appels l'ont atteinte. Les autres se sont arrêtés avant : refus, non joint, ou condition d'affichage.
+
+5
+00:00:42.393 --> 00:00:48.531
+Pour une question à choix, chaque réponse est classée, avec son nombre et sa part des répondants.
+
+6
+00:00:49.481 --> 00:00:56.400
+Passez d'une question à l'autre avec Précédente et Suivante, ou avec les flèches gauche et droite du clavier.
+
+7
+00:00:57.350 --> 00:01:09.307
+Pour une note sur 10, la fenêtre donne le score NPS, la moyenne, la médiane, la part de détracteurs, de passifs et de promoteurs, et le nombre de réponses pour chaque note.

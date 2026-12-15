@@ -1,0 +1,17 @@
+WEBVTT
+
+1
+00:00:04.633 --> 00:00:10.160
+Dans Administration, Utilisateurs, cliquez sur Créer un utilisateur.
+
+2
+00:00:11.110 --> 00:00:17.276
+Saisissez le nom complet, l'identifiant, prénom point nom, l'adresse e-mail, et le rôle.
+
+3
+00:00:18.226 --> 00:00:26.633
+Créer le compte génère un mot de passe temporaire. Transmettez-le à la personne : elle le remplacera à sa première connexion.
+
+4
+00:00:27.583 --> 00:00:34.154
+Le compte apparaît dans la liste, avec son rôle, sa double authentification, et sa dernière connexion.

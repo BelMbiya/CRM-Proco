@@ -1,0 +1,91 @@
+{
+  "slug": "08-concevoir-un-questionnaire",
+  "title": "Concevoir un questionnaire d'appel",
+  "scenes": [
+    {
+      "shot": "01-liste.png", "focus": [8, 420, 239, 652],
+      "caption": "Qualité et superviseurs conçoivent ; les agents déroulent.",
+      "narration": "Les questionnaires sont conçus par l'équipe Qualité et par les superviseurs. Les agents, eux, les déroulent pendant les appels, sans jamais pouvoir les modifier."
+    },
+    {
+      "shot": "01-liste.png", "focus": [640, 80, 896, 357],
+      "caption": "Questionnaires : versions publiées et brouillons.",
+      "narration": "Dans le menu Questionnaires, chaque script indique sa version publiée et son éventuel brouillon. Cliquez sur Nouveau questionnaire."
+    },
+    {
+      "shot": "02-nouveau.png", "focus": [736, 366, 448, 348],
+      "caption": "Un nom, une description, puis Créer et concevoir.",
+      "narration": "Donnez-lui un nom et une courte description, puis cliquez sur Créer et concevoir. Le brouillon contient déjà la question de consentement."
+    },
+    {
+      "shot": "03-editeur.png", "focus": [512, 132, 1152, 80],
+      "caption": "Brouillon enregistré automatiquement, à chaque modification.",
+      "narration": "Vous êtes sur un brouillon : chaque modification est enregistrée automatiquement. Rien n'est visible des agents tant que vous n'avez pas publié."
+    },
+    {
+      "shot": "04-variable.png", "focus": [512, 212, 744, 290],
+      "caption": "Accroche : insérez des variables, remplies à l'appel.",
+      "narration": "L'accroche est lue en début d'appel. Le bouton Variable insère le nom du client, le prénom de l'agent, la campagne ou le commanditaire, remplis automatiquement à chaque appel."
+    },
+    {
+      "shot": "03-editeur.png", "focus": [512, 354, 744, 170],
+      "caption": "Chaque question : le texte lu et le type de réponse.",
+      "narration": "Chaque question a deux réglages principaux : le texte lu au client, et le type de réponse attendu."
+    },
+    {
+      "shot": "05-effets.png", "focus": [528, 540, 712, 175],
+      "caption": "Effet d'un choix : terminer, rappeler, ticket, hors cible.",
+      "narration": "Pour chaque choix, réglez son effet. Continuer l'entretien, terminer l'appel, planifier un rappel, proposer un ticket, ou classer le contact hors cible. L'issue de l'appel est alors proposée à l'agent."
+    },
+    {
+      "shot": "06-ajout.png", "focus": [512, 885, 744, 175],
+      "caption": "Ajout rapide : tapez la question, choisissez le type, Entrée.",
+      "narration": "Pour ajouter une question, tapez-la dans la barre du bas, choisissez son type, puis appuyez sur Entrée."
+    },
+    {
+      "shot": "11-types.png", "focus": [525, 776, 718, 260],
+      "caption": "Oui / Non, choix, texte, note 0-10… et Plus.",
+      "narration": "Les types courants sont à portée de clic : Oui ou Non, choix, texte, note de zéro à dix. Le menu Plus ajoute les choix multiples, le texte long, le nombre avec bornes, et la date."
+    },
+    {
+      "shot": "07-ticket.png", "focus": [528, 609, 712, 132],
+      "caption": "Problème non résolu : « Non » propose un ticket.",
+      "narration": "Exemple : si le problème n'est pas résolu, la réponse Non propose un ticket. L'agent pourra ouvrir la réclamation sans quitter l'appel."
+    },
+    {
+      "shot": "08-coller.png", "focus": [704, 403, 512, 275],
+      "caption": "Coller une liste : un choix par ligne.",
+      "narration": "Vos choix sont déjà dans un document ? Cliquez sur Coller une liste : un choix par ligne. Les puces et les numéros sont retirés."
+    },
+    {
+      "shot": "09-condition.png", "focus": [528, 470, 712, 264],
+      "caption": "Afficher seulement si… + consigne pour l'agent.",
+      "narration": "Cochez Selon une réponse précédente pour n'afficher une question que dans certains cas, ici seulement si le client a répondu Non. Dans Plus d'options, ajoutez une consigne pour l'agent."
+    },
+    {
+      "shot": "10-modele.png", "focus": [512, 499, 744, 432],
+      "caption": "Modèles : questions prêtes à l'emploi.",
+      "narration": "Les modèles ajoutent des questions prêtes à l'emploi : note de recommandation, langue, raison de non-participation, commentaire. La question Langue peut aussi mettre à jour la fiche du client."
+    },
+    {
+      "shot": "12-apercu.png", "focus": [512, 360, 744, 330],
+      "caption": "Réordonnez, dupliquez ou supprimez une question.",
+      "narration": "Chaque question se replie en une ligne qui en résume les réglages. Les flèches la déplacent ; vous pouvez aussi la dupliquer ou la supprimer."
+    },
+    {
+      "shot": "12-apercu.png", "focus": [1288, 460, 368, 400],
+      "caption": "Aperçu agent : testez le parcours avant de publier.",
+      "narration": "Testez le parcours dans l'aperçu agent : en répondant Non, la question conditionnelle apparaît et le ticket est proposé. Les réponses de l'aperçu ne sont jamais enregistrées."
+    },
+    {
+      "shot": "13-publier.png", "focus": [768, 437, 384, 207],
+      "caption": "Publier : la version devient figée.",
+      "narration": "Quand tout est prêt, cliquez sur Publier. La version publiée est figée : les campagnes l'utilisent telle quelle, et les réponses restent liées à ses questions."
+    },
+    {
+      "shot": "14-publie.png", "focus": [512, 132, 1152, 140],
+      "caption": "Modifier crée une nouvelle version, sans toucher aux campagnes.",
+      "narration": "Pour la faire évoluer, cliquez sur Modifier : une nouvelle version est créée, et les campagnes en cours gardent la leur. Le questionnaire peut maintenant être choisi pour une campagne."
+    }
+  ]
+}

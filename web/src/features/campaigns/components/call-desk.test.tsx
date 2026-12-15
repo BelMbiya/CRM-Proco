@@ -69,6 +69,7 @@ vi.mock("../api", async (original) => ({
   ...(await original<typeof import("../api")>()),
   campaignQuery: () => ({ queryKey: ["campaign"], queryFn: () => ({ name: "RNPS" }) }),
   callbacksQuery: () => ({ queryKey: ["callbacks"], queryFn: () => [] }),
+  myBaseQuery: () => ({ queryKey: ["my-base"], queryFn: () => ({ total: 5, to_call: 3, callbacks: 1, done: 1 }) }),
   useNextCall: () => ({ mutateAsync: nextCall, isPending: false }),
   useFinishCall: () => ({
     mutateAsync: () => Promise.resolve({ contact: {}, call: { id: "a1" } }),
@@ -191,10 +192,22 @@ describe("poste d'appel : aucun appel ne part sans décision de l'agent", () => 
     expect(screen.getByRole("button", { name: /Appel suivant/ })).toBeEnabled();
   });
 
-  it("liste épuisée : l'écran le dit et renvoie vers la saisie d'un numéro", async () => {
-    nextCall.mockResolvedValue({ data: null, meta: { next_due_at: null } });
+  it("base terminée : l'écran le dit et renvoie vers le superviseur", async () => {
+    nextCall.mockResolvedValue({ data: null, meta: { reason: "base_finished", next_due_at: null } });
     await open();
     await click(/Appel suivant/);
-    expect(screen.getByRole("status")).toHaveTextContent(/Plus aucun contact à appeler.*saisir un numéro/);
+    expect(screen.getByRole("status")).toHaveTextContent(/Votre base est terminée.*superviseur/);
+  });
+
+  it("aucune base : l'agent sait qu'aucun numéro ne lui est attribué", async () => {
+    nextCall.mockResolvedValue({ data: null, meta: { reason: "no_base", next_due_at: null } });
+    await open();
+    await click(/Appel suivant/);
+    expect(screen.getByRole("status")).toHaveTextContent(/Aucun numéro ne vous est attribué/);
+  });
+
+  it("affiche les compteurs de la base de l'agent", async () => {
+    await open();
+    expect(screen.getByLabelText("Ma base")).toHaveTextContent(/3 à appeler · 1 rappel · 1 terminé/);
   });
 });

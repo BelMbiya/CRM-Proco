@@ -18,12 +18,18 @@ return [
     |
     */
 
-    'stateful' => explode(',', (string) env('SANCTUM_STATEFUL_DOMAINS', sprintf(
-        '%s%s',
-        'localhost,localhost:3000,127.0.0.1,127.0.0.1:8000,::1',
-        Sanctum::currentApplicationUrlWithPort(),
-        // Sanctum::currentRequestHost(),
-    ))),
+    // « same-origin » : front et API servis à la même adresse (un seul Nginx, sans nom de domaine) ;
+    // seule une page servie à l'adresse même de la requête obtient la session.
+    'stateful' => array_map(
+        static fn (string $host): string => trim($host) === 'same-origin'
+            ? Sanctum::$currentRequestHostPlaceholder
+            : trim($host),
+        explode(',', (string) env('SANCTUM_STATEFUL_DOMAINS', sprintf(
+            '%s%s',
+            'localhost,localhost:3000,127.0.0.1,127.0.0.1:8000,::1',
+            Sanctum::currentApplicationUrlWithPort(),
+        ))),
+    ),
 
     /*
     |--------------------------------------------------------------------------

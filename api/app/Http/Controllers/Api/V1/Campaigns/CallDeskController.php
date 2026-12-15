@@ -10,6 +10,7 @@ use App\Http\Resources\Campaigns\CampaignContactResource;
 use App\Models\Campaign;
 use App\Models\CampaignContact;
 use App\Models\User;
+use App\Services\Campaigns\AgentBaseManager;
 use App\Services\Campaigns\CallDesk;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,14 +23,15 @@ use Illuminate\Support\Facades\Gate;
  */
 class CallDeskController extends Controller
 {
-    public function __construct(private readonly CallDesk $desk) {}
+    public function __construct(private readonly CallDesk $desk, private readonly AgentBaseManager $bases) {}
 
     /**
-     * Appel suivant : reprend l'appel en cours de l'agent, sinon réserve le prochain contact
-     * (ses rappels échus d'abord). `data` vaut null quand rien n'est à appeler pour l'instant
-     * (`meta.next_due_at` : prochaine échéance connue).
+     * Appel suivant : reprend l'appel en cours de l'agent, sinon réserve le prochain numéro de SA
+     * base (ses rappels échus d'abord). `data` vaut null quand rien n'est à appeler ; `meta.reason` :
+     * `nothing_due` (relances à venir, `meta.next_due_at`), `base_finished` (base traitée),
+     * `no_base` (aucun numéro attribué). `meta.base` : compteurs de la base.
      *
-     * @response array{data: array{contact: array{id: string, phone: string, phone_display: string, name: string|null, attempt: int, max_attempts: int, is_callback: bool, last_outcome: string|null, reserved_until: string|null}, customer: array{id: string, name: string, name_pending: bool, preferred_language: string|null, tickets: list<array{id: string, reference: string, subject: string, status: array{value: string, label: string}, created_at: string}>}|null, questionnaire: array{version_id: string, definition: array{intro: string|null, closing: string|null, questions: list<array{key: string, type: 'single_choice'|'multiple_choice'|'short_text'|'long_text'|'number'|'date'|'nps', label: string, help: string|null, required: bool, options: list<array{key: string, label: string, action: 'end_call'|'callback'|'create_ticket'|'out_of_target'|null, profile_value?: string|null}>, min: float|null, max: float|null, visible_if: array{question: string, equals: list<string>}|null, profile_field?: 'preferred_language'|null}>}}|null, variables: array{client: array{nom: string|null, telephone: string, langue: string|null}, agent: array{nom: string, prenom: string}, campagne: array{nom: string, periode: string|null}, commanditaire: string|null}}|null, meta?: array{reason: 'nothing_due', next_due_at: string|null}}
+     * @response array{data: array{contact: array{id: string, phone: string, phone_display: string, name: string|null, attempt: int, max_attempts: int, is_callback: bool, last_outcome: string|null, reserved_until: string|null}, customer: array{id: string, name: string, name_pending: bool, preferred_language: string|null, tickets: list<array{id: string, reference: string, subject: string, status: array{value: string, label: string}, created_at: string}>}|null, questionnaire: array{version_id: string, definition: array{intro: string|null, closing: string|null, questions: list<array{key: string, type: 'single_choice'|'multiple_choice'|'short_text'|'long_text'|'number'|'date'|'nps', label: string, help: string|null, required: bool, options: list<array{key: string, label: string, action: 'end_call'|'callback'|'create_ticket'|'out_of_target'|null, profile_value?: string|null}>, min: float|null, max: float|null, visible_if: array{question: string, equals: list<string>}|null, profile_field?: 'preferred_language'|null}>}}|null, variables: array{client: array{nom: string|null, telephone: string, langue: string|null}, agent: array{nom: string, prenom: string}, campagne: array{nom: string, periode: string|null}, commanditaire: string|null}}|null, meta?: array{reason: 'nothing_due'|'base_finished'|'no_base', next_due_at: string|null, base: array{total: int, to_call: int, callbacks: int, done: int}}}
      */
     public function next(Request $request, Campaign $campaign): JsonResponse
     {
@@ -39,9 +41,17 @@ class CallDeskController extends Controller
         $contact = $this->desk->next($agent, $campaign);
 
         if ($contact === null) {
+            $base = $this->bases->base($agent, $campaign);
+            $reason = match (true) {
+                $base['total'] === 0 => 'no_base',
+                $base['to_call'] + $base['callbacks'] === 0 => 'base_finished',
+                default => 'nothing_due',
+            };
+
             return response()->json(['data' => null, 'meta' => [
-                'reason' => 'nothing_due',
+                'reason' => $reason,
                 'next_due_at' => $this->desk->nextDueAt($agent, $campaign)?->toIso8601String(),
+                'base' => $base,
             ]]);
         }
 
@@ -99,6 +109,18 @@ class CallDeskController extends Controller
         $this->desk->release($this->agent($request), $contact);
 
         return response()->noContent();
+    }
+
+    /**
+     * Compteurs de ma base sur cette campagne : à appeler, rappels, terminés.
+     *
+     * @response array{data: array{total: int, to_call: int, callbacks: int, done: int}}
+     */
+    public function base(Request $request, Campaign $campaign): JsonResponse
+    {
+        Gate::authorize('call', $campaign);
+
+        return response()->json(['data' => $this->bases->base($this->agent($request), $campaign)]);
     }
 
     /**
