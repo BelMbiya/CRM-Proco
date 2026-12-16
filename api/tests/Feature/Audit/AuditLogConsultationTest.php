@@ -151,6 +151,15 @@ it('⚡ exécute un nombre de requêtes constant (acteurs chargés en une fois)'
 });
 
 it('⚡ le filtre par préfixe d\'action utilise un index', function () {
+    // Volume réaliste et statistiques fraîches : sur une table presque vide, le planificateur peut
+    // préférer (à raison) un parcours inverse de la clé primaire, et le résultat dépendrait alors
+    // des statistiques laissées par les tests précédents. 5 000 entrées, dont 1 % « auth.* ».
+    DB::statement(<<<'SQL'
+        INSERT INTO audit_logs (ulid, action, created_at)
+        SELECT lpad(i::text, 26, '0'), CASE WHEN i % 100 = 0 THEN 'auth.login' ELSE 'ticket.updated' END, now()
+        FROM generate_series(1, 5000) AS i
+        SQL);
+    DB::statement('ANALYZE audit_logs');
     DB::statement('SET LOCAL enable_seqscan = off');
     $plan = implode("\n", array_map(
         fn ($row) => (string) array_values((array) $row)[0],

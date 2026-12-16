@@ -170,10 +170,12 @@ describe("bases des agents (pilotage)", () => {
     expect(within(dialog).getAllByRole("listitem")).toHaveLength(100);
     fireEvent.change(within(dialog).getByLabelText("Rechercher un agent"), { target: { value: "grace" } });
 
-    await within(dialog).findByText("1 agent affiché");
+    // Rendu différé (useDeferredValue) de 1 000 lignes sous jsdom : délai d'attente explicite, car la
+    // suite complète tourne en parallèle et le délai par défaut (1 s) devient aléatoire sous charge.
+    await within(dialog).findByText("1 agent affiché", {}, { timeout: 5_000 });
     fireEvent.click(within(dialog).getByRole("button", { name: "Cocher l'agent affiché" }));
     expect(within(dialog).getByText("1 destinataire")).toBeInTheDocument();
-  });
+  }, 20_000);
 
   it("campagne terminée : lecture seule", async () => {
     await show({ editable: false, active: false });
