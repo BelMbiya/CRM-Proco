@@ -9,6 +9,7 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/s
 import { Skeleton } from "@/components/ui/skeleton";
 import { meQuery } from "@/features/auth/api";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
+import { isApiError } from "@/lib/api/errors";
 import { requiredSetupPath } from "@/lib/auth/permissions";
 import { BrandingProvider } from "@/components/brand/branding-context";
 import type { Branding } from "@/lib/branding";
@@ -17,6 +18,7 @@ import { AppSidebar } from "./app-sidebar";
 import { CommandPalette } from "./command-palette";
 import { KeyboardShortcuts } from "./keyboard-shortcuts";
 import { RealtimeBridge } from "./realtime-bridge";
+import { ShellError } from "./shell-error";
 
 /**
  * Coquille de l'application authentifiée.
@@ -36,7 +38,7 @@ export function AppShell({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { data: user, isPending, isError } = useQuery(meQuery);
+  const { data: user, error, refetch } = useQuery(meQuery);
 
   const setupPath = user ? requiredSetupPath(user) : null;
   const redirecting = setupPath !== null && pathname !== setupPath;
@@ -45,9 +47,14 @@ export function AppShell({
     if (redirecting && setupPath) router.replace(setupPath);
   }, [redirecting, setupPath, router]);
 
-  if (isPending || isError || !user || redirecting) {
-    return <ShellSkeleton />;
+  // Session expirée ou compte à mettre en règle : la redirection globale (Providers) est en cours.
+  if (redirecting || (error && isRedirectingError(error))) return <ShellSkeleton />;
+
+  if (!user) {
+    return error ? <ShellError error={error} onRetry={() => void refetch()} /> : <ShellSkeleton />;
   }
+
+  // Profil déjà connu : l'échec d'une simple actualisation ne démonte pas l'écran ni ses saisies.
 
   return (
     <BrandingProvider branding={branding}>
@@ -68,6 +75,13 @@ export function AppShell({
         </SidebarInset>
       </SidebarProvider>
     </BrandingProvider>
+  );
+}
+
+function isRedirectingError(error: unknown): boolean {
+  return (
+    isApiError(error) &&
+    (error.status === 401 || error.is("password-change-required") || error.is("two-factor-enrollment-required"))
   );
 }
 

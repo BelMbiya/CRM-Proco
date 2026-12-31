@@ -26,6 +26,7 @@ import type { Customer } from "@/features/customers/model";
 import { isApiError } from "@/lib/api/errors";
 import { readDraft, useDraftWriter } from "@/lib/drafts";
 import { cn } from "@/lib/utils";
+import { randomUuid } from "@/lib/uuid";
 
 import { teamsQuery, ticketCategoriesQuery, useCreateTicket } from "../api";
 import { categoriesForTeam, needsSubcategory } from "../categories";
@@ -111,7 +112,7 @@ export function TicketForm({
   canRoute: boolean;
   onCreated: (ticket: TicketDetail) => void;
 }) {
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  const [idempotencyKey] = useState(() => randomUuid());
   const create = useCreateTicket(idempotencyKey);
   const categories = useQuery(ticketCategoriesQuery);
   const { data: user } = useQuery(meQuery);

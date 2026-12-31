@@ -2,6 +2,7 @@ import createClient, { type Middleware } from "openapi-fetch";
 
 import { API_URL } from "@/lib/env";
 import { REQUEST_ID_HEADER } from "@/lib/observability/request-id";
+import { randomUuid } from "@/lib/uuid";
 
 import { XSRF_COOKIE, XSRF_HEADER, ensureCsrfCookie, readCookie, refreshCsrfCookie } from "./csrf";
 import { ApiError } from "./errors";
@@ -32,7 +33,7 @@ const sanctum: Middleware = {
     const token = readCookie(XSRF_COOKIE);
     if (token) request.headers.set(XSRF_HEADER, token);
     request.headers.set("Accept", "application/json");
-    if (!request.headers.has(REQUEST_ID_HEADER)) request.headers.set(REQUEST_ID_HEADER, crypto.randomUUID());
+    if (!request.headers.has(REQUEST_ID_HEADER)) request.headers.set(REQUEST_ID_HEADER, randomUuid());
 
     // Copie conservée pour pouvoir rejouer le corps de la requête après un 419.
     pendingBodies.set(request, request.clone());
