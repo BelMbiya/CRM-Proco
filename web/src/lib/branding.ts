@@ -12,6 +12,8 @@ export type Branding = {
   logoUrl: string | null;
   /** Logo du thème sombre (texte clair) ; null : le logo principal. */
   logoDarkUrl: string | null;
+  /** Icône de l'onglet du navigateur ; null : l'icône neutre de l'application. */
+  faviconUrl: string | null;
   /** Langues proposées aux clients (paramètre de l'entreprise). */
   customerLanguages: Language[];
 };
@@ -22,6 +24,7 @@ const DEFAULT_BRANDING: Branding = {
   accentColor: null,
   logoUrl: null,
   logoDarkUrl: null,
+  faviconUrl: null,
   customerLanguages: [...DEFAULT_LANGUAGES],
 };
 
@@ -52,6 +55,7 @@ export async function getBranding(): Promise<Branding> {
         accent_color?: unknown;
         logo_url?: unknown;
         logo_dark_url?: unknown;
+        favicon_url?: unknown;
         customer_languages?: unknown;
       };
     };
@@ -69,6 +73,7 @@ export async function getBranding(): Promise<Branding> {
         typeof data?.accent_color === "string" && HEX_COLOR.test(data.accent_color) ? data.accent_color : null,
       logoUrl: safeImageUrl(data?.logo_url),
       logoDarkUrl: safeImageUrl(data?.logo_dark_url),
+      faviconUrl: safeImageUrl(data?.favicon_url),
       customerLanguages: sanitizeLanguages(data?.customer_languages),
     };
   } catch {

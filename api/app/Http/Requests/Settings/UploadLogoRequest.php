@@ -2,10 +2,12 @@
 
 namespace App\Http\Requests\Settings;
 
+use App\Enums\LogoVariant;
 use enshrined\svgSanitize\Sanitizer;
 use finfo;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
@@ -25,6 +27,9 @@ class UploadLogoRequest extends FormRequest
         'image/svg+xml' => 'svg',
     ];
 
+    /** En dessous, l'icône serait floue sur les écrans à haute densité. */
+    private const ICON_MIN_PIXELS = 48;
+
     private ?string $sanitizedContents = null;
 
     private string $detectedMime = '';
@@ -35,12 +40,12 @@ class UploadLogoRequest extends FormRequest
     }
 
     /**
-     * @return array<string, list<string>>
+     * @return array<string, list<mixed>>
      */
     public function rules(): array
     {
         return [
-            'variant' => ['sometimes', 'string', 'in:light,dark'],
+            'variant' => ['sometimes', 'string', Rule::enum(LogoVariant::class)],
             'logo' => [
                 'required',
                 'file',
@@ -94,8 +99,16 @@ class UploadLogoRequest extends FormRequest
                 return;
             }
 
-            if (@getimagesizefromstring($contents) === false) {
+            $size = @getimagesizefromstring($contents);
+
+            if ($size === false) {
                 $validator->errors()->add('logo', 'Ce fichier n\'est pas une image valide.');
+
+                return;
+            }
+
+            if ($this->variant() === LogoVariant::Icon && ($size[0] !== $size[1] || $size[0] < self::ICON_MIN_PIXELS)) {
+                $validator->errors()->add('logo', 'L\'icône doit être carrée et mesurer au moins '.self::ICON_MIN_PIXELS.' pixels de côté.');
 
                 return;
             }
@@ -109,15 +122,14 @@ class UploadLogoRequest extends FormRequest
         return (string) $this->sanitizedContents;
     }
 
+    public function variant(): LogoVariant
+    {
+        return $this->enum('variant', LogoVariant::class) ?? LogoVariant::Light;
+    }
+
     /**
      * Extension déduite du type réel (jamais du nom fourni par le client).
      */
-    /** Logo du thème sombre. */
-    public function isDark(): bool
-    {
-        return $this->input('variant') === 'dark';
-    }
-
     public function extension(): string
     {
         return self::MIME_TO_EXTENSION[$this->detectedMime] ?? 'bin';

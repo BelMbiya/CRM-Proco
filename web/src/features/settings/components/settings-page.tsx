@@ -256,24 +256,55 @@ function IdentityForm({ initial, editable }: { initial: Settings; editable: bool
   );
 }
 
+const LOGO_SLOTS: Record<
+  LogoVariant,
+  { title: string; hint: string; alt: string; empty: string; updated: string; removed: string }
+> = {
+  light: {
+    title: "Thème clair",
+    hint: "Texte foncé, sur fond clair.",
+    alt: "Logo actuel, thème clair",
+    empty: "Aucun logo",
+    updated: "Logo mis à jour.",
+    removed: "Logo retiré.",
+  },
+  dark: {
+    title: "Thème sombre",
+    hint: "Texte clair. Sans lui, le logo clair est utilisé.",
+    alt: "Logo actuel, thème sombre",
+    empty: "Aucun logo",
+    updated: "Logo mis à jour.",
+    removed: "Logo retiré.",
+  },
+  icon: {
+    title: "Icône de l'onglet",
+    hint: "Image carrée, 48 pixels au moins.",
+    alt: "Icône actuelle de l'onglet",
+    empty: "Aucune icône",
+    updated: "Icône mise à jour.",
+    removed: "Icône retirée.",
+  },
+};
+
 function LogoSlot({ variant, logoUrl, editable }: { variant: LogoVariant; logoUrl: string | null; editable: boolean }) {
   const router = useRouter();
   const upload = useUploadLogo();
   const remove = useRemoveLogo();
   const picker = useRef<HTMLInputElement>(null);
   const dark = variant === "dark";
+  const slot = LOGO_SLOTS[variant];
 
   const onFile = async (file: File | undefined) => {
     if (picker.current) picker.current.value = "";
     if (!file) return;
     if (file.size > LOGO_MAX_BYTES) {
-      toast.error("Le logo dépasse 1 Mo.");
+      toast.error("Le fichier dépasse 1 Mo.");
       return;
     }
 
     try {
       await upload.mutateAsync({ file, variant });
-      toast.success("Logo mis à jour.");
+      toast.success(slot.updated);
       router.refresh();
     } catch (error) {
       toast.error(isApiError(error) ? (error.firstFieldError("logo") ?? error.message) : "Envoi impossible.");
@@ -283,10 +314,8 @@ function LogoSlot({ variant, logoUrl, editable }: { variant: LogoVariant; logoUr
   return (
     <div className="grid gap-3">
       <div>
-        <p className="text-sm font-medium">{dark ? "Thème sombre" : "Thème clair"}</p>
-        <p className="text-xs text-muted-foreground">
-          {dark ? "Texte clair. Sans lui, le logo clair est utilisé." : "Texte foncé, sur fond clair."}
-        </p>
+        <p className="text-sm font-medium">{slot.title}</p>
+        <p className="text-xs text-muted-foreground">{slot.hint}</p>
       </div>
       {/* Aperçu sur le fond réel du thème : le logo doit y rester lisible. */}
       <div
@@ -299,11 +328,11 @@ function LogoSlot({ variant, logoUrl, editable }: { variant: LogoVariant; logoUr
           // eslint-disable-next-line @next/next/no-img-element -- image servie par l'API (domaine externe, taille fixe)
           <img
             src={logoUrl}
-            alt={dark ? "Logo actuel, thème sombre" : "Logo actuel, thème clair"}
-            className="max-h-full max-w-full object-contain"
+            alt={slot.alt}
+            className={cn("object-contain", variant === "icon" ? "size-16" : "max-h-full max-w-full")}
           />
         ) : (
-          <ImageIcon className={cn("size-8", dark ? "text-white/50" : "text-black/40")} aria-label="Aucun logo" />
+          <ImageIcon className={cn("size-8", dark ? "text-white/50" : "text-black/40")} aria-label={slot.empty} />
         )}
       </div>
       {editable && (
@@ -330,7 +359,7 @@ function LogoSlot({ variant, logoUrl, editable }: { variant: LogoVariant; logoUr
               onClick={() =>
                 remove.mutate(variant, {
                   onSuccess: () => {
-                    toast.success("Logo retiré.");
+                    toast.success(slot.removed);
                     router.refresh();
                   },
                   onError: (error) => toast.error(isApiError(error) ? error.message : "Suppression impossible."),
@@ -350,10 +379,12 @@ function LogoSlot({ variant, logoUrl, editable }: { variant: LogoVariant; logoUr
 function LogoCard({
   logoUrl,
   logoDarkUrl,
+  faviconUrl,
   editable,
 }: {
   logoUrl: string | null;
   logoDarkUrl: string | null;
+  faviconUrl: string | null;
   editable: boolean;
 }) {
   return (
@@ -361,13 +392,14 @@ function LogoCard({
       <CardHeader>
         <CardTitle>Logos</CardTitle>
         <CardDescription>
-          Un logo par thème. PNG (fond transparent de préférence), WebP ou SVG, 1 Mo au plus ; le contenu est vérifié et
-          les SVG sont assainis.
+          Un logo par thème, et l&apos;icône de l&apos;onglet du navigateur. PNG (fond transparent de préférence), WebP
+          ou SVG, 1 Mo au plus ; le contenu est vérifié et les SVG sont assainis.
         </CardDescription>
       </CardHeader>
-      <CardContent className="grid gap-6 sm:grid-cols-2">
+      <CardContent className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         <LogoSlot variant="light" logoUrl={logoUrl} editable={editable} />
         <LogoSlot variant="dark" logoUrl={logoDarkUrl} editable={editable} />
+        <LogoSlot variant="icon" logoUrl={faviconUrl} editable={editable} />
       </CardContent>
     </Card>
   );
@@ -409,7 +441,12 @@ export function SettingsPage() {
             }}
             editable={editable}
           />
-          <LogoCard logoUrl={settings.data.logo_url} logoDarkUrl={settings.data.logo_dark_url} editable={editable} />
+          <LogoCard
+            logoUrl={settings.data.logo_url}
+            logoDarkUrl={settings.data.logo_dark_url}
+            faviconUrl={settings.data.favicon_url}
+            editable={editable}
+          />
           <SlaSettingsCard
             key={`sla-${JSON.stringify([settings.data.business_hours, settings.data.holidays, settings.data.sla_targets])}`}
             settings={settings.data}

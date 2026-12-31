@@ -17,9 +17,13 @@ final class SettingsPresenter
     public static function full(array $settings): array
     {
         $public = $settings;
-        unset($public[Setting::LogoPath->value], $public[Setting::LogoDarkPath->value]);
+        unset($public[Setting::LogoPath->value], $public[Setting::LogoDarkPath->value], $public[Setting::FaviconPath->value]);
 
-        return $public + ['logo_url' => self::url($settings, Setting::LogoPath), 'logo_dark_url' => self::url($settings, Setting::LogoDarkPath)];
+        return $public + [
+            'logo_url' => self::url($settings, Setting::LogoPath),
+            'logo_dark_url' => self::url($settings, Setting::LogoDarkPath),
+            'favicon_url' => self::url($settings, Setting::FaviconPath),
+        ];
     }
 
     /**
@@ -27,7 +31,7 @@ final class SettingsPresenter
      *
      * @param  array<string, mixed>  $settings
      *                                          La liste des langues y figure : non sensible, utile partout (fiche client, concepteur, poste d'appel).
-     * @return array{company_name: mixed, primary_color: mixed, accent_color: mixed, logo_url: string|null, logo_dark_url: string|null, customer_languages: mixed}
+     * @return array{company_name: mixed, primary_color: mixed, accent_color: mixed, logo_url: string|null, logo_dark_url: string|null, favicon_url: string|null, customer_languages: mixed}
      */
     public static function branding(array $settings): array
     {
@@ -37,6 +41,7 @@ final class SettingsPresenter
             'accent_color' => $settings[Setting::AccentColor->value] ?? null,
             'logo_url' => self::url($settings, Setting::LogoPath),
             'logo_dark_url' => self::url($settings, Setting::LogoDarkPath),
+            'favicon_url' => self::url($settings, Setting::FaviconPath),
             'customer_languages' => $settings[Setting::CustomerLanguages->value],
         ];
     }

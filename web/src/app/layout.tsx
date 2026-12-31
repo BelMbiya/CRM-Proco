@@ -13,11 +13,13 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"], dis
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"], display: "swap" });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { companyName } = await getBranding();
+  const { companyName, faviconUrl } = await getBranding();
 
   return {
     title: { default: companyName, template: `%s · ${companyName}` },
     description: "Centre de relation client",
+    // Icône de l'entreprise (Paramètres > Logos), sinon une icône neutre.
+    icons: { icon: faviconUrl ?? "/images/app/icone.svg" },
     robots: { index: false, follow: false },
   };
 }

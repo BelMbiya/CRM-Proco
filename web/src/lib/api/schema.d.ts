@@ -1274,9 +1274,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Remplacer le logo (PNG, WebP ou SVG, ≤ 1 Mo) */
+        /**
+         * Remplacer un logo ou l'icône de l'onglet (PNG, WebP ou SVG, ≤ 1 Mo)
+         * @description `variant` : `light` (défaut), `dark`, ou `icon` (favicon : image carrée, 48 pixels au moins).
+         */
         post: operations["settings.logo.store"];
-        /** Retirer un logo (`variant` : `light` par défaut, ou `dark`) */
+        /** Retirer un logo (`variant` : `light` par défaut, `dark` ou `icon`) */
         delete: operations["settings.logo.destroy"];
         options?: never;
         head?: never;
@@ -2381,6 +2384,12 @@ export interface components {
             password: string;
         };
         /**
+         * LogoVariant
+         * @description Images de marque de l'instance : logo de chaque thème, et icône de l'onglet du navigateur (favicon).
+         * @enum {string}
+         */
+        LogoVariant: "light" | "dark" | "icon";
+        /**
          * LookupCustomerRequest
          * @description Recherche par numéro pendant l'appel. En POST : le numéro (donnée personnelle) ne passe
          *     jamais dans l'URL, donc jamais dans les journaux d'accès ni l'historique du navigateur.
@@ -3092,8 +3101,7 @@ export interface components {
          *      4. SVG : assainissement par liste blanche (scripts, événements, liens javascript, entités externes retirés).
          */
         UploadLogoRequest: {
-            /** @enum {string} */
-            variant?: "light" | "dark";
+            variant?: components["schemas"]["LogoVariant"];
             /**
              * Format: binary
              * @description Maximum file size: 1024 kilobytes.
@@ -6189,6 +6197,7 @@ export interface operations {
                             accent_color: string | null;
                             logo_url: string | null;
                             logo_dark_url: string | null;
+                            favicon_url: string | null;
                             customer_languages: {
                                 code: string;
                                 label: string;
@@ -6284,6 +6293,7 @@ export interface operations {
                             }[];
                             logo_url: string | null;
                             logo_dark_url: string | null;
+                            favicon_url: string | null;
                         };
                     };
                 };
@@ -6333,6 +6343,7 @@ export interface operations {
                             }[];
                             logo_url: string | null;
                             logo_dark_url: string | null;
+                            favicon_url: string | null;
                         };
                     };
                 };
@@ -6375,7 +6386,7 @@ export interface operations {
     "settings.logo.destroy": {
         parameters: {
             query?: {
-                variant?: "light" | "dark";
+                variant?: components["schemas"]["LogoVariant"];
             };
             header?: never;
             path?: never;

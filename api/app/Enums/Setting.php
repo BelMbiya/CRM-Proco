@@ -21,6 +21,8 @@ enum Setting: string
     case LogoPath = 'logo_path';
     /** Logo du thème sombre (texte clair) ; à défaut, le logo principal. */
     case LogoDarkPath = 'logo_dark_path';
+    /** Icône de l'onglet du navigateur (carrée) ; à défaut, l'icône neutre de l'application. */
+    case FaviconPath = 'favicon_path';
     case BusinessHours = 'business_hours';
     case Holidays = 'holidays';
     case SlaTargets = 'sla_targets';
@@ -36,6 +38,7 @@ enum Setting: string
             self::TicketReferencePrefix => 'PRC',
             self::LogoPath => null,
             self::LogoDarkPath => null,
+            self::FaviconPath => null,
             // Lun.–ven. 08:00–17:00, sam. 08:00–12:00, dim. fermé (validé avec le client).
             self::BusinessHours => [
                 '1' => [['08:00', '17:00']], '2' => [['08:00', '17:00']], '3' => [['08:00', '17:00']],
@@ -59,7 +62,7 @@ enum Setting: string
      */
     public function isEditable(): bool
     {
-        return ! in_array($this, [self::LogoPath, self::LogoDarkPath], true);
+        return ! in_array($this, [self::LogoPath, self::LogoDarkPath, self::FaviconPath], true);
     }
 
     /**
@@ -73,7 +76,7 @@ enum Setting: string
             self::AccentColor => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             self::Timezone => ['string', 'timezone:all'],
             self::TicketReferencePrefix => ['string', 'regex:/^[A-Z]{2,5}$/'],
-            self::LogoPath, self::LogoDarkPath => ['nullable', 'string'],
+            self::LogoPath, self::LogoDarkPath, self::FaviconPath => ['nullable', 'string'],
             self::BusinessHours => ['array', SlaSettingRules::businessHours()],
             self::Holidays => ['array', SlaSettingRules::holidays()],
             self::SlaTargets => ['array', SlaSettingRules::targets()],

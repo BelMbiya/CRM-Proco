@@ -43,8 +43,8 @@ export function useUpdateSettings() {
   });
 }
 
-/** Logo du thème clair, ou du thème sombre (texte clair). */
-export type LogoVariant = "light" | "dark";
+/** Logo du thème clair, du thème sombre (texte clair), ou icône de l'onglet (favicon). */
+export type LogoVariant = "light" | "dark" | "icon";
 
 export function useUploadLogo() {
   const after = useAfterChange();

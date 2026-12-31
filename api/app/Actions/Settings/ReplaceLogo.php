@@ -3,7 +3,7 @@
 namespace App\Actions\Settings;
 
 use App\Contracts\SettingsRepository;
-use App\Enums\Setting;
+use App\Enums\LogoVariant;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Contracts\Filesystem\Filesystem;
@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Remplace (ou retire) un logo de l'instance (thème clair, ou sombre), stocké dans public/images/branding/.
+ * Remplace (ou retire) une image de marque de l'instance (logo clair, logo sombre, icône de l'onglet), stocké dans public/images/branding/.
  *
  * - Nom de fichier aléatoire : jamais le nom fourni par l'utilisateur (traversée, collisions, XSS).
  * - Le nouveau fichier est écrit avant la transaction ; si elle échoue, il est supprimé.
@@ -31,13 +31,13 @@ class ReplaceLogo
     /**
      * @param  string|null  $contents  contenu déjà validé (et assaini pour un SVG) ; null = retirer le logo
      */
-    public function handle(User $actor, ?string $contents, ?string $extension, bool $dark = false): ?string
+    public function handle(User $actor, ?string $contents, ?string $extension, LogoVariant $variant = LogoVariant::Light): ?string
     {
         $newPath = null;
-        $setting = $dark ? Setting::LogoDarkPath : Setting::LogoPath;
+        $setting = $variant->setting();
 
         if ($contents !== null && $extension !== null) {
-            $newPath = self::DIRECTORY.($dark ? '/logo-dark-' : '/logo-').Str::lower(Str::random(24)).'.'.$extension;
+            $newPath = self::DIRECTORY.'/'.$variant->filePrefix().Str::lower(Str::random(24)).'.'.$extension;
             $this->disk()->put($newPath, $contents, 'public');
         }
 

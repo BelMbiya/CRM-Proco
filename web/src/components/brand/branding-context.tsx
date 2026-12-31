@@ -16,6 +16,7 @@ const BrandingContext = createContext<Branding>({
   accentColor: null,
   logoUrl: null,
   logoDarkUrl: null,
+  faviconUrl: null,
   customerLanguages: [...DEFAULT_LANGUAGES],
 });
 

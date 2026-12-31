@@ -261,12 +261,38 @@ describe('logo', function () {
         expect(AuditLog::query()->where('action', 'settings.logo.removed')->sole()->changes['before'])->toHaveKey('logo_dark_path');
     });
 
+    it('gère l\'icône de l\'onglet (favicon), indépendante des logos', function () {
+        signedInAdmin();
+        $this->getJson('/v1/branding')->assertOk()->assertJsonPath('data.favicon_url', null);
+        $logo = $this->postJson('/v1/settings/logo', ['logo' => UploadedFile::fake()->image('clair.png')])->json('data.logo_url');
+
+        $icon = $this->postJson('/v1/settings/logo', ['logo' => UploadedFile::fake()->image('icone.png', 256, 256), 'variant' => 'icon'])
+            ->assertOk()->json('data.logo_url');
+
+        expect($icon)->toContain('/images/branding/icon-')->toEndWith('.png');
+        $this->getJson('/v1/branding')->assertJsonPath('data.favicon_url', $icon)->assertJsonPath('data.logo_url', $logo);
+        $this->getJson('/v1/settings')->assertJsonPath('data.favicon_url', $icon)->assertJsonMissingPath('data.favicon_path');
+
+        $this->deleteJson('/v1/settings/logo?variant=icon')->assertNoContent();
+        $this->getJson('/v1/branding')->assertJsonPath('data.favicon_url', null)->assertJsonPath('data.logo_url', $logo);
+        Storage::disk('public_images')->assertMissing('branding/'.basename($icon));
+    });
+
+    it('refuse une icône qui n\'est pas carrée ou trop petite', function (int $width, int $height) {
+        signedInAdmin();
+
+        $this->postJson('/v1/settings/logo', ['logo' => UploadedFile::fake()->image('icone.png', $width, $height), 'variant' => 'icon'])
+            ->assertStatus(422)->assertJsonValidationErrors('logo');
+        expect(Storage::disk('public_images')->allFiles())->toBe([]);
+    })->with([[240, 80], [32, 32]]);
+
     it('🛡️ refuse une variante de logo inconnue', function () {
         Storage::fake('public_images');
         signedInAdmin();
         $this->postJson('/v1/settings/logo', ['logo' => UploadedFile::fake()->image('a.png'), 'variant' => '../x'])->assertStatus(422)->assertJsonValidationErrors('variant');
         $this->deleteJson('/v1/settings/logo?variant=autre')->assertStatus(422);
         $this->patchJson('/v1/settings', ['logo_dark_path' => 'branding/x.png'])->assertStatus(422);
+        $this->patchJson('/v1/settings', ['favicon_path' => 'branding/x.png'])->assertStatus(422);
     });
 
     it('sert le logo (public, avec CORS pour le front) pour l\'insérer dans les PDF', function () {

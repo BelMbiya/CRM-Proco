@@ -35,7 +35,7 @@ class SettingsController extends Controller
      *
      * @unauthenticated
      *
-     * @response array{data: array{company_name: string, primary_color: string, accent_color: string|null, logo_url: string|null, logo_dark_url: string|null, customer_languages: list<array{code: string, label: string}>}}
+     * @response array{data: array{company_name: string, primary_color: string, accent_color: string|null, logo_url: string|null, logo_dark_url: string|null, favicon_url: string|null, customer_languages: list<array{code: string, label: string}>}}
      */
     public function branding(): JsonResponse
     {
@@ -45,7 +45,7 @@ class SettingsController extends Controller
     /**
      * Paramètres de l'instance.
      *
-     * @response array{data: array{company_name: string, primary_color: string, accent_color: string|null, timezone: string, ticket_reference_prefix: string, business_hours: array<string, list<list<string>>>, holidays: list<string>, sla_targets: array<string, array{first_response: int, resolution: int}>, customer_languages: list<array{code: string, label: string}>, logo_url: string|null, logo_dark_url: string|null}}
+     * @response array{data: array{company_name: string, primary_color: string, accent_color: string|null, timezone: string, ticket_reference_prefix: string, business_hours: array<string, list<list<string>>>, holidays: list<string>, sla_targets: array<string, array{first_response: int, resolution: int}>, customer_languages: list<array{code: string, label: string}>, logo_url: string|null, logo_dark_url: string|null, favicon_url: string|null}}
      */
     public function show(): JsonResponse
     {
@@ -59,7 +59,7 @@ class SettingsController extends Controller
      *
      * La couleur primaire doit offrir un contraste ≥ 4,5:1 avec du texte blanc (WCAG AA).
      *
-     * @response array{data: array{company_name: string, primary_color: string, accent_color: string|null, timezone: string, ticket_reference_prefix: string, business_hours: array<string, list<list<string>>>, holidays: list<string>, sla_targets: array<string, array{first_response: int, resolution: int}>, customer_languages: list<array{code: string, label: string}>, logo_url: string|null, logo_dark_url: string|null}}
+     * @response array{data: array{company_name: string, primary_color: string, accent_color: string|null, timezone: string, ticket_reference_prefix: string, business_hours: array<string, list<list<string>>>, holidays: list<string>, sla_targets: array<string, array{first_response: int, resolution: int}>, customer_languages: list<array{code: string, label: string}>, logo_url: string|null, logo_dark_url: string|null, favicon_url: string|null}}
      */
     public function update(UpdateSettingsRequest $request, UpdateSettings $action): JsonResponse
     {
@@ -67,11 +67,13 @@ class SettingsController extends Controller
     }
 
     /**
-     * Remplacer le logo (PNG, WebP ou SVG, ≤ 1 Mo).
+     * Remplacer un logo ou l'icône de l'onglet (PNG, WebP ou SVG, ≤ 1 Mo).
+     *
+     * `variant` : `light` (défaut), `dark`, ou `icon` (favicon : image carrée, 48 pixels au moins).
      */
     public function uploadLogo(UploadLogoRequest $request, ReplaceLogo $action): JsonResponse
     {
-        $url = $action->handle($this->actor($request), $request->contents(), $request->extension(), $request->isDark());
+        $url = $action->handle($this->actor($request), $request->contents(), $request->extension(), $request->variant());
 
         return response()->json(['data' => ['logo_url' => $url]]);
     }
@@ -101,11 +103,11 @@ class SettingsController extends Controller
     }
 
     /**
-     * Retirer un logo (`variant` : `light` par défaut, ou `dark`).
+     * Retirer un logo (`variant` : `light` par défaut, `dark` ou `icon`).
      */
     public function removeLogo(RemoveLogoRequest $request, ReplaceLogo $action): Response
     {
-        $action->handle($this->actor($request), null, null, $request->isDark());
+        $action->handle($this->actor($request), null, null, $request->variant());
 
         return response()->noContent();
     }
