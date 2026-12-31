@@ -23,3 +23,7 @@ api/storage/framework/phpstan/
 # Prises de voix brutes des guides vidéo (record.py) : restent sur le poste, seules les vidéos finales sont versionnées.
 /docs/guides-video/voix/
 /docs/guides-video/fabrication/.outils/
+
+# Fichier unique généré par deploy/lan/assembler.sh
+/crm-installation-complete.sh
+/crm-donnees.tar.gz
